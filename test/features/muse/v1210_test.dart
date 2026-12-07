@@ -150,6 +150,35 @@ void main() {
       expect(tray, contains('museTrayConnectingIco'));
     });
 
+    // ICO 目录里的尺寸（0 表示 256）
+    List<int> icoSizes(String p) {
+      final b = File(p).readAsBytesSync();
+      expect(b[0] | b[1] << 8, 0, reason: p);
+      expect(b[2] | b[3] << 8, 1, reason: '$p 不是 ICO');
+      final n = b[4] | b[5] << 8;
+      return [for (var i = 0; i < n; i++) if (b[6 + 16 * i] == 0) 256 else b[6 + 16 * i]]..sort();
+    }
+
+    test('1.22.0 托盘：用新图标的平面字形 flat_glyph 做底，ico 含 16/20/24/32/48/64/128', () {
+      final gen = File('tool/gen_tray_icons.py').readAsStringSync();
+      expect(gen, contains('flat_glyph_'));
+      expect(gen, isNot(contains("open(os.path.join(os.path.dirname(__file__), 'gen_icons.py')")), reason: '不再从旧矢量字形生成');
+      for (final n in [16, 20, 24, 32, 48]) {
+        expect(File('tool/brand/flat_glyph_$n.png').existsSync(), isTrue, reason: '$n');
+      }
+      for (final n in ['tray_icon', 'tray_icon_dark', 'tray_icon_connected', 'tray_icon_connecting']) {
+        expect(icoSizes('assets/images/$n.ico'), [16, 20, 24, 32, 48, 64, 128], reason: n);
+      }
+    });
+
+    test('1.22.0 Windows app_icon.ico：16–48 平面像素版 + 64/128/256 3D 完整图', () {
+      expect(icoSizes('windows/runner/resources/app_icon.ico'), [16, 20, 24, 32, 48, 64, 128, 256]);
+      for (final f in ['master_1024.png', 'full_1024.png', 'fg_1024.png', 'mono_1024.png', 'flat_16.png', 'flat_48.png']) {
+        expect(File('tool/brand/$f').existsSync(), isTrue, reason: f);
+      }
+      expect(File('tool/gen_icons.py').readAsStringSync(), contains('windows/runner/resources/app_icon.ico'));
+    });
+
     test('assets/images/source 没有上游图标；splash 配置指向存在的图片且有深色底', () {
       for (final f in ['hiddify.ico', 'ic_launcher_border.png', 'ic_notify.png']) {
         expect(File('assets/images/source/$f').existsSync(), isFalse, reason: f);

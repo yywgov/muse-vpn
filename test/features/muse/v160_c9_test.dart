@@ -471,6 +471,40 @@ void main() {
       expect(manifest, contains('android:icon="@mipmap/ic_launcher"'));
     });
 
+    // 1.22.0：图标换成 3D「瓷白山·云带」：自适应图标前景 / 单色层是位图，背景是 #3D8CCB→#1E5E97 渐变
+    test('1.22.0 launcher icon: bitmap foreground + monochrome, gradient background, legacy webp, no banner', () {
+      const res = 'android/app/src/main/res';
+      for (final f in ['ic_launcher', 'ic_launcher_round']) {
+        final xml = File('$res/mipmap-anydpi-v26/$f.xml').readAsStringSync();
+        expect(xml, contains('<background android:drawable="@drawable/ic_launcher_background"/>'), reason: f);
+        expect(xml, contains('<foreground android:drawable="@drawable/ic_launcher_foreground"/>'), reason: f);
+        expect(xml, contains('<monochrome android:drawable="@drawable/ic_launcher_monochrome"/>'), reason: f);
+      }
+      // 前景不再是矢量（同名 xml 会和位图冲突）
+      expect(File('$res/drawable/ic_launcher_foreground.xml').existsSync(), isFalse);
+      for (final dpi in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
+        for (final f in ['ic_launcher_foreground.png', 'ic_launcher_monochrome.png']) {
+          expect(File('$res/drawable-$dpi/$f').existsSync(), isTrue, reason: '$dpi/$f');
+        }
+        for (final f in ['ic_launcher.webp', 'ic_launcher_round.webp']) {
+          expect(File('$res/mipmap-$dpi/$f').existsSync(), isTrue, reason: '$dpi/$f');
+        }
+      }
+      final bg = File('$res/drawable/ic_launcher_background.xml').readAsStringSync();
+      expect(bg, contains('#FF3D8CCB'));
+      expect(bg, contains('#FF1E5E97'));
+      final splash = File('$res/drawable/android12splash.xml').readAsStringSync();
+      expect(splash, contains('@drawable/ic_launcher_foreground'));
+      expect(splash, contains('#FF3D8CCB'));
+      expect(splash, isNot(contains('#FF3B8BFF')), reason: '旧蓝色不再出现');
+      expect(File('$res/mipmap-xhdpi/ic_banner.png').existsSync(), isFalse);
+      final gen = File('tool/gen_icons.py').readAsStringSync();
+      expect(gen, isNot(contains('ic_banner')));
+      expect(gen, contains("tool/brand"));
+      // 通知小图标用单色字形，不用启动器前景位图
+      expect(File('$kt/bg/BoxService.kt').readAsStringSync(), isNot(contains('R.drawable.ic_launcher_foreground')));
+    });
+
     test('new code and text never name the upstream projects', () {
       for (final p in [
         'lib/features/muse/logic/per_app_tools.dart',
