@@ -345,8 +345,9 @@ void main() {
       Material fill(String k) => t.widget<Material>(find.descendant(of: find.byKey(ValueKey(k)), matching: find.byKey(const ValueKey('muse_nav_fill'))));
       expect(fill('muse_nav_1').color, scheme.primary.withValues(alpha: MuseDesk.selectedAlpha));
       expect(fill('muse_nav_0').color, MusePalette.transparent);
-      final box = t.widget<AnimatedContainer>(find.byKey(const ValueKey('muse_sidebar_expanded'))).decoration! as BoxDecoration;
-      expect(box.color, MuseSidebar.fill(scheme));
+      // 1.22.0 玻璃：侧栏底是一块玻璃（GlassSurface），右边的细线画在前景
+      final box = t.widget<AnimatedContainer>(find.byKey(const ValueKey('muse_sidebar_expanded'))).foregroundDecoration! as BoxDecoration;
+      expect(find.descendant(of: find.byKey(const ValueKey('muse_sidebar_expanded')), matching: find.byKey(const ValueKey('muse_sidebar_glass'))), findsOneWidget);
       expect((box.border! as Border).right.width, MuseSize.hairline);
     });
 

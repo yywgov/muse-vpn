@@ -6,6 +6,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/sub_override.dart';
@@ -97,7 +98,7 @@ class MuseSubOverridePage extends HookConsumerWidget {
                 leading: const Icon(Icons.add_outlined),
                 title: '添加规则',
                 onTap: () async {
-                  final r = await showDialog<MuseOverrideRule>(context: context, builder: (_) => const _RuleDialog());
+                  final r = await showMuseDialog<MuseOverrideRule>(context: context, builder: (_) => const _RuleDialog());
                   if (r != null) await save(o.copyWith(rules: [...o.rules, r]));
                 },
               ),
@@ -123,7 +124,7 @@ class MuseSubOverridePage extends HookConsumerWidget {
                 leading: const Icon(Icons.add_outlined),
                 title: '添加分组',
                 onTap: () async {
-                  final g = await showDialog<MuseOverrideGroup>(context: context, builder: (_) => const _GroupDialog());
+                  final g = await showMuseDialog<MuseOverrideGroup>(context: context, builder: (_) => const _GroupDialog());
                   if (g != null) await save(o.copyWith(groups: [...o.groups, g]));
                 },
               ),
@@ -231,7 +232,7 @@ Future<void> museOpenOverrideJson(BuildContext context, List<ProfileEntity> prof
   if (profiles.isEmpty) return;
   var p = profiles.first;
   if (profiles.length > 1) {
-    final picked = await showDialog<ProfileEntity>(
+    final picked = await showMuseDialog<ProfileEntity>(
       context: context,
       builder: (c) => SimpleDialog(
         key: const ValueKey('override_json_pick'),

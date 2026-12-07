@@ -112,7 +112,7 @@ Future<void> _showMuseNodeDetails(
     } catch (_) {}
   }
 
-  await showModalBottomSheet<void>(
+  await showMuseBottomSheet<void>(
     context: context,
     showDragHandle: true,
     backgroundColor: MuseColors.card(context),
@@ -402,7 +402,7 @@ Future<void> _showMuseNodeDetails(
 }
 
 /// The node picker opened from the 首页 hero card (works while disconnected too).
-Future<void> showMuseNodePicker(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showMuseNodePicker(BuildContext context) => showMuseBottomSheet<void>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,

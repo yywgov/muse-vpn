@@ -295,9 +295,12 @@ void main() {
         final line = _clearLine(t, s);
         expect(bottom, greaterThan(0), reason: '$name painted something');
         expect(bottom, lessThanOrEqualTo(line + 0.5), reason: '$name: last element bottom $bottom vs bar/system top $line');
-        // the scroll view itself never reaches under the bar either
+        // 1.22.0 玻璃：手机底栏是玻璃，页面（滚动视图）延伸到它下面、内容从玻璃后面过去；
+        // 只有最后一项必须停在底栏上方（上面已查）。没有底栏时滚动视图仍止于系统区域上方。
         final vp = st.context.findRenderObject()! as RenderBox;
-        expect(vp.localToGlobal(Offset(0, vp.size.height)).dy, lessThanOrEqualTo(line + 0.5));
+        if (find.byKey(const ValueKey('muse_dock_glass')).evaluate().isEmpty) {
+          expect(vp.localToGlobal(Offset(0, vp.size.height)).dy, lessThanOrEqualTo(line + 0.5));
+        }
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox.shrink());
         await t.pump(const Duration(seconds: 61));

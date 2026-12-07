@@ -31,3 +31,13 @@ final museAppMotionLevelProvider = Provider<MuseMotionLevel>((ref) {
   final powerSave = ref.watch(musePowerSaveProvider).valueOrNull ?? false;
   return museResolveMotionLevel(choice: choice, systemDisable: false, powerSave: powerSave);
 });
+
+/// 1.22.0 玻璃：系统省电是否开着。「跟随系统」沿用 [musePowerSaveProvider]；手动选「标准」时玻璃也要知道省电
+/// （省电时折射退回静态毛玻璃），所以这时单独订阅同一个系统广播（事件推送，不轮询）；精简 / 关闭档玻璃
+/// 本来就不折射，不订阅。
+final museGlassPowerSaveProvider = StreamProvider<bool>((ref) {
+  final choice = ref.watch(museMotionChoiceProvider);
+  if (choice == MuseMotionChoice.auto) return Stream.value(ref.watch(musePowerSaveProvider).valueOrNull ?? false);
+  if (choice != MuseMotionChoice.standard) return Stream.value(false);
+  return ref.watch(musePowerSaveEventsProvider).map((e) => e == true || e == 'on');
+});

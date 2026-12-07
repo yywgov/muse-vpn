@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/theme/app_theme.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
 import 'package:hiddify/features/muse/logic/latency.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
@@ -91,9 +93,12 @@ class MuseScaffold extends StatelessWidget {
     final desk = museDeskWide(context);
     final topLevel = leading == null && !(ModalRoute.of(context)?.impliesAppBarDismissal ?? false);
     final style = desk ? deskTitle(context) : (large ? MuseType.largeTitle(context) : null);
-    return MuseBackground(
-      child: Scaffold(
+    // 1.22.0 玻璃：标准列表页（MuseGroupedBody）延伸到顶部栏下面，滚动时内容从玻璃后面过去；
+    // 顶部栏只在内容滚到它下面时才显出玻璃（停在顶上时与原来一样透明）。其他页面的 body 不延伸。
+    final extend = showAppBar && body is MuseGroupedBody;
+    final Widget page = Scaffold(
         backgroundColor: Colors.transparent,
+        extendBodyBehindAppBar: extend,
         appBar: !showAppBar
             ? null
             : AppBar(
@@ -111,10 +116,11 @@ class MuseScaffold extends StatelessWidget {
                 actions: actions,
                 // 1.19.1 A9: a top-level page's actions end where its cards end
                 actionsPadding: desk && topLevel ? EdgeInsetsDirectional.only(end: MuseSpace.page(context) - MuseSpace.s8) : null,
+                flexibleSpace: extend ? const MuseGlassBarBackground() : null,
               ),
         body: body,
-      ),
-    );
+      );
+    return MuseBackground(child: extend ? MuseGlassBarTracker(child: page) : page);
   }
 }
 
@@ -133,7 +139,8 @@ class MuseGroupedBody extends StatelessWidget {
         // cards sat 20 in from the title)
         constraints: const BoxConstraints(maxWidth: MuseDesk.contentMax),
         child: ListView(
-          padding: museScrollPadding(context, padding ?? const EdgeInsets.only(top: MuseSpace.s4, bottom: MuseSpace.s32)),
+          // 1.22.0：页面延伸到玻璃顶部栏下面时，顶部留出栏高（Scaffold 放进 MediaQuery.padding.top）
+          padding: museScrollPadding(context, museScrollTopPadding(context, padding ?? const EdgeInsets.only(top: MuseSpace.s4, bottom: MuseSpace.s32))),
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           children: children,
         ),
@@ -479,6 +486,65 @@ class MuseFoldSection extends HookWidget {
         ),
         if (open.value) ...children,
       ],
+    );
+  }
+}
+
+/// 1.22.0：[padding] 的顶部加上本页上方仍被遮住的高度（玻璃顶部栏 + 状态栏；没有延伸时为 0）。
+EdgeInsets museScrollTopPadding(BuildContext context, EdgeInsets padding) =>
+    padding.copyWith(top: padding.top + MediaQuery.paddingOf(context).top);
+
+/// 1.22.0：告诉玻璃顶部栏「内容是否滚到它下面了」（只在越过顶边的那一刻变一次）。包在 Scaffold 外面，
+/// body 的滚动通知冒泡到这里，顶部栏也在它下面。
+class MuseGlassBarTracker extends StatefulWidget {
+  const MuseGlassBarTracker({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<MuseGlassBarTracker> createState() => _MuseGlassBarTrackerState();
+}
+
+class _MuseGlassBarTrackerState extends State<MuseGlassBarTracker> {
+  final _under = ValueNotifier(false);
+
+  @override
+  void dispose() {
+    _under.dispose();
+    super.dispose();
+  }
+
+  bool _onScroll(ScrollNotification n) {
+    if (n.depth == 0 && n.metrics.axis == Axis.vertical) _under.value = n.metrics.extentBefore > MuseGlassShape.border;
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) => _MuseGlassBarState(
+    under: _under,
+    child: NotificationListener<ScrollNotification>(onNotification: _onScroll, child: widget.child),
+  );
+}
+
+class _MuseGlassBarState extends InheritedNotifier<ValueNotifier<bool>> {
+  const _MuseGlassBarState({required ValueNotifier<bool> under, required super.child}) : super(notifier: under);
+}
+
+/// 1.22.0：顶部栏背后的玻璃。内容在它下面时淡入，回到顶上时淡出（一次性，跟着滚动越过顶边的事件）。
+/// 透明时不画（AnimatedOpacity 为 0 不绘制子树），静止时零开销。
+class MuseGlassBarBackground extends StatelessWidget {
+  const MuseGlassBarBackground({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final under = context.dependOnInheritedWidgetOfExactType<_MuseGlassBarState>()?.notifier?.value ?? false;
+    return IgnorePointer(
+      child: AnimatedOpacity(
+        key: const ValueKey('muse_glass_bar'),
+        opacity: under ? 1 : 0,
+        duration: museMotion(context),
+        child: const GlassSurface(edge: MuseGlassEdge.bottom, child: SizedBox.expand()),
+      ),
     );
   }
 }

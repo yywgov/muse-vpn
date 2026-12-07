@@ -107,7 +107,7 @@ String museBackupFileName({required bool redact}) => redact ? 'chuanyun-backup-r
 
 /// 1.9.0 #7: the 导出备份 dialog (脱敏 checkbox + optional password); null when cancelled.
 Future<MuseExportBackupChoice?> showMuseExportBackupDialog(BuildContext context) =>
-    showDialog<MuseExportBackupChoice>(context: context, builder: (_) => const MuseExportBackupDialog());
+    showMuseDialog<MuseExportBackupChoice>(context: context, builder: (_) => const MuseExportBackupDialog());
 
 class MuseExportBackupDialog extends HookWidget {
   const MuseExportBackupDialog({super.key});
@@ -154,7 +154,7 @@ class MuseExportBackupDialog extends HookWidget {
 
 /// A yes / no question; false when dismissed.
 Future<bool> museConfirm(BuildContext context, {required String title, required String message, String okText = '确定'}) async =>
-    await showDialog<bool>(
+    await showMuseDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(title),

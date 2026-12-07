@@ -142,6 +142,9 @@ dependency_overrides:
 
 flutter:
   uses-material-design: true
+  # 穿云 1.22.0 玻璃：边缘折射着色器（Impeller 上用，其他后端退回静态毛玻璃）
+  shaders:
+    - shaders/muse_glass.frag
   assets:
     # - assets/core/geoip.db
     # - assets/core/geosite.db

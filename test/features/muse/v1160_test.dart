@@ -196,7 +196,7 @@ void main() {
       final g = _src('lib/features/muse/home/first_guide.dart');
       final i = g.indexOf('await ref.read(MusePrefs.onboardingDone.notifier).update(true)');
       expect(i, greaterThan(0));
-      expect(i, lessThan(g.indexOf('showModalBottomSheet')));
+      expect(i, lessThan(g.indexOf('showMuseBottomSheet')));
       expect(g, isNot(contains('Timer')));
       expect(g, isNot(contains('Clipboard')));
     });
@@ -302,7 +302,7 @@ void main() {
 
     test('the four sensitive places are wrapped; Android sets FLAG_SECURE on the window', () {
       expect(_src('lib/features/muse/nodes/node_details.dart'), contains('museSecureFor(context, () => _showMuseNodeDetails('));
-      expect(_src('lib/features/muse/widget/qr_view.dart'), contains('await museSecureFor(context, () => showDialog<void>('));
+      expect(_src('lib/features/muse/widget/qr_view.dart'), contains('await museSecureFor(context, () => showMuseDialog<void>('));
       expect(_src('lib/features/muse/settings/sync_pages.dart'), contains('museSecureFor(context, () => _museExportConfig(context, ref))'));
       expect(_src('lib/features/profile/details/profile_details_page.dart'), contains('return MuseSecureScope(child: Scaffold('));
       final kt = _src('android/app/src/main/kotlin/com/hiddify/hiddify/ChuanyunHandler.kt');

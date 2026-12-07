@@ -4,6 +4,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/data/changelog.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
@@ -14,7 +15,7 @@ Future<void> showMuseChangelogDialog(BuildContext context, WidgetRef ref, {requi
   final lines = notes ?? museChangelog[version] ?? const <String>[];
   await ref.read(MusePrefs.changelogSeen.notifier).update(version);
   if (!context.mounted) return;
-  await showDialog<void>(
+  await showMuseDialog<void>(
     context: context,
     builder: (c) => AlertDialog(
       key: const ValueKey('changelog_dialog'),

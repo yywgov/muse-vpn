@@ -12,6 +12,7 @@ import 'package:hiddify/features/muse/data/port_override.dart';
 import 'package:hiddify/features/muse/home/node_memory.dart' show museNodeSwitchingProvider;
 import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
@@ -1967,7 +1968,7 @@ class _AdBlockTile extends ConsumerWidget {
 }
 
 /// 网速 / 本次流量 details: this session's numbers (the traffic chart comes later).
-Future<void> _showSessionSheet(BuildContext context) => showModalBottomSheet<void>(
+Future<void> _showSessionSheet(BuildContext context) => showMuseBottomSheet<void>(
   context: context,
   showDragHandle: true,
   backgroundColor: MuseTheme.of(context).card,
@@ -2019,7 +2020,7 @@ class _SessionSheet extends ConsumerWidget {
 }
 
 /// 编辑首页 (top bar / end of the tiles) or long-press a tile: drag to reorder, switch to show / hide.
-Future<void> showMuseTileEditor(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showMuseTileEditor(BuildContext context) => showMuseBottomSheet<void>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,

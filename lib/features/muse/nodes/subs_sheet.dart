@@ -6,6 +6,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
@@ -85,7 +86,7 @@ Future<void> _showSubsSheet(BuildContext context, {GlobalKey? anchor}) {
   if (!desk) {
     final h = MediaQuery.sizeOf(context).height;
     // 根导航：盖住底栏；从弹层打开的编辑 / 覆写页也在根导航上，返回回到弹层
-    return showModalBottomSheet<void>(
+    return showMuseBottomSheet<void>(
       context: context,
       useRootNavigator: true,
       showDragHandle: true,
@@ -104,7 +105,7 @@ Future<void> _showSubsSheet(BuildContext context, {GlobalKey? anchor}) {
   var at = const Offset(MuseSpace.s24, MuseSpace.s32 * 2);
   final box = anchor?.currentContext?.findRenderObject();
   if (box is RenderBox && box.hasSize) at = box.localToGlobal(Offset(0, box.size.height + MuseSpace.s4));
-  return showDialog<void>(
+  return showMuseDialog<void>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.12),
     builder: (c) {

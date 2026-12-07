@@ -124,7 +124,12 @@ void main() {
     testWidgets('1.6.3 $name: the 编辑首页 button after the tiles opens the tile editor', (tester) async {
       await _pump(tester, size: size, desktop: desktop);
       final button = find.byKey(const ValueKey('home_edit_tiles'));
-      await tester.scrollUntilVisible(button, 200, scrollable: find.descendant(of: find.byKey(const ValueKey('home_dashboard')), matching: find.byType(Scrollable)).first);
+      final scrollable = find.descendant(of: find.byKey(const ValueKey('home_dashboard')), matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(button, 200, scrollable: scrollable);
+      // 1.22.0 玻璃：页面延伸到底栏下面，「看得见」可能还在玻璃后面；滚到底让它露在底栏上方
+      final pos = tester.state<ScrollableState>(scrollable).position;
+      pos.jumpTo(pos.maxScrollExtent);
+      await tester.pump(const Duration(milliseconds: 300));
       expect(find.descendant(of: button, matching: find.text('编辑首页')), findsOneWidget);
       await tester.tap(button);
       await _expectEditorOpen(tester);

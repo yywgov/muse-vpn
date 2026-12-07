@@ -13,6 +13,7 @@ import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/data/quick_rules_provider.dart';
 import 'package:hiddify/features/muse/logic/quick_rules.dart';
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/activity/activity_page.dart' show museActivityTitle;
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -56,7 +57,7 @@ class MuseConnectionsPage extends HookConsumerWidget {
 
     Future<void> closeAll() async {
       if (api == null) return;
-      final ok = await showDialog<bool>(
+      final ok = await showMuseDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
           title: const Text('关闭全部连接？'),

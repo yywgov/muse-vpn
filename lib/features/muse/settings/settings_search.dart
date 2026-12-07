@@ -4,11 +4,12 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/logic/settings_index.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 
 Future<MuseSettingEntry?> showMuseSettingsSearch(BuildContext context, {bool? android, bool? windows, bool developer = false}) =>
-    showModalBottomSheet<MuseSettingEntry>(
+    showMuseBottomSheet<MuseSettingEntry>(
       context: context,
       isScrollControlled: true,
       showDragHandle: true,

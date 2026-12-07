@@ -2,6 +2,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/node_tools.dart';
@@ -25,7 +26,7 @@ Future<void> museEditSubFilter(BuildContext context, WidgetRef ref, String profi
 }
 
 Future<MuseSubFilter?> museShowSubFilterDialog(BuildContext context, MuseSubFilter current) =>
-    showDialog<MuseSubFilter>(context: context, builder: (c) => _SubFilterDialog(current: current));
+    showMuseDialog<MuseSubFilter>(context: context, builder: (c) => _SubFilterDialog(current: current));
 
 class _SubFilterDialog extends StatefulWidget {
   const _SubFilterDialog({required this.current});

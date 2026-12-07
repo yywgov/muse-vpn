@@ -4,6 +4,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/muse/data/chuanyun_platform.dart';
@@ -68,7 +69,7 @@ class MuseWifiRulesPage extends HookConsumerWidget {
       final now = await ChuanyunPlatform.wifiPermission();
       if (now == 'granted') return true;
       if (!context.mounted) return false;
-      final go = await showDialog<bool>(
+      final go = await showMuseDialog<bool>(
         context: context,
         builder: (c) => AlertDialog(
           key: const ValueKey('wifi_mode_permission_explain'),

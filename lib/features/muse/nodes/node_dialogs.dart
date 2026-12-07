@@ -12,7 +12,7 @@ Future<String?> museAskText(
   String? hint,
   int maxLines = 1,
   bool obscure = false,
-}) => showDialog<String>(
+}) => showMuseDialog<String>(
   context: context,
   builder: (c) => _MuseAskTextDialog(title: title, initial: initial, hint: hint, maxLines: obscure ? 1 : maxLines, obscure: obscure),
 );
@@ -206,7 +206,7 @@ class _SparkPainter extends CustomPainter {
 }
 
 /// 1.6.0 #32: pick a node's region by hand; '' = 按名称自动识别, null = cancelled.
-Future<String?> museAskRegion(BuildContext context, {String current = ''}) => showDialog<String>(
+Future<String?> museAskRegion(BuildContext context, {String current = ''}) => showMuseDialog<String>(
   context: context,
   builder: (c) => SimpleDialog(
     key: const ValueKey('node_region_dialog'),
@@ -229,7 +229,7 @@ Future<String?> museAskRegion(BuildContext context, {String current = ''}) => sh
 
 /// 1.6.0 #33: choose a node's tags (presets + ones already used + a new one); null = cancelled.
 Future<List<String>?> museAskNodeTags(BuildContext context, {required List<String> current, required List<String> known}) =>
-    showDialog<List<String>>(
+    showMuseDialog<List<String>>(
       context: context,
       builder: (c) => _MuseTagDialog(current: current, known: known),
     );
@@ -344,7 +344,7 @@ Future<bool> museScrollToKey(ScrollController scroll, GlobalKey key, {int maxSte
 
 /// 1.20.3：逐层清除藏住节点的设置（同样的键：hideDuplicates、include/excludeRegex、subFilters、protocolFilter、nodeMeta）。
 Future<void> _showMuseNodeHiddenLayers(BuildContext context, WidgetRef ref, MuseNodeHiddenCounts c, {required String viewLabel, required MuseNodeMetas metas}) async {
-  final picked = await showDialog<String>(
+  final picked = await showMuseDialog<String>(
     context: context,
     builder: (ctx) => SimpleDialog(
       key: const ValueKey('node_hidden_dialog'),

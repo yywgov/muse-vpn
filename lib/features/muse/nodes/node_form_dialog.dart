@@ -4,6 +4,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/muse/config/sub_override_page.dart' show museSaveOverride;
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
@@ -21,7 +22,7 @@ bool museOverrideHasEdit(WidgetRef ref, String profileId, String tag) => _overri
 
 /// 手动添加节点 to [profileId]; true when one was added.
 Future<bool> showMuseAddNodeDialog(BuildContext context, WidgetRef ref, String profileId) async {
-  final link = await showDialog<String>(context: context, builder: (_) => const MuseNodeFormDialog());
+  final link = await showMuseDialog<String>(context: context, builder: (_) => const MuseNodeFormDialog());
   if (link == null) return false;
   final o = _overrideOf(ref, profileId);
   await museSaveOverride(ref, profileId, o.copyWith(enabled: true, nodes: [...o.nodes, link]));
@@ -41,7 +42,7 @@ Future<void> museAddNodeFromMenu(BuildContext context, WidgetRef ref, {required 
 Future<String?> showMuseEditNodeDialog(BuildContext context, WidgetRef ref, String profileId, String tag, Map<String, dynamic> original) async {
   final o = _overrideOf(ref, profileId);
   final current = o.edits[tag] ?? const MuseNodeEdit();
-  final result = await showDialog<MuseNodeEdit>(
+  final result = await showMuseDialog<MuseNodeEdit>(
     context: context,
     builder: (_) => MuseNodeEditDialog(original: original, current: current),
   );
@@ -56,7 +57,7 @@ String? museOverrideChainOf(WidgetRef ref, String profileId, String tag) => _ove
 /// 1.15.0 R22: 链式代理——为 [tag] 选前置节点（[candidates] 来自正在用的配置）。返回提示文字，取消为 null。
 Future<String?> showMuseChainDialog(BuildContext context, WidgetRef ref, String profileId, String tag, List<String> candidates) async {
   final current = museOverrideChainOf(ref, profileId, tag);
-  final picked = await showDialog<String>(
+  final picked = await showMuseDialog<String>(
     context: context,
     builder: (ctx) => SimpleDialog(
       key: const ValueKey('node_chain_dialog'),

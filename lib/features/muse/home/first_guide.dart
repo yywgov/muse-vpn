@@ -4,6 +4,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
@@ -50,7 +51,7 @@ Future<void> museMaybeShowFirstGuide(
   if (decision == MuseFirstGuide.none) return;
   await ref.read(MusePrefs.onboardingDone.notifier).update(true); // only ever once
   if (decision != MuseFirstGuide.show || !context.mounted) return;
-  final picked = await showModalBottomSheet<MuseAddAction>(
+  final picked = await showMuseBottomSheet<MuseAddAction>(
     context: context,
     showDragHandle: true,
     builder: (c) => MuseFirstGuideCloser(child: MuseFirstGuideSheet(qr: qr)),
@@ -63,7 +64,7 @@ Future<void> museMaybeShowFirstGuide(
 /// After a subscription was added from the guide: 「现在连接？」 once.
 Future<void> museGuideAskConnect(BuildContext context, WidgetRef ref) async {
   ref.read(museGuideAwaitConnectProvider.notifier).state = false;
-  final go = await showDialog<bool>(
+  final go = await showMuseDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       key: const ValueKey('guide_connect_dialog'),

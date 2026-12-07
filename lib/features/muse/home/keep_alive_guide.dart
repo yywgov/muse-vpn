@@ -6,6 +6,7 @@
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/features/settings/data/battery_optimization_repository.dart';
 import 'package:hiddify/features/settings/notifier/battery_optimization/battery_optimizations_notifier.dart';
@@ -40,7 +41,7 @@ Future<void> museMaybeShowKeepAliveGuide(
 
 /// The hint itself: 「去设置」 asks the system to let 穿云 run in the background.
 Future<void> showMuseKeepAliveHint(BuildContext context, WidgetRef ref) async {
-  final go = await showDialog<bool>(
+  final go = await showMuseDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       key: const ValueKey('keep_alive_hint'),

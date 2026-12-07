@@ -169,7 +169,7 @@ class MuseNetworkPage extends HookConsumerWidget {
 Future<void> museEditProxyBypass(BuildContext context, WidgetRef ref) async {
   final raw = ref.read(MusePrefs.proxyBypass);
   final controller = TextEditingController(text: museProxyBypassList(raw).join('\n'));
-  final result = await showDialog<String>(
+  final result = await showMuseDialog<String>(
     context: context,
     builder: (ctx) => AlertDialog(
       title: const Text('不走代理的地址'),

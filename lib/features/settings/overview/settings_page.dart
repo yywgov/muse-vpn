@@ -14,6 +14,7 @@
 // preference keeps its storage key.
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/app_info/app_info_provider.dart';
 import 'package:hiddify/features/auto_start/notifier/auto_start_notifier.dart';
@@ -438,7 +439,7 @@ class MuseAboutGroupPage extends ConsumerWidget {
 
 /// A one-of-N choice as a simple dialog; null when dismissed.
 Future<T?> museSettingPick<T>(BuildContext context, String title, List<(T, String)> options, T current) =>
-    showDialog<T>(
+    showMuseDialog<T>(
       context: context,
       builder: (c) => SimpleDialog(
         title: Text(title),

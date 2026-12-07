@@ -73,7 +73,7 @@ class MuseNodeSettingsPage extends HookConsumerWidget {
                 chevron: true,
                 onTap: () async {
                   final cur = ref.read(MusePrefs.dedupMode);
-                  final v = await showDialog<String>(
+                  final v = await showMuseDialog<String>(
                     context: context,
                     builder: (c) => SimpleDialog(
                       key: const ValueKey('node_dedup_dialog'),

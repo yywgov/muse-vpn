@@ -7,6 +7,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/muse/data/chuanyun_platform.dart';
@@ -20,7 +21,7 @@ import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-Future<void> showMuseConnectDoctor(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showMuseConnectDoctor(BuildContext context) => showMuseBottomSheet<void>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,

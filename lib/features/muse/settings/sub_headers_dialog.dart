@@ -2,6 +2,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/sub_headers.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
@@ -10,7 +11,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 /// Edits [profileId]'s headers; true when something was saved.
 Future<bool> showMuseSubHeadersDialog(BuildContext context, WidgetRef ref, String profileId) async {
   final all = museParseSubHeaders(ref.read(MusePrefs.subHeaders));
-  final result = await showDialog<Map<String, String>>(
+  final result = await showMuseDialog<Map<String, String>>(
     context: context,
     builder: (c) => MuseSubHeadersDialog(initial: all[profileId] ?? const {}),
   );

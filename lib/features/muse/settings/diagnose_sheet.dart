@@ -10,6 +10,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
@@ -39,7 +40,7 @@ import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/singbox/model/singbox_config_enum.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-Future<void> showMuseDiagnoseSheet(BuildContext context) => showModalBottomSheet<void>(
+Future<void> showMuseDiagnoseSheet(BuildContext context) => showMuseBottomSheet<void>(
   context: context,
   showDragHandle: true,
   isScrollControlled: true,

@@ -4,6 +4,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
@@ -45,7 +46,6 @@ class MuseSnapSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return DraggableScrollableSheet(
       expand: false,
       snap: true,
@@ -55,16 +55,16 @@ class MuseSnapSheet extends StatelessWidget {
       maxChildSize: detents.last,
       snapSizes: detents,
       shouldCloseOnMinExtent: true,
-      builder: (ctx, controller) => MuseSurfaceScope(
-        level: MuseSurface.card,
+      // 1.22.0 玻璃：弹层面是玻璃（Material 透明，墨水效果照旧）
+      builder: (ctx, controller) => GlassSurface(
+        radius: MuseRadiusScale.xxl,
+        shape: MuseShape.sheet,
         child: Material(
           key: const ValueKey('muse_snap_sheet'),
-          color: MuseSurface.card.color(scheme),
-          shape: MuseShape.sheet,
-          clipBehavior: Clip.antiAlias,
+          type: MaterialType.transparency,
           child: Column(
             children: [
-              const _Handle(),
+              const MuseSheetHandle(),
               if (title != null)
                 SizedBox(
                   height: MuseSize.sheetToolbar,
@@ -77,20 +77,6 @@ class MuseSnapSheet extends StatelessWidget {
       ),
     );
   }
-}
-
-class _Handle extends StatelessWidget {
-  const _Handle();
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: MuseSpace.s8),
-    child: Container(
-      width: MuseSize.sheetHandle,
-      height: MuseSize.sheetHandleThickness,
-      decoration: ShapeDecoration(color: Theme.of(context).colorScheme.outlineVariant, shape: MuseShape.full),
-    ),
-  );
 }
 
 /// One entry of a [MuseAnchorMenu].
@@ -116,21 +102,21 @@ class MuseAnchorMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // 1.22.0 玻璃：菜单面是玻璃——菜单自己的底透明、不投影，所有项放在一块玻璃里
     return MenuAnchor(
-      style: MenuStyle(
-        backgroundColor: WidgetStatePropertyAll(MuseSurface.block.color(scheme)),
-        shape: WidgetStatePropertyAll(MuseShape.md),
-        elevation: const WidgetStatePropertyAll(MuseSpace.s8),
-        minimumSize: const WidgetStatePropertyAll(Size(MuseSize.menuWidth, 0)),
-      ),
+      style: museGlassMenuStyle(minWidth: MuseSize.menuWidth),
       menuChildren: [
-        for (final i in items)
-          MenuItemButton(
-            onPressed: i.onTap,
-            leadingIcon: i.icon == null ? null : Icon(i.icon, size: MuseIconSize.small, color: i.destructive ? scheme.destructive : null),
-            trailingIcon: i.checked == true ? Icon(Icons.check_outlined, size: MuseIconSize.small, color: scheme.primary) : null,
-            child: Text(i.label, style: i.destructive ? TextStyle(color: scheme.destructive) : null),
-          ),
+        MuseGlassMenuPanel(
+          children: [
+            for (final i in items)
+              MenuItemButton(
+                onPressed: i.onTap,
+                leadingIcon: i.icon == null ? null : Icon(i.icon, size: MuseIconSize.small, color: i.destructive ? scheme.destructive : null),
+                trailingIcon: i.checked == true ? Icon(Icons.check_outlined, size: MuseIconSize.small, color: scheme.accentText) : null,
+                child: Text(i.label, style: i.destructive ? TextStyle(color: scheme.destructive) : null),
+              ),
+          ],
+        ),
       ],
       builder: (ctx, controller, _) => builder(ctx, () => controller.isOpen ? controller.close() : controller.open()),
     );

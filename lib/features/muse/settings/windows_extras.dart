@@ -4,6 +4,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/desktop/hotkeys.dart';
@@ -64,7 +65,7 @@ Future<void> museRecordHotkey(BuildContext context, WidgetRef ref, MuseHotkeyAct
   final recording = ref.read(museHotkeyRecordingProvider.notifier);
   recording.state = true;
   try {
-    final result = await showDialog<_RecordResult>(
+    final result = await showMuseDialog<_RecordResult>(
       context: context,
       builder: (_) => _HotkeyRecorder(action: action, bindings: museParseHotkeys(ref.read(MusePrefs.hotkeys))),
     );

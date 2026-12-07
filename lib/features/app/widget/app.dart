@@ -1,4 +1,5 @@
 import 'package:hiddify/features/muse/data/motion_level.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/data/quick_rules_provider.dart';
 import 'package:hiddify/features/muse/home/new_node_test.dart';
 import 'package:hiddify/features/muse/settings/android_settings.dart' show museRestoreLauncherIconProvider;
@@ -91,6 +92,7 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     final blackFollow = ref.watch(MusePrefs.pureBlackFollowSystem);
     // 1.18.0 P6: 动效档位（外观 › 动效 + Android 省电模式）
     final motionLevel = ref.watch(museAppMotionLevelProvider);
+    final glassPowerSave = ref.watch(museGlassPowerSaveProvider).valueOrNull ?? false;
     museApplyPureBlack(themeMode.trueBlack);
     // 1.16.0 B9: 跟随系统 + 纯黑
     if (themeMode == AppThemeMode.system && blackFollow) museApplyPureBlack(true);
@@ -178,6 +180,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                 Widget child = MuseHiddenRelease(child: routed ?? const SizedBox());
                 // 1.18.0 P6: 动效档位给所有页面；「关闭」同时告诉 Flutter 自带控件不做动画
                 child = museWrapMotion(context, motionLevel, child);
+                // 1.22.0 玻璃：省电时折射退回静态毛玻璃
+                child = MuseGlassScope(powerSave: glassPowerSave, child: child);
                 // 1.19.0 P5: 切换主题时的圆形揭开（一次性；关闭档直接切换）
                 child = MuseThemeReveal(child: child);
                 if (kDebugMode && _debugAccessibility) {

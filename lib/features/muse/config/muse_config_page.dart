@@ -2,6 +2,7 @@
 // Part of 穿云 (Chuanyun), a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/failures.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
@@ -184,7 +185,7 @@ class _MuseProfileGrid extends ConsumerWidget {
 Future<void> showMuseProfileOrder(BuildContext context, WidgetRef ref, List<ProfileEntity> profiles) async {
   final byId = {for (final p in profiles) p.id: p};
   final start = museOrderIds(profiles.map((e) => e.id).toList(), ref.read(MusePrefs.profileOrder));
-  final result = await showDialog<List<String>>(
+  final result = await showMuseDialog<List<String>>(
     context: context,
     builder: (context) => _MuseProfileOrderDialog(ids: start, names: {for (final e in byId.entries) e.key: e.value.name}),
   );

@@ -4,6 +4,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
@@ -61,7 +62,7 @@ class MuseCoreKindSection extends ConsumerWidget {
   }
 
   Future<void> _pick(BuildContext context, WidgetRef ref, MuseCoreKind saved, bool isDesktop) async {
-    final picked = await showDialog<MuseCoreKind>(
+    final picked = await showMuseDialog<MuseCoreKind>(
       context: context,
       builder: (c) => SimpleDialog(
         title: const Text('内核'),

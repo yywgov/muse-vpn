@@ -21,6 +21,7 @@ import 'dart:math' as math;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/activity/activity_page.dart' show museActivityTitle;
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
@@ -103,7 +104,7 @@ Future<void> _importRulesText(WidgetRef ref, String text) async {
 }
 
 /// A one-of-N choice as a dialog; null when dismissed.
-Future<T?> musePick<T>(BuildContext context, String title, List<(T, String)> options, T current) => showDialog<T>(
+Future<T?> musePick<T>(BuildContext context, String title, List<(T, String)> options, T current) => showMuseDialog<T>(
   context: context,
   builder: (c) => SimpleDialog(
     title: Text(title),

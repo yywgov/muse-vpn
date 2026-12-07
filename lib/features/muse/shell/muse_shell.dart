@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/router/adaptive_layout/shell_route_action.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
@@ -108,10 +109,10 @@ class MuseShellFrame extends ConsumerWidget {
         color: MuseSurface.page.color(scheme),
         child: Scaffold(
           backgroundColor: MuseSurface.page.color(scheme),
-          // 1.6.1: the page ends at the bar's top edge in both styles (1.6.0 let pages run under the
-          // floating bar, which hid the last ~100 dp of every list). The bar itself pads for the
-          // system gesture / button area.
-          extendBody: false,
+          // 1.22.0 玻璃：页面延伸到底栏下面，内容从玻璃后面滚过去。1.6.1 修过的「滑不到底」不会回来：
+          // extendBody 时 Scaffold 把底栏高度加进页面的 MediaQuery.padding.bottom，列表末尾的留白
+          // （[museScrollEndGap]、默认 padding 的 ListView、SafeArea）都读它，最后一项能滚到底栏上方完整露出。
+          extendBody: true,
           body: body,
           bottomNavigationBar: FocusScope(
             node: navScopeNode,
@@ -171,8 +172,8 @@ class MuseShellFrame extends ConsumerWidget {
 
 /// 1.6.1: the bottom padding a scroll view's last item needs: [base] plus whatever the screen still
 /// covers below this context — the system gesture / button area on a page outside the shell or in
-/// a sheet. Inside the shell this is just [base]: the shell already ends every page at the top of
-/// the bottom bar (dock) or above the system area (rail / sidebar), so pages never pad for the bar.
+/// a sheet. 1.22.0：手机底栏是玻璃、页面延伸到它下面，这里也包括底栏的高度（Scaffold extendBody 放进
+/// MediaQuery.padding.bottom），所以最后一项总能滚到底栏上方。
 double museScrollEndGap(BuildContext context, [double base = MuseSpace.s32]) => base + MediaQuery.paddingOf(context).bottom;
 
 /// [museScrollEndGap] as the bottom of [padding].
@@ -261,27 +262,37 @@ class MuseDock extends StatelessWidget {
           ),
       ],
     );
+    // 1.22.0 玻璃：底栏是一块玻璃（Material 透明，墨水效果照旧）；按下 / 拖动时边缘跟着手指亮一下
     if (!floating) {
-      return Material(
-        key: const ValueKey('muse_dock_docked'),
-        color: MuseSurface.card.color(scheme),
-        child: Padding(
-          padding: EdgeInsets.only(bottom: bottom),
-          child: SizedBox(height: MuseSize.navBarHeight, child: items),
+      return GlassSurface(
+        key: const ValueKey('muse_dock_glass'),
+        interactive: true,
+        edge: MuseGlassEdge.top,
+        child: Material(
+          key: const ValueKey('muse_dock_docked'),
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: bottom),
+            child: SizedBox(height: MuseSize.navBarHeight, child: items),
+          ),
         ),
       );
     }
     // 1.20.0 方向 A: the bar lines up with the cards above (the page margin, the cards' 20 corners)
     return Padding(
       padding: EdgeInsets.fromLTRB(MuseSpace.s16, 0, MuseSpace.s16, bottom + MuseSpace.s8),
-      child: Material(
-        key: const ValueKey('muse_dock_floating'),
-        color: MuseSurface.card.color(scheme),
+      child: GlassSurface(
+        key: const ValueKey('muse_dock_glass'),
+        radius: MuseHomeA.radiusCard,
         shape: MuseShape.of(MuseHomeA.radiusCard),
-        clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsets.all(MuseSpace.s4),
-          child: SizedBox(height: MuseSize.dockHeight, child: items),
+        interactive: true,
+        child: Material(
+          key: const ValueKey('muse_dock_floating'),
+          type: MaterialType.transparency,
+          child: Padding(
+            padding: const EdgeInsets.all(MuseSpace.s4),
+            child: SizedBox(height: MuseSize.dockHeight, child: items),
+          ),
         ),
       ),
     );
@@ -404,11 +415,14 @@ class MuseSidebar extends StatelessWidget {
       duration: museMotion(context),
       curve: MuseMotion.curve,
       width: expanded ? MuseSize.navSidebarExpanded : MuseSize.navRailCollapsed,
-      decoration: BoxDecoration(
-        color: fill(scheme),
+      // 1.22.0 玻璃：侧栏是一块玻璃（右边一条细线照旧，画在前景）
+      foregroundDecoration: BoxDecoration(
         border: Border(right: BorderSide(color: scheme.outlineVariant, width: MuseSize.hairline)),
       ),
-      child: ListView(
+      child: GlassSurface(
+        key: const ValueKey('muse_sidebar_glass'),
+        interactive: true,
+        child: ListView(
         padding: EdgeInsets.zero,
         children: [
           // 1.19.1 A7: brand row — the app icon + 穿云, the collapse toggle at its end
@@ -440,7 +454,7 @@ class MuseSidebar extends StatelessWidget {
             row(
               key: ValueKey('muse_nav_$i'),
               selected: i == index,
-              leading: icon(i, i == index ? scheme.primary : scheme.onSurfaceVariant),
+              leading: icon(i, i == index ? scheme.accentText : scheme.onSurfaceVariant),
               label: museShellActions[i].title,
               onTap: () => onTap(i),
             ),
@@ -453,11 +467,12 @@ class MuseSidebar extends StatelessWidget {
             row(
               key: ValueKey('muse_nav_${e.route}'),
               selected: e == selectedExtra,
-              leading: Icon(e.icon, color: e == selectedExtra ? scheme.primary : scheme.onSurfaceVariant),
+              leading: Icon(e.icon, color: e == selectedExtra ? scheme.accentText : scheme.onSurfaceVariant),
               label: e.title,
               onTap: () => onExtra(e),
             ),
         ],
+      ),
       ),
     );
   }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 typedef AdaptiveMenuBuilder = Widget Function(BuildContext context, void Function() toggleVisibility, Widget? child);
@@ -80,7 +81,9 @@ class AdaptiveMenu extends HookConsumerWidget {
           controller.open();
         }
       }, child),
-      menuChildren: buildMenuItems(items),
+      // 穿云 1.22.0 玻璃：菜单面是玻璃（子菜单照旧）
+      style: museGlassMenuStyle(),
+      menuChildren: [MuseGlassMenuPanel(children: buildMenuItems(items))],
       child: child,
     );
   }

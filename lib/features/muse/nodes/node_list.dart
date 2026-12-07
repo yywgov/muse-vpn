@@ -19,6 +19,7 @@ import 'dart:math' as math;
 import 'package:hiddify/features/muse/nodes/auto_region_chip.dart';
 import 'package:hiddify/features/muse/home/auto_fastest.dart' show museAutoFastestTag;
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/model/constants.dart';
@@ -948,7 +949,7 @@ class MuseNodeList extends HookConsumerWidget {
 /// 1.10.0: a choice from the ⋯ menu as a dialog (the current entries checked); null when dismissed.
 /// Each option: (key, value, label, checked).
 Future<T?> _museNodeChoice<T>(BuildContext context, String title, List<(String, T, String, bool)> options, {int? dividerAfter}) =>
-    showDialog<T>(
+    showMuseDialog<T>(
       context: context,
       builder: (c) => SimpleDialog(
         key: ValueKey('node_choice_$title'),

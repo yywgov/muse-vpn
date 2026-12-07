@@ -5,6 +5,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/logic/restore_plan.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_segmented.dart';
@@ -13,12 +14,12 @@ typedef MuseRestorePlanner = Future<MuseRestorePlan> Function(MuseRestoreScope s
 
 /// The preview dialog; the plan to carry out, or null when cancelled.
 Future<MuseRestorePlan?> showMuseRestorePreview(BuildContext context, MuseRestorePlanner planner, {String? source}) async {
-  final plan = await showDialog<MuseRestorePlan>(
+  final plan = await showMuseDialog<MuseRestorePlan>(
     context: context,
     builder: (_) => MuseRestorePreview(planner: planner, source: source),
   );
   if (plan == null || plan.strategy != MuseRestoreStrategy.overwrite || !context.mounted) return plan;
-  final sure = await showDialog<bool>(
+  final sure = await showMuseDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: const Text('覆盖恢复'),

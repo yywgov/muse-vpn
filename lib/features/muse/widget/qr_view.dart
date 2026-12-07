@@ -3,6 +3,7 @@
 
 import 'package:hiddify/features/muse/data/secure_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:qr/qr.dart';
@@ -60,7 +61,7 @@ const museQrSubscriptionWarning = '二维码里含有你的订阅链接（带订
 
 /// Asks before a QR code with connection secrets is shown; true = the user chose 继续分享.
 Future<bool> museConfirmSensitiveShare(BuildContext context, {required String warning}) async =>
-    await showDialog<bool>(
+    await showMuseDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         key: const ValueKey('qr_sensitive_dialog'),
@@ -83,7 +84,7 @@ Future<void> showMuseQrDialog(BuildContext context, {required String title, requ
     if (!context.mounted) return;
   }
   // 1.16.0 B8: no screenshots of a QR code while it is shown
-  await museSecureFor(context, () => showDialog<void>(
+  await museSecureFor(context, () => showMuseDialog<void>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),

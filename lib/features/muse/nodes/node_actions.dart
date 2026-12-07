@@ -11,7 +11,7 @@ const _favoriteOrderItem = '__favorites';
 /// A format that can't express the node is shown but greyed out.
 Future<MuseNodeCopyFormat?> museCopyNodeAs(BuildContext context, {required String raw, required String tag, required String name}) async {
   final texts = {for (final f in MuseNodeCopyFormat.values) f: museNodeCopyText(raw, tag, f, name: name)};
-  final f = await showDialog<MuseNodeCopyFormat>(
+  final f = await showMuseDialog<MuseNodeCopyFormat>(
     context: context,
     builder: (c) => SimpleDialog(
       key: const ValueKey('node_copy_dialog'),
@@ -42,7 +42,7 @@ Future<void> showMuseFavoriteOrder(BuildContext context, WidgetRef ref, Outbound
   final beautify = ref.read(MusePrefs.beautifyNames);
   final present = stored.where(names.containsKey).toList();
   if (present.length < 2) return;
-  final result = await showDialog<List<String>>(
+  final result = await showMuseDialog<List<String>>(
     context: context,
     builder: (c) => _MuseFavoriteOrderDialog(
       order: present,
