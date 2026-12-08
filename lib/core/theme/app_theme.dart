@@ -104,6 +104,9 @@ class AppTheme {
       // the desktop, where the default was too faint to notice
       hoverColor: s.onSurface.withValues(alpha: MuseDesk.themeHoverAlpha),
       focusColor: s.primary.withValues(alpha: MuseDesk.themeFocusAlpha),
+      // 1.23.0 N19：按下的反馈——前景 8% 高亮 + 便宜克制的普通水波（不用着色器水波 InkSparkle）
+      highlightColor: s.onSurface.withValues(alpha: MusePress.highlightAlpha),
+      splashFactory: InkRipple.splashFactory,
       appBarTheme: AppBarTheme(
         systemOverlayStyle: museSystemOverlayStyle(s.brightness),
         backgroundColor: page,

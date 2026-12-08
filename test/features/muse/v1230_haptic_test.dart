@@ -8,6 +8,7 @@ import 'package:hiddify/features/muse/home/route_map/route_geo.dart';
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
+import 'package:hiddify/features/muse/widget/muse_skeleton.dart';
 
 final _dots = MuseWorldDots.parse(File('assets/map/world_dots.bin').readAsBytesSync())!;
 final _tokyo = museResolveExitPlace(nodeName: '日本 东京 01');
@@ -90,6 +91,44 @@ void main() {
       expect(find.text('20'), findsNothing);
       expect(find.text('30'), findsOneWidget);
       expect(MuseRoll.debugRolling, 0);
+      expect(t.binding.hasScheduledFrame, isFalse);
+    });
+  });
+
+  group('N17 骨架', () {
+    Widget app(MuseMotionLevel level, Widget child) =>
+        MaterialApp(home: MuseMotionScope(level: level, child: Scaffold(body: SizedBox(width: 300, child: child))));
+
+    FadeTransition fade(WidgetTester t) =>
+        t.widget<FadeTransition>(find.descendant(of: find.byType(MuseSkeleton), matching: find.byType(FadeTransition)));
+
+    test('令牌：300ms 出现延迟、120ms 淡入', () {
+      expect(MuseMotion.skeletonDelay, const Duration(milliseconds: 300));
+      expect(MuseMotion.skeletonFadeIn, const Duration(milliseconds: 120));
+    });
+
+    for (final level in MuseMotionLevel.values) {
+      testWidgets('$level：300ms 内不出现，之后淡入一次、静态、无帧；读屏始终说「加载中」', (t) async {
+        final handle = t.ensureSemantics();
+        await t.pumpWidget(app(level, MuseSkeleton.rows(rows: 2)));
+        expect(find.bySemanticsLabel('加载中'), findsOneWidget);
+        await t.pump(const Duration(milliseconds: 250));
+        expect(fade(t).opacity.value, 0, reason: '数据很快就到时不闪骨架');
+        expect(t.binding.hasScheduledFrame, isFalse, reason: '等待期间不要帧（只有一个计时器）');
+        await t.pump(const Duration(milliseconds: 60));
+        await t.pump(const Duration(milliseconds: 200));
+        expect(fade(t).opacity.value, 1);
+        expect(t.binding.hasScheduledFrame, isFalse, reason: '不循环');
+        handle.dispose();
+      });
+    }
+
+    testWidgets('300ms 内数据就到（骨架被移走）：计时器取消，不报错', (t) async {
+      await t.pumpWidget(app(MuseMotionLevel.standard, MuseSkeleton.rows(rows: 2)));
+      await t.pump(const Duration(milliseconds: 100));
+      await t.pumpWidget(app(MuseMotionLevel.standard, const Text('数据')));
+      await t.pump(const Duration(milliseconds: 400));
+      expect(t.takeException(), isNull);
       expect(t.binding.hasScheduledFrame, isFalse);
     });
   });

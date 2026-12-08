@@ -43,6 +43,13 @@ class _MuseCardState extends State<MuseCard> {
   bool _hover = false;
   bool _focus = false;
 
+  /// 1.23.0 N19：按下（手指 / 鼠标还在上面）
+  bool _pressed = false;
+
+  void _press(bool v) {
+    if (_pressed != v) setState(() => _pressed = v);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -67,7 +74,7 @@ class _MuseCardState extends State<MuseCard> {
       );
     }
     final base = lvl.color(scheme);
-    return MuseSurfaceScope(
+    Widget card = MuseSurfaceScope(
       level: lvl,
       child: Material(
         color: tappable && _hover ? MuseCard.hoverFill(scheme, base) : base,
@@ -76,6 +83,23 @@ class _MuseCardState extends State<MuseCard> {
         child: body,
       ),
     );
+    // 1.23.0 N19：可点的卡片按下即缩到 0.98（按下约 100ms、松开 snap 弹簧，可打断）；关闭档不缩
+    if (tappable && museMotionLevel(context) != MuseMotionLevel.off) {
+      card = Listener(
+        onPointerDown: (_) => _press(true),
+        onPointerUp: (_) => _press(false),
+        onPointerCancel: (_) => _press(false),
+        child: MuseSpringBuilder(
+          key: const ValueKey('muse_card_press'),
+          value: _pressed ? 1 : 0,
+          spring: _pressed ? MusePress.down : MuseSpring.snap,
+          // 始终是同一个 Transform（静止时缩放 1），按下前后子树不重建、水波不断
+          builder: (context, p, child) => Transform.scale(scale: 1 - (1 - MusePress.cardScale) * p, child: child),
+          child: card,
+        ),
+      );
+    }
+    return card;
   }
 }
 

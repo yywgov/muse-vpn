@@ -1,13 +1,16 @@
-// 穿云 1.5.0 - skeleton placeholders: the shape of what is loading (cards, rows) in a soft pulse,
-// instead of a spinner in an empty page. Still when the system asks for reduced motion.
+// 穿云 1.5.0 - skeleton placeholders: the shape of what is loading (cards, rows), instead of a
+// spinner in an empty page.
+// 1.23.0 N17：不再循环脉冲（原来标准档 900ms 往返）；数据 300ms 内就到时根本不出现（免得闪一下），
+// 300ms 后仍在等才 120ms 淡入，之后静态不动、不要帧。关闭档到点直接出现，精简档淡入 ×0.6。
 // Part of 穿云 (GPLv3).
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 
-/// Pulses its [child] (a group of [MuseSkeletonBox]es) between two opacities.
-class MuseSkeleton extends HookWidget {
+/// Shows its [child] (a group of [MuseSkeletonBox]es) after [MuseMotion.skeletonDelay], fading in once.
+class MuseSkeleton extends StatefulWidget {
   const MuseSkeleton({super.key, required this.child});
 
   final Widget child;
@@ -71,25 +74,48 @@ class MuseSkeleton extends HookWidget {
   );
 
   @override
-  Widget build(BuildContext context) {
-    // 1.19.1：循环光带只在标准档；精简档与关闭档都是静态骨架
-    final reduce = !museMotionRich(context);
-    final c = useAnimationController(duration: MuseMotion.skeletonPulse);
-    useEffect(() {
-      if (reduce) {
-        c.value = 1;
-      } else {
-        c.repeat(reverse: true);
-      }
-      return null;
-    }, [reduce]);
-    return Semantics(
-      label: '加载中',
-      child: ExcludeSemantics(
-        child: FadeTransition(opacity: Tween(begin: 0.45, end: 1.0).animate(c), child: child),
-      ),
-    );
+  State<MuseSkeleton> createState() => MuseSkeletonState();
+}
+
+class MuseSkeletonState extends State<MuseSkeleton> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: MuseMotion.skeletonFadeIn);
+  Timer? _delay;
+
+  /// 测试用：是否已经出现（开始淡入或已显示）。
+  bool get shown => _c.value > 0 || _c.isAnimating;
+
+  @override
+  void initState() {
+    super.initState();
+    _delay = Timer(MuseMotion.skeletonDelay, _appear);
   }
+
+  void _appear() {
+    _delay = null;
+    if (!mounted) return;
+    final d = museDuration(context, MuseMotion.skeletonFadeIn);
+    if (d == Duration.zero || !TickerMode.valuesOf(context).enabled) {
+      _c.value = 1;
+    } else {
+      _c.duration = d;
+      _c.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _delay?.cancel();
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label: '加载中',
+    child: ExcludeSemantics(
+      child: FadeTransition(opacity: CurvedAnimation(parent: _c, curve: MuseMotion.curve), child: widget.child),
+    ),
+  );
 }
 
 /// One grey rounded block of a skeleton.

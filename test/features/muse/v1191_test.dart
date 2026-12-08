@@ -300,12 +300,14 @@ void main() {
     });
   });
 
-  group('9 精简档骨架静态', () {
+  // 1.23.0 N17：骨架在所有档位都不再循环——300ms 后才出现，淡入一次后静态
+  group('9 骨架静态', () {
     for (final level in MuseMotionLevel.values) {
-      testWidgets('${level.name}：${level == MuseMotionLevel.standard ? '循环光带' : '静态'}', (t) async {
+      testWidgets('${level.name}：静态，不循环', (t) async {
         await t.pumpWidget(_app(SizedBox(width: 300, child: MuseSkeleton.rows(rows: 2)), level: level));
-        await t.pump(const Duration(milliseconds: 100));
-        expect(_framePending(t), level == MuseMotionLevel.standard);
+        await t.pump(const Duration(milliseconds: 400));
+        await t.pump(const Duration(milliseconds: 200));
+        expect(_framePending(t), isFalse);
         await t.pumpWidget(const SizedBox());
       });
     }

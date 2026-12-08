@@ -134,8 +134,12 @@ abstract final class MuseMotion {
   static const tabCurve = curve;
   static const sheetDetents = [9 / 16, 0.9];
 
-  /// 1.5.0: one half of a skeleton's pulse
+  /// 1.5.0: one half of a skeleton's pulse（1.23.0 起骨架不再脉冲，只留给旧的光带骨架参考）
   static const skeletonPulse = Duration(milliseconds: 900);
+
+  /// 1.23.0 N17：骨架等多久仍没数据才出现、出现时的淡入时长
+  static const skeletonDelay = Duration(milliseconds: 300);
+  static const skeletonFadeIn = Duration(milliseconds: 120);
 
   /// 无回弹弹簧（形状、位置）
   static final springSmooth = SpringDescription.withDurationAndBounce(duration: const Duration(milliseconds: 350));
@@ -269,6 +273,18 @@ class MuseSpring {
 
   @override
   String toString() => 'MuseSpring(${response}s, ζ $damping)';
+}
+
+/// 1.23.0 N19：按压反馈的令牌。
+abstract final class MusePress {
+  /// 列表行 / 卡片按下时前景高亮的不透明度
+  static const highlightAlpha = 0.08;
+
+  /// 卡片（首页信息卡、订阅卡等可点卡片）按下缩到多少
+  static const cardScale = 0.98;
+
+  /// 按下的弹簧：很快到位（约 100ms），不回弹；松开用 [MuseSpring.snap]
+  static const down = MuseSpring(0.12, 1.0);
 }
 
 /// 1.23.0 N1 / N28：[s] 在档位 [level] 下的样子——标准原样；精简换成 [MuseSpring.reduced]（不回弹）；
