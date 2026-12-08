@@ -4,6 +4,8 @@
 // 只借思路与参数（公开设计规范），不含任何第三方代码或素材。
 // Part of 穿云 (GPLv3).
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
@@ -206,4 +208,126 @@ Widget museWrapMotion(BuildContext context, MuseMotionLevel level, Widget child)
     if (mq != null && !mq.disableAnimations) c = MediaQuery(data: mq.copyWith(disableAnimations: true), child: c);
   }
   return c;
+}
+
+// ───────────────────────── 1.23.0 N1 / N20：弹簧令牌与可打断的弹簧值 ─────────────────────────
+
+/// 1.23.0 N1：弹簧令牌——「响应时间 + 阻尼比」。质量 1，刚度 k = (2π / response)²，阻尼 c = 4π·ζ / response。
+/// ζ = 1 是临界阻尼（不回弹）；ζ < 1 欠阻尼（过冲 e^(−πζ/√(1−ζ²))）。
+/// 规则（N20）：位置 / 尺寸 / 缩放这类状态变化一律用弹簧，从当前值 + 当前速度接着走，不从头重播。
+@immutable
+class MuseSpring {
+  const MuseSpring(this.response, this.damping);
+
+  /// 响应时间（秒）：无阻尼时一个周期的长度，越小越快
+  final double response;
+
+  /// 阻尼比 ζ
+  final double damping;
+
+  /// 按压回位、开关、分段滑块：0.22s / ζ 1.0
+  static const snap = MuseSpring(0.22, 1.0);
+
+  /// 透镜、取景、位置：0.32s / ζ 1.0
+  static const move = MuseSpring(0.32, 1.0);
+
+  /// 弹层、抽屉：0.30s / ζ 0.85
+  static const sheet = MuseSpring(0.30, 0.85);
+
+  /// 只给连接成功：0.40s / ζ 0.85
+  static const arrive = MuseSpring(0.40, 0.85);
+
+  /// 精简档：所有弹簧换成这一档——更快、临界阻尼、不回弹
+  static const reduced = MuseSpring(0.18, 1.0);
+
+  /// 收敛判定：离终点 1/500 以内且几乎停下
+  static const tolerance = Tolerance(distance: 0.002, velocity: 0.02);
+
+  double get stiffness => math.pow(2 * math.pi / response, 2).toDouble();
+  double get dampingCoefficient => 4 * math.pi * damping / response;
+
+  SpringDescription get description => SpringDescription(mass: 1, stiffness: stiffness, damping: dampingCoefficient);
+
+  /// 理论过冲比例（0 = 不过冲）
+  double get overshoot => damping >= 1 ? 0 : math.exp(-math.pi * damping / math.sqrt(1 - damping * damping));
+
+  /// 从 0 到 1、初速 0 时的收敛时间
+  Duration get settle {
+    final sim = SpringSimulation(description, 0, 1, 0, tolerance: tolerance);
+    var t = 0.0;
+    while (t < 3 && !sim.isDone(t)) {
+      t += 1 / 240;
+    }
+    return Duration(microseconds: (t * 1e6).round());
+  }
+
+  @override
+  bool operator ==(Object other) => other is MuseSpring && other.response == response && other.damping == damping;
+
+  @override
+  int get hashCode => Object.hash(response, damping);
+
+  @override
+  String toString() => 'MuseSpring(${response}s, ζ $damping)';
+}
+
+/// 1.23.0 N1 / N28：[s] 在档位 [level] 下的样子——标准原样；精简换成 [MuseSpring.reduced]（不回弹）；
+/// 关闭返回 null（调用方直接把值设成终点）。
+MuseSpring? museSpringFor(MuseMotionLevel level, MuseSpring s) => switch (level) {
+  MuseMotionLevel.standard => s,
+  MuseMotionLevel.reduced => MuseSpring.reduced,
+  MuseMotionLevel.off => null,
+};
+
+/// [museSpringFor] 按当前档位。
+MuseSpring? museSpring(BuildContext context, MuseSpring s) => museSpringFor(museMotionLevel(context), s);
+
+/// 1.23.0 N20：把（不限范围的）控制器 [c] 用弹簧带到 [target]——从当前值与当前速度接着走，中途改目标不跳、不重播。
+/// [spring] 为 null（关闭档）时直接设到终点。[velocity] 可覆盖初速（例如松手时的手指速度，单位与值相同 / 秒）。
+TickerFuture museSpringTo(AnimationController c, double target, MuseSpring? spring, {double? velocity}) {
+  if (spring == null) {
+    c.stop();
+    c.value = target;
+    return TickerFuture.complete();
+  }
+  final v = velocity ?? (c.isAnimating ? c.velocity : 0.0);
+  if (c.value == target && v == 0) {
+    c.stop();
+    return TickerFuture.complete();
+  }
+  return c.animateWith(SpringSimulation(spring.description, c.value, target, v, tolerance: MuseSpring.tolerance, snapToEnd: true));
+}
+
+/// 1.23.0 N20：隐式弹簧——[value] 一变，就从当前值与速度用 [spring] 弹到新值（按档位：精简换成不回弹的短弹簧，
+/// 关闭直接到位）。静止时不要帧；[builder] 每帧拿到当前值。
+class MuseSpringBuilder extends StatefulWidget {
+  const MuseSpringBuilder({super.key, required this.value, required this.builder, this.spring = MuseSpring.snap, this.child});
+
+  final double value;
+  final MuseSpring spring;
+  final ValueWidgetBuilder<double> builder;
+  final Widget? child;
+
+  @override
+  State<MuseSpringBuilder> createState() => _MuseSpringBuilderState();
+}
+
+class _MuseSpringBuilderState extends State<MuseSpringBuilder> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController.unbounded(vsync: this, value: widget.value);
+
+  @override
+  void didUpdateWidget(MuseSpringBuilder old) {
+    super.didUpdateWidget(old);
+    if (widget.value != old.value) museSpringTo(_c, widget.value, museSpring(context, widget.spring));
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      AnimatedBuilder(animation: _c, child: widget.child, builder: (context, child) => widget.builder(context, _c.value, child));
 }

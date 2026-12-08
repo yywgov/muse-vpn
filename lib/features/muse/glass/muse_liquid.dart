@@ -1,6 +1,6 @@
 // 穿云 1.22.0 Liquid Glass 方向 B 第 2 段 - 液态交互：底栏 / 侧栏的选中透镜。
 //
-// 选中块是一块会移动的玻璃透镜：换栏时按弹簧（阻尼比 ζ ≈ 0.42）滑过去、略过冲再收住，移动越快拉得越长；
+// 选中块是一块会移动的玻璃透镜：换栏时按弹簧（1.23.0 起阻尼比 ζ 0.80，几乎不过冲）滑过去，移动越快拉得越长；
 // 经过的图标被轻微放大，透镜边缘折射它下面的图标（折射只在 Impeller 着色器可用时有，见 muse_glass.dart）。
 // 精简档、关闭档（含系统「移除动画」）直接跳到位。
 // 省电：只在换栏这一次事件里跑弹簧；静止时没有计时器、不要帧、不重画。
@@ -220,8 +220,8 @@ class MuseGlassLensGroupState extends State<MuseGlassLensGroup> with SingleTicke
     if (s <= 0) return r;
     // 沿移动方向拉长、另一向略收：像一滴被拖动的水
     final horizontal = _horizontal(to) ?? true;
-    final grow = 1 + 0.18 * s;
-    final shrink = 1 - 0.08 * s;
+    final grow = 1 + MuseGlassLens.stretch * s;
+    final shrink = 1 - MuseGlassLens.squeeze * s;
     return Rect.fromCenter(center: r.center, width: r.width * (horizontal ? grow : shrink), height: r.height * (horizontal ? shrink : grow));
   }
 

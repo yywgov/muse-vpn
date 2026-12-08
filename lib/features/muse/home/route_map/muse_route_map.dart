@@ -24,6 +24,7 @@ import 'package:flutter/services.dart';
 import 'package:hiddify/features/muse/home/route_map/route_countries.dart';
 import 'package:hiddify/features/muse/home/route_map/route_geo.dart';
 import 'package:hiddify/features/muse/home/route_map/route_share.dart';
+import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 
@@ -456,7 +457,10 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
     _arc.addStatusListener((s) {
       if (s == AnimationStatus.completed && _level == MuseMotionLevel.standard && widget.connected && !_instant) {
         _land.forward(from: 0);
+        // 1.23.0 N6：连接成功的触感落在落地涟漪开始的这一帧（换节点重画不振）
+        if (_hapticOnLand) museHaptic(MuseHaptic.connected);
       }
+      if (s == AnimationStatus.completed || s == AnimationStatus.dismissed) _hapticOnLand = false;
     });
     _swap.addStatusListener((s) {
       if (s == AnimationStatus.completed) {
@@ -536,7 +540,7 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
     final wasShown = old.connected && old.exit.known;
     if (!wasShown) {
       _from = _to = city;
-      _reveal();
+      _reveal(connecting: old.connected != widget.connected);
     } else if (city != _to) {
       // 1.21.0 方向 B：不再把终点横跨地图滑过去——旧弧变暗淡出 150ms，新弧 450ms 重画，再落地一次。
       // 同一城市（只换了节点名）坐标不变，走不到这里：只换文字不重画。精简 / 关闭档直接画终态。
@@ -564,17 +568,25 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
     }
   }
 
-  void _reveal() {
+  /// 1.23.0 N6：这次画弧是不是「刚连上」（落地时振一下）
+  bool _hapticOnLand = false;
+
+  /// [connecting]：刚从未连接变成已连接（不是打开首页时已经连着）——落地那一帧振一下。
+  void _reveal({bool connecting = false}) {
     _land.value = 0;
     _swap.value = 0;
     _slide.value = 1;
     // 1.21.0：精简档 / 关闭档直接画终态（不画彗星头、不画涟漪）
     if (_instant || _level != MuseMotionLevel.standard) {
       _arc.value = 1;
+      // 触感不是动效：精简 / 关闭档也振（首页不在前台时不振）
+      if (connecting && TickerMode.valuesOf(context).enabled) museHaptic(MuseHaptic.connected);
       return;
     }
     _arc.duration = MuseRouteMotion.draw;
     _arc.forward(from: 0);
+    // 放在 forward(from: 0) 之后：归零那一下的 dismissed 会清掉标记
+    _hapticOnLand = connecting;
   }
 
   void _finishAll() {

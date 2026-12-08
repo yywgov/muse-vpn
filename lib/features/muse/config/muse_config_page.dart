@@ -14,6 +14,7 @@ import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/logic/profile_tools.dart';
 import 'package:hiddify/features/muse/settings/more_settings.dart' show musePick;
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
+import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_skeleton.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/notifier/profiles_update_notifier.dart';
@@ -215,6 +216,9 @@ class _MuseProfileOrderDialogState extends State<_MuseProfileOrderDialog> {
         child: ReorderableListView.builder(
           key: const ValueKey('profile_order_list'),
           shrinkWrap: true,
+          // 1.23.0 N6：长按拖起振一下（中），放下咔哒一下
+          onReorderStart: (_) => museHaptic(MuseHaptic.lift),
+          onReorderEnd: (_) => museHaptic(MuseHaptic.drop),
           itemCount: _ids.length,
           onReorder: (from, to) => setState(() {
             final id = _ids.removeAt(from);

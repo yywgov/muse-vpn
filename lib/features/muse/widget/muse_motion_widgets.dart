@@ -45,12 +45,15 @@ class _MuseRollState extends State<MuseRoll> with SingleTickerProviderStateMixin
     MuseRoll.debugRolling += v ? 1 : -1;
   }
 
-  late final Animation<Offset> _out = Tween(begin: Offset.zero, end: const Offset(0, -1)).animate(
-    CurvedAnimation(
-      parent: _c,
-      curve: Interval(0, MuseMotion.maskOut.inMicroseconds / MuseRoll._total.inMicroseconds, curve: MuseMotion.exitCurve),
-    ),
+  /// 1.23.0 N20：旧字从它被打断时所在的位置退出（第一次变化还没滑到位就来了第二次时，不先跳回原位）
+  Offset _outFrom = Offset.zero;
+
+  /// 1.23.0 N10 / N20：退出改快起（原 exitCurve 先慢后快）
+  late final Animation<double> _outT = CurvedAnimation(
+    parent: _c,
+    curve: Interval(0, MuseMotion.maskOut.inMicroseconds / MuseRoll._total.inMicroseconds, curve: MuseMotion.curve),
   );
+  late final Animation<Offset> _out = _outT.drive(_OutFrom(this));
   late final Animation<Offset> _in = Tween(begin: const Offset(0, 1), end: Offset.zero).animate(
     CurvedAnimation(
       parent: _c,
@@ -68,6 +71,8 @@ class _MuseRollState extends State<MuseRoll> with SingleTickerProviderStateMixin
       _old = null;
       return;
     }
+    // 1.23.0 N20：上一次的新字还在滑入时，它从当前位置直接退出
+    _outFrom = _old != null && _c.isAnimating ? _in.value : Offset.zero;
     _old = old.child;
     _gen++;
     _setRolling(true);
@@ -103,6 +108,15 @@ class _MuseRollState extends State<MuseRoll> with SingleTickerProviderStateMixin
       ),
     );
   }
+}
+
+/// 退出位移：从 [_MuseRollState._outFrom] 到上方一整行。
+class _OutFrom extends Animatable<Offset> {
+  _OutFrom(this.state);
+  final _MuseRollState state;
+
+  @override
+  Offset transform(double t) => Offset.lerp(state._outFrom, const Offset(0, -1), t)!;
 }
 
 /// A light band sweeping across [child] while [active] (等待态：切节点、测速、更新订阅、连接中).

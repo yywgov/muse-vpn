@@ -82,6 +82,9 @@ class _MuseFavoriteOrderDialogState extends State<_MuseFavoriteOrderDialog> {
       height: MuseSize.dialogList,
       child: ReorderableListView.builder(
         buildDefaultDragHandles: false,
+        // 1.23.0 N6：长按拖起振一下（中），放下咔哒一下
+        onReorderStart: (_) => museHaptic(MuseHaptic.lift),
+        onReorderEnd: (_) => museHaptic(MuseHaptic.drop),
         itemCount: _order.length,
         onReorder: (from, to) => setState(() => _order = museReorderFavorites(_order, from, to)),
         itemBuilder: (context, i) => ListTile(

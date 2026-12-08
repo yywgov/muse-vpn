@@ -119,10 +119,19 @@ enum MuseGlassRegion { float, bar }
 
 /// 透镜与液态交互的参数。
 abstract final class MuseGlassLens {
-  /// 透镜移动的弹簧：阻尼比 ζ ≈ 0.42（有一点过冲再收住），固有频率 ω = √k。
-  static const damping = 0.42;
+  /// 透镜移动的弹簧：固有频率 ω = √k（响应约 0.32s）。1.23.0 N2：点击换栏 ζ 0.42 → 0.80（过冲约 23% → 约 1.5%）。
+  static const damping = 0.80;
   static const stiffness = 380.0;
   static SpringDescription get spring => SpringDescription(mass: 1, stiffness: stiffness, damping: 2 * damping * math.sqrt(stiffness));
+
+  /// 1.23.0 N2：拖动后甩出（以后的拖动透镜用）才允许的阻尼比，过冲约 4%
+  static const flingDamping = 0.72;
+  static SpringDescription get flingSpring =>
+      SpringDescription(mass: 1, stiffness: stiffness, damping: 2 * flingDamping * math.sqrt(stiffness));
+
+  /// 移动最快时沿移动方向拉长 / 另一向收窄的比例（1.23.0 N2 减半：0.18 → 0.09、0.08 → 0.04）
+  static const stretch = 0.09;
+  static const squeeze = 0.04;
 
   /// 经过的图标放大到多少（透镜正中、移动最快时）
   static const magnify = 0.14;
@@ -139,8 +148,8 @@ abstract final class MuseGlassLens {
   /// 连接按钮按下的水滴：横向拉宽、纵向压扁的比例
   static const dropStretch = 0.06;
 
-  /// 菜单从触发点长出来：起始缩放
-  static const menuFrom = 0.86;
+  /// 菜单从触发点长出来：起始缩放（1.23.0 N10：0.86 → 0.92）
+  static const menuFrom = 0.92;
 }
 
 /// 玻璃面的圆角与形状令牌。

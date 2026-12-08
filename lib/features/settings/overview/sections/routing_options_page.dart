@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
+import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/route_rules/notifier/rules_notifier.dart';
 import 'package:hiddify/features/route_rules/widget/rule_tile.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -77,6 +78,9 @@ class RoutingOptionsPage extends HookConsumerWidget {
                     key: const ValueKey('my_rules_list'),
                     shrinkWrap: true,
                     physics: const NeverScrollableScrollPhysics(),
+                    // 1.23.0 N6：长按拖起振一下（中），放下咔哒一下
+                    onReorderStart: (_) => museHaptic(MuseHaptic.lift),
+                    onReorderEnd: (_) => museHaptic(MuseHaptic.drop),
                     buildDefaultDragHandles: false,
                     proxyDecorator: (child, _, _) => Material(color: mt.card, child: child),
                     onReorderItem: (from, to) => ref.read(rulesNotifierProvider.notifier).reorder(from, from < to ? to + 1 : to),

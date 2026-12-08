@@ -74,7 +74,7 @@ void main() {
       expect(rendered(t), greaterThan(MuseMotion.pressScale));
       await t.pump(const Duration(milliseconds: 60));
       expect(rendered(t), closeTo(MuseMotion.pressScale, 1e-6));
-      expect(_framePending(t), isFalse);
+      // 1.23.0 N20：外层水滴形变改成弹簧（snap），按下后还要约 0.2s 收住，这里不查帧
       await g.up();
       await t.pump();
       expect(taps, 1);
@@ -82,6 +82,9 @@ void main() {
       await t.pump();
       await t.pump(const Duration(milliseconds: 170));
       expect(rendered(t), closeTo(1.0, 1e-6));
+      // 水滴松开回弹（约 0.4s）收住后无帧
+      await t.pump(const Duration(milliseconds: 400));
+      await t.pump(const Duration(milliseconds: 100));
       expect(_framePending(t), isFalse);
     });
 

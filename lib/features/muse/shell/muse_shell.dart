@@ -11,6 +11,7 @@ import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
+import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
@@ -211,7 +212,8 @@ class _MuseTabTransitionState extends State<MuseTabTransition> with SingleTicker
       } else {
         // 1.18.0 P6: 精简 shortens the switch
         _c.duration = museDuration(context, MuseMotion.tab);
-        _c.forward(from: 0);
+        // 1.23.0 N20：淡入还在播时再切，从当前透明度接着淡，不先跳回 0 重播
+        _c.forward(from: _c.isAnimating ? _c.value : 0);
       }
     }
   }
@@ -265,7 +267,11 @@ class MuseDock extends StatelessWidget {
                 selected: i == index,
                 block: floating,
                 label: museShellActions[i].title,
-                onTap: () => onTap(i),
+                onTap: () {
+                  // 1.23.0 N6：底栏切到另一栏时咔哒一下（点当前栏不振）
+                  if (i != index) museHaptic(MuseHaptic.selection);
+                  onTap(i);
+                },
                 icon: icon(i, iconColor(i)),
               ),
             ),

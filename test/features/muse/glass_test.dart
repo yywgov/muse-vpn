@@ -13,6 +13,7 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/theme/app_theme.dart';
 import 'package:hiddify/core/theme/app_theme_mode.dart';
@@ -424,17 +425,17 @@ void main() {
   });
 
   group('第 2 段：选中透镜', () {
-    test('弹簧阻尼比 ≈ 0.42：有一点过冲，1 秒内收住', () {
+    test('1.23.0 N2：弹簧阻尼比 0.80：过冲约 1.5%，1 秒内收住', () {
       final sp = MuseGlassLens.spring;
       final zeta = sp.damping / (2 * math.sqrt(sp.stiffness * sp.mass));
-      expect(zeta, closeTo(0.42, 0.005));
+      expect(zeta, closeTo(0.80, 0.005));
       final sim = SpringSimulation(sp, 0, 1, 0);
       var peak = 0.0;
       for (var i = 0; i < 600; i++) {
         peak = math.max(peak, sim.x(i / 600));
       }
-      expect(peak, greaterThan(1.05), reason: '欠阻尼：越过终点');
-      expect(peak, lessThan(1.35));
+      expect(peak, greaterThan(1.005), reason: '仍略欠阻尼');
+      expect(peak, lessThan(1.03), reason: '过冲不超过 3%');
       expect(museLensSettle(), lessThan(const Duration(seconds: 1)));
       expect(museLensSettle(), greaterThan(const Duration(milliseconds: 300)));
     });
@@ -465,7 +466,8 @@ void main() {
           await t.pump(const Duration(milliseconds: 16));
           maxLeft = math.max(maxLeft, _lensRect(t, 'muse_dock_lens').left);
         }
-        expect(maxLeft, greaterThan(_slotRect(t, 3).left + 1), reason: 'ζ≈0.42 欠阻尼，略过冲再收住');
+        // 1.23.0 N2：ζ 0.80 几乎不过冲（最多约 3%）
+        expect(maxLeft, lessThan(_slotRect(t, 3).left + 0.03 * (_slotRect(t, 3).left - _slotRect(t, 0).left) + 1));
         await t.pumpAndSettle();
         final end = _lensRect(t, 'muse_dock_lens');
         expect(end.left, closeTo(_slotRect(t, 3).left, 0.5));
@@ -507,6 +509,17 @@ void main() {
       expect(t.binding.hasScheduledFrame, isFalse);
     });
 
+    testWidgets('1.23.0 N6：底栏切到另一栏咔哒一下，点当前栏不振', (t) async {
+      museHapticLog.clear();
+      await _pumpSwitchingDock(t);
+      await t.tap(find.text('首页'));
+      await t.pumpAndSettle();
+      expect(museHapticLog, isEmpty);
+      await t.tap(find.text('流量'));
+      await t.pumpAndSettle();
+      expect(museHapticLog, [MuseHaptic.selection]);
+    });
+
     testWidgets('换栏：弹簧的每一帧只重画透镜和格子，不重画栏玻璃本身', (t) async {
       await _pumpSwitchingDock(t);
       await t.tap(find.text('流量'));
@@ -515,7 +528,8 @@ void main() {
       final glass = RenderMuseGlass.debugPaintCount;
       final lens = RenderMuseLens.debugPaintCount;
       await t.pumpAndSettle();
-      expect(RenderMuseLens.debugPaintCount, greaterThan(lens + 5));
+      // 1.23.0 N2：ζ 0.80 收得更快（pumpAndSettle 每步 100ms，约 4 帧）
+      expect(RenderMuseLens.debugPaintCount, greaterThan(lens + 2));
       expect(RenderMuseGlass.debugPaintCount, glass);
     });
   });
@@ -550,7 +564,7 @@ void main() {
     });
 
     for (final level in MuseMotionLevel.values) {
-      testWidgets('连接按钮按下的水滴形变（${level.name}）：与圆 ↔ 圆角方形形变叠加，松开 160ms 回原样、不再要帧', (t) async {
+      testWidgets('连接按钮按下的水滴形变（${level.name}）：与圆 ↔ 圆角方形形变叠加，松开按弹簧回原样（1.23.0 N20）、不再要帧', (t) async {
         await t.pumpWidget(
           MaterialApp(
             theme: _theme(Brightness.light),
@@ -569,7 +583,9 @@ void main() {
         expect(m(), Matrix4.identity());
         final g = await t.startGesture(t.getCenter(find.byType(MuseStartButton)));
         await t.pump();
-        await t.pump(const Duration(milliseconds: 120));
+        for (var i = 0; i < 25; i++) {
+          await t.pump(const Duration(milliseconds: 16));
+        }
         final pressed = m();
         if (level == MuseMotionLevel.standard) {
           expect(pressed.entry(0, 0), closeTo(1 + MuseGlassLens.dropStretch, 1e-6), reason: '横向略宽');
@@ -579,7 +595,16 @@ void main() {
         }
         await g.up();
         await t.pump();
-        await t.pump(const Duration(milliseconds: 170));
+        var minX = 2.0;
+        for (var i = 0; i < 40; i++) {
+          await t.pump(const Duration(milliseconds: 16));
+          minX = math.min(minX, m().entry(0, 0));
+        }
+        if (level == MuseMotionLevel.standard) {
+          // 松开回弹一次（ζ 0.6）：一度比原样略窄
+          expect(minX, lessThan(1 - 0.02 * MuseGlassLens.dropStretch));
+          expect(minX, greaterThan(1 - 0.3 * MuseGlassLens.dropStretch));
+        }
         expect(m().entry(0, 0), closeTo(1, 1e-6));
         expect(m().entry(1, 1), closeTo(1, 1e-6));
         await t.pumpAndSettle();

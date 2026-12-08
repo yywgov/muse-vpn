@@ -10,6 +10,7 @@ import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:hiddify/features/muse/data/port_override.dart';
 import 'package:hiddify/features/muse/home/node_memory.dart' show museNodeSwitchingProvider;
+import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
@@ -834,6 +835,9 @@ class MuseStartButton extends StatefulWidget {
   /// 1.21.0 M3：圆 ↔ 圆角方形形变时长。
   static const morph = Duration(milliseconds: 300);
 
+  /// 1.23.0 N20：水滴松开回弹的弹簧（0.28s / ζ 0.6，只回弹一次）。
+  static const dropSpring = MuseSpring(0.28, 0.6);
+
   /// 已连接时圆角方形的圆角（按钮边长的比例）。
   static const squareRadius = 0.3;
 
@@ -887,12 +891,12 @@ class MuseStartButtonState extends State<MuseStartButton> {
           child: museMinTapTarget(
             // 1.22.0 第 2 段：按下时像一滴水被按扁（横向略宽、纵向略矮），松开轻弹回原样；只在标准档。
             // 套在圆 ↔ 圆角方形形变外面：形变改圆角，水滴只改外形比例，两者互不覆盖。
-            TweenAnimationBuilder<double>(
+            // 1.23.0 N20：固定曲线（easeOutBack）换成弹簧——快速连点时从当前形状接着弹，不从头重播；
+            // 松开只回弹一次（约 9%，主按钮、低频，允许一点俏皮）。
+            MuseSpringBuilder(
               key: const ValueKey('home_connect_drop'),
-              tween: Tween(end: canPress && _pressed && level == MuseMotionLevel.standard ? 1.0 : 0.0),
-              // 与按压缩放同节奏：按下 100ms、松开 160ms（松开带一点回弹，像水滴弹回）
-              duration: _pressed ? MuseMotion.pressIn : MuseMotion.pressOut,
-              curve: _pressed ? museCurve(context) : Curves.easeOutBack,
+              value: canPress && _pressed && level == MuseMotionLevel.standard ? 1.0 : 0.0,
+              spring: _pressed ? MuseSpring.snap : MuseStartButton.dropSpring,
               // 始终是同一个 Transform（静止时为单位矩阵），按下前后子树不重建
               builder: (context, d, child) => Transform(
                 alignment: Alignment.center,
@@ -2006,6 +2010,9 @@ class _TileEditor extends ConsumerWidget {
           Flexible(
             child: ReorderableListView(
               shrinkWrap: true,
+              // 1.23.0 N6：长按拖起振一下（中），放下咔哒一下
+              onReorderStart: (_) => museHaptic(MuseHaptic.lift),
+              onReorderEnd: (_) => museHaptic(MuseHaptic.drop),
               buildDefaultDragHandles: false,
               onReorder: (from, to) {
                 final next = museReorderShownTiles(order, shown, from, to);
