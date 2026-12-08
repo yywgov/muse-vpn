@@ -752,7 +752,8 @@ String? museManualPick({required List<String> recent, required List<OutboundInfo
   return tested.firstOrNull?.tag ?? nodes.firstOrNull?.tag;
 }
 
-/// 1.11.0 (A): 手动选择 / 自动最快 / 负载均衡（1.20.1 起不带延迟数字） — the selected mode is a filled accent pill.
+/// 1.11.0 (A): 手动选择 / 自动最快 / 负载均衡（1.20.1 起不带延迟数字）。
+/// 1.23.0 P14 / P15：改用 [MuseSegmented]（同一种「抬起」式选中、可拖的滑块），不再用强调色实底。
 class MuseNodeModeBar extends StatelessWidget {
   const MuseNodeModeBar({super.key, required this.modes, required this.selected, required this.onChanged});
 
@@ -761,56 +762,17 @@ class MuseNodeModeBar extends StatelessWidget {
   final ValueChanged<MuseNodeMode> onChanged;
 
   @override
-  Widget build(BuildContext context) {
-    final mt = MuseTheme.of(context);
-    final brand = museBrandOf(context);
-    return SizedBox(
-      key: const ValueKey('node_mode_bar'),
-      height: MediaQuery.textScalerOf(context).scale(MuseSize.nodeModeBar),
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: mt.card, borderRadius: MuseRadius.fullAll),
-        child: Padding(
-          padding: const EdgeInsets.all(MuseSpace.s4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < modes.length; i++)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: modes[i].key == selected,
-                    child: InkWell(
-                      key: ValueKey('node_mode_$i'),
-                      borderRadius: MuseRadius.fullAll,
-                      onTap: () => onChanged(modes[i]),
-                      child: AnimatedContainer(
-                        duration: museMotion(context),
-                        curve: MuseMotion.curve,
-                        decoration: BoxDecoration(color: modes[i].key == selected ? brand : MusePalette.transparent, borderRadius: MuseRadius.fullAll),
-                        alignment: Alignment.center,
-                        padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s4),
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            modes[i].label,
-                            maxLines: 1,
-                            style: MuseType.body(context).copyWith(
-                              fontWeight: modes[i].key == selected ? FontWeight.w600 : FontWeight.w500,
-                              color: modes[i].key == selected ? museOnColor(brand) : mt.text2,
-                              fontFeatures: MuseType.tabular,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => KeyedSubtree(
+    key: const ValueKey('node_mode_bar'),
+    child: MuseSegmented<MuseNodeMode>(
+      values: modes,
+      selected: modes.where((m) => m.key == selected).firstOrNull ?? modes.first,
+      label: (m) => m.label,
+      onChanged: onChanged,
+      height: MuseSize.nodeModeBar,
+      large: true,
+    ),
+  );
 }
 
 /// 1.16.0 B11: what the screen reader says for a node card (Chinese, the latency text included).

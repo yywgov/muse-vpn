@@ -322,7 +322,8 @@ void main() {
     });
 
     test('测速按钮叫「测延迟」，下载测速叫「测网速」', () {
-      expect(_src('lib/features/muse/nodes/node_list.dart'), contains(": const Text('测延迟'),"));
+      // 1.23.0 P15：按钮前加了 16 号图标，标签仍是「测延迟」
+      expect(_src('lib/features/muse/nodes/node_list.dart'), contains("Text('测延迟'),"));
       expect(_src('lib/features/muse/home/muse_home_page.dart'), contains("'测延迟'"));
       expect(_src('lib/features/system_tray/notifier/system_tray_notifier.dart'), contains("MuseTrayItem('urltest', '测延迟')"));
       expect(_src('lib/features/muse/nodes/node_dialogs.dart'), contains('测网速（下载约 5 MB）'));

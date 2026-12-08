@@ -13,6 +13,7 @@ import 'package:hiddify/features/muse/data/secure_screen.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/logic/fail_reason.dart';
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
+import 'package:hiddify/features/muse/widget/muse_segmented.dart';
 import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
 import 'package:hiddify/features/muse/data/port_override.dart';
 import 'dart:async';
@@ -292,7 +293,14 @@ class MuseNodeList extends HookConsumerWidget {
               ),
             FilledButton.tonal(
               key: const ValueKey('node_test_button'),
-              style: FilledButton.styleFrom(visualDensity: tapDensity, tapTargetSize: MaterialTapTargetSize.padded, padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s16)),
+              // 1.23.0 P15：平时是中性色胶囊（inner 底、正文色、前面一个 16 号图标），测试中才用强调色
+              style: FilledButton.styleFrom(
+                visualDensity: tapDensity,
+                tapTargetSize: MaterialTapTargetSize.padded,
+                padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s16),
+                backgroundColor: testing ? null : MuseTheme.of(context).inner,
+                foregroundColor: testing ? null : MuseTheme.of(context).text1,
+              ),
               onPressed: group == null || !running ? null : () => testing ? museStopNodeTest(ref) : museRunNodeTest(ref),
               // 1.18.0 P3: 测速中 the label sweeps (标准档) instead of a spinner; 精简 / 关闭 show a
               // still hourglass
@@ -311,7 +319,14 @@ class MuseNodeList extends HookConsumerWidget {
                         ),
                       ],
                     )
-                  : const Text('测延迟'),
+                  : const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.speed_outlined, size: MuseIconSize.tiny),
+                        SizedBox(width: MuseSpace.s4),
+                        Text('测延迟'),
+                      ],
+                    ),
             ),
             if (moreItems.isNotEmpty)
               MusePopupMenuButton<String>(
@@ -363,11 +378,11 @@ class MuseNodeList extends HookConsumerWidget {
               return w;
             }
 
-            // 按钮行宽度估算：图标按钮 48 + 测延迟按钮（左右 16 + 较宽的那个标签：「测延迟」或测试中的「停止」+ 沙漏图标）
+            // 按钮行宽度估算：图标按钮 48 + 测延迟按钮（左右 16 + 16 号图标 + 较宽的那个标签：「测延迟」或测试中的「停止」+ 沙漏图标）
             // 1.22.0 F20：标签由「测速」改为「测延迟」，估算改按实际较宽的状态算（原来按「测速」+ 图标 + 余量）
             final icons = toolbarActions.length - 1;
             final bodyStyle = MuseType.body(context);
-            final labelW = math.max(textW('测延迟', bodyStyle), textW('停止', bodyStyle) + MuseIconSize.tiny + MuseSpace.s4);
+            final labelW = math.max(textW('测延迟', bodyStyle), textW('停止', bodyStyle)) + MuseIconSize.tiny + MuseSpace.s4;
             final buttonsW = icons * 48.0 + labelW + MuseSpace.s32 + MuseSpace.s4;
             final Widget titleText = subSwitcher
                 ? ConstrainedBox(constraints: BoxConstraints(maxWidth: c.maxWidth), child: MuseSubSwitcher(style: titleStyle))

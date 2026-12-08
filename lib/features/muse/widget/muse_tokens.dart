@@ -465,6 +465,34 @@ abstract final class MuseToast {
 
 }
 
+/// 1.23.0 P13 / P14：浮起的东西（浮层、分段滑块）的投影与描边。内容层的卡片仍然不加阴影。
+abstract final class MuseElevation {
+  /// 浅色浮层（菜单、弹窗、底部弹层）：两层柔和投影 0 8 24 黑 10% + 0 1 3 黑 6%
+  static const floatLight = [
+    BoxShadow(color: Color(0x1A000000), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x0F000000), blurRadius: 3, offset: Offset(0, 1)),
+  ];
+
+  /// 浅色浮层的发丝边：0.5px 黑 6%
+  static const floatHairlineLight = Color(0x0F000000);
+  static const floatHairlineWidth = 0.5;
+
+  /// 深色浮层不加投影，改用 1px 白 10% 描边
+  static const floatBorderDark = Color(0x1AFFFFFF);
+  static const floatBorderWidth = 1.0;
+
+  /// 分段控件「抬起」的滑块（浅色）：0 1 2 黑 8%
+  static const thumbLight = [BoxShadow(color: Color(0x14000000), blurRadius: 2, offset: Offset(0, 1))];
+
+  /// [dark] 主题下浮层的投影（深色为空）。
+  static List<BoxShadow> float(bool dark) => dark ? const [] : floatLight;
+
+  /// [dark] 主题下浮层的描边。
+  static BorderSide floatSide(bool dark) => dark
+      ? const BorderSide(color: floatBorderDark, width: floatBorderWidth)
+      : const BorderSide(color: floatHairlineLight, width: floatHairlineWidth);
+}
+
 /// The palette resolved for the current theme. 1.6.1: every colour comes from the app's
 /// Material 3 colour scheme (seeded by 主题色, see museSeededScheme) — flat filled surfaces,
 /// no card shadows, no borders and no gradients.

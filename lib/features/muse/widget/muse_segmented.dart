@@ -1,63 +1,270 @@
 // 穿云 1.5.1 - the one pill segmented control (首页 去广告 关 / 温和 / 强力, 统计 日 / 周 / 月).
 // Equal-width segments, label centred both ways (even leading, height 1 — no CJK baseline offset),
 // the selected pill fills its segment with the same inset on every side, height scales with text.
+// 1.23.0 N13：选中块是一块会滑的滑块（snap 弹簧，不回弹），可以按住拖到别的段（按住放大 1.04，拖过段边界咔哒一下，
+// 松手吸附最近一段）；选中字色跟着滑块走。P14：深浅两种主题同一种「抬起」式选中——浅色白滑块 + 细投影，
+// 深色 surfaceContainerHighest 滑块，字都是正文色 600；底轨都用 inner 色。节点页模式栏也用它。
+// 精简档：滑块换短弹簧、不放大；关闭档：直接到位；拖动始终 1:1 跟手（操控不是动画）。
 // Part of 穿云 (GPLv3).
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 
 /// Key of segment [index] inside a [MuseSegmented] (for tests / smoke).
 ValueKey<String> museSegmentKey(int index) => ValueKey('muse_seg_$index');
 
+/// 1.23.0：滑块的 key（测试用）。
+const museSegmentThumbKey = ValueKey('muse_seg_thumb');
+
 /// Line metrics for a segment label: the em box is centred in the line box.
 const museSegmentTextHeight = TextHeightBehavior(leadingDistribution: TextLeadingDistribution.even);
 
+/// 1.23.0 N13：按住滑块时放大到多少。
+const museSegmentPressScale = 1.04;
+
+/// 1.23.0 N13：滑块位置 [pos]（以段为单位）落在哪一段。
+int museSegmentIndexAt(double pos, int count) => pos.round().clamp(0, count - 1);
+
+/// 1.23.0 N13：第 [i] 段的标签有多「选中」（0..1，滑块正中 = 1）。
+double museSegmentEmphasis(double pos, int i) => (1 - (pos - i).abs()).clamp(0.0, 1.0);
+
 /// A small pill segmented control.
-class MuseSegmented<T> extends StatelessWidget {
-  const MuseSegmented({super.key, required this.values, required this.selected, required this.label, required this.onChanged});
+class MuseSegmented<T> extends StatefulWidget {
+  const MuseSegmented({
+    super.key,
+    required this.values,
+    required this.selected,
+    required this.label,
+    required this.onChanged,
+    this.height = MuseSize.segmented,
+    this.large = false,
+  });
 
   final List<T> values;
   final T selected;
   final String Function(T) label;
   final ValueChanged<T> onChanged;
 
+  /// 1.23.0：最小高度（节点页模式栏用 [MuseSize.nodeModeBar]）
+  final double height;
+
+  /// 1.23.0：标签用正文字号（节点页模式栏）
+  final bool large;
+
   /// Height at [scaler]: never under [MuseSize.segmented], grows with the text.
-  static double heightFor(TextScaler scaler) => scaler.scale(MuseSize.segmented);
+  static double heightFor(TextScaler scaler, [double height = MuseSize.segmented]) => scaler.scale(height);
+
+  @override
+  State<MuseSegmented<T>> createState() => MuseSegmentedState<T>();
+}
+
+class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderStateMixin {
+  /// 滑块位置（段）：不限范围，弹簧可以从当前值与速度接着走
+  late final AnimationController _pos = AnimationController.unbounded(vsync: this, value: _selectedIndex.toDouble());
+
+  /// 按住放大（0..1）
+  late final AnimationController _press = AnimationController.unbounded(vsync: this);
+
+  int get _selectedIndex => widget.values.indexOf(widget.selected).clamp(0, widget.values.length - 1);
+
+  double _segWidth = 1;
+  bool _dragging = false;
+  double _dragStart = 0;
+  double _dragDx = 0;
+  int _lastHapticIndex = 0;
+
+  /// 测试用：滑块当前位置（段）。
+  double get position => _pos.value;
+
+  /// 测试用：是否正在拖。
+  bool get dragging => _dragging;
+
+  @override
+  void didUpdateWidget(MuseSegmented<T> old) {
+    super.didUpdateWidget(old);
+    if (_dragging) return;
+    final to = _selectedIndex.toDouble();
+    if (_pos.value != to || _pos.isAnimating) museSpringTo(_pos, to, museSpring(context, MuseSpring.snap));
+  }
+
+  @override
+  void dispose() {
+    _pos.dispose();
+    _press.dispose();
+    super.dispose();
+  }
+
+  void _select(int i) {
+    if (i == _selectedIndex) {
+      museSpringTo(_pos, i.toDouble(), museSpring(context, MuseSpring.snap));
+      return;
+    }
+    museHaptic(MuseHaptic.selection);
+    // 先让滑块动起来（父级重建前也不卡一帧），再通知
+    museSpringTo(_pos, i.toDouble(), museSpring(context, MuseSpring.snap));
+    widget.onChanged(widget.values[i]);
+  }
+
+  bool _onThumb(Offset local) {
+    final x = local.dx - MuseSpace.s4;
+    final left = _pos.value * _segWidth;
+    return x >= left && x <= left + _segWidth;
+  }
+
+  void _setPressed(bool v) {
+    final level = museMotionLevel(context);
+    if (level != MuseMotionLevel.standard) {
+      _press.value = 0;
+      return;
+    }
+    museSpringTo(_press, v ? 1 : 0, MuseSpring.snap);
+  }
+
+  void _dragStartAt(DragStartDetails d) {
+    _dragging = true;
+    _pos.stop();
+    _dragStart = _pos.value;
+    _dragDx = 0;
+    _lastHapticIndex = museSegmentIndexAt(_dragStart, widget.values.length);
+    _setPressed(true);
+  }
+
+  void _dragUpdate(DragUpdateDetails d) {
+    _dragDx += d.delta.dx;
+    final n = widget.values.length;
+    final p = (_dragStart + _dragDx / _segWidth).clamp(0.0, (n - 1).toDouble());
+    _pos.value = p;
+    final i = museSegmentIndexAt(p, n);
+    if (i != _lastHapticIndex) {
+      _lastHapticIndex = i;
+      museHaptic(MuseHaptic.selection);
+    }
+  }
+
+  void _dragEnd(DragEndDetails d) {
+    if (!_dragging) return;
+    _dragging = false;
+    _setPressed(false);
+    final i = museSegmentIndexAt(_pos.value, widget.values.length);
+    final v = (d.primaryVelocity ?? 0) / _segWidth;
+    museSpringTo(_pos, i.toDouble(), museSpring(context, MuseSpring.snap), velocity: museMotionLevel(context) == MuseMotionLevel.standard ? v : 0);
+    if (i != _selectedIndex) widget.onChanged(widget.values[i]);
+  }
+
+  void _dragCancel() {
+    if (!_dragging) return;
+    _dragging = false;
+    _setPressed(false);
+    museSpringTo(_pos, _selectedIndex.toDouble(), museSpring(context, MuseSpring.snap));
+  }
 
   @override
   Widget build(BuildContext context) {
     final mt = MuseTheme.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final n = widget.values.length;
+    final thumbColor = mt.dark ? scheme.surfaceContainerHighest : MusePalette.white;
+    final base = widget.large ? MuseType.body(context) : MuseType.caption(context);
     return SizedBox(
-      height: heightFor(MediaQuery.textScalerOf(context)),
+      height: MuseSegmented.heightFor(MediaQuery.textScalerOf(context), widget.height),
       child: DecoratedBox(
         decoration: BoxDecoration(color: mt.inner, borderRadius: MuseRadius.fullAll),
-        child: Padding(
-          padding: const EdgeInsets.all(MuseSpace.s4),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              for (var i = 0; i < values.length; i++)
-                Expanded(
-                  child: _Segment(
-                    key: museSegmentKey(i),
-                    text: label(values[i]),
-                    selected: values[i] == selected,
-                    onTap: () => onChanged(values[i]),
-                  ),
+        child: LayoutBuilder(
+          builder: (context, c) {
+            _segWidth = ((c.maxWidth - 2 * MuseSpace.s4) / n).clamp(1.0, double.infinity);
+            return RawGestureDetector(
+              gestures: {
+                _ThumbDragRecognizer: GestureRecognizerFactoryWithHandlers<_ThumbDragRecognizer>(
+                  () => _ThumbDragRecognizer(_onThumb),
+                  (r) => r
+                    ..onStart = _dragStartAt
+                    ..onUpdate = _dragUpdate
+                    ..onEnd = _dragEnd
+                    ..onCancel = _dragCancel,
                 ),
-            ],
-          ),
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(MuseSpace.s4),
+                child: Stack(
+                  children: [
+                    // 滑块：一块，平移 + 按住放大，只动合成属性
+                    Positioned(
+                      left: 0,
+                      top: 0,
+                      bottom: 0,
+                      width: _segWidth,
+                      child: AnimatedBuilder(
+                        animation: Listenable.merge([_pos, _press]),
+                        builder: (context, child) => Transform.translate(
+                          offset: Offset(_pos.value * _segWidth, 0),
+                          child: Transform.scale(scale: 1 + (museSegmentPressScale - 1) * _press.value.clamp(0.0, 1.0), child: child),
+                        ),
+                        child: DecoratedBox(
+                          key: museSegmentThumbKey,
+                          decoration: BoxDecoration(
+                            color: thumbColor,
+                            borderRadius: MuseRadius.fullAll,
+                            boxShadow: mt.dark ? null : MuseElevation.thumbLight,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < n; i++)
+                          Expanded(
+                            child: _Segment(
+                              key: museSegmentKey(i),
+                              index: i,
+                              position: _pos,
+                              text: widget.label(widget.values[i]),
+                              selected: i == _selectedIndex,
+                              base: base,
+                              onTap: () => _select(i),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
   }
 }
 
-class _Segment extends StatelessWidget {
-  const _Segment({super.key, required this.text, required this.selected, required this.onTap});
+/// 只接受从滑块上开始的横向拖动：别处的拖动留给外面（页面横滑、列表），点按照常。
+class _ThumbDragRecognizer extends HorizontalDragGestureRecognizer {
+  _ThumbDragRecognizer(this.allow);
 
+  final bool Function(Offset local) allow;
+
+  @override
+  bool isPointerAllowed(PointerEvent event) => allow(event.localPosition) && super.isPointerAllowed(event);
+}
+
+class _Segment extends StatelessWidget {
+  const _Segment({
+    super.key,
+    required this.index,
+    required this.position,
+    required this.text,
+    required this.selected,
+    required this.base,
+    required this.onTap,
+  });
+
+  final int index;
+  final Animation<double> position;
   final String text;
   final bool selected;
+  final TextStyle base;
   final VoidCallback onTap;
 
   @override
@@ -71,33 +278,33 @@ class _Segment extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: onTap,
-          child: AnimatedContainer(
-            duration: museMotion(context),
-            curve: MuseMotion.curve,
-            decoration: BoxDecoration(
-              color: selected ? (mt.dark ? museBrandOf(context) : MusePalette.white) : MusePalette.transparent,
-              borderRadius: MuseRadius.fullAll,
-              boxShadow: selected && !mt.dark ? [BoxShadow(color: mt.shadowColor, blurRadius: MuseSpace.s4, offset: const Offset(0, 1))] : null,
-            ),
-            child: Center(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s4),
-                // a too-narrow segment shrinks the label instead of overflowing / clipping it
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    softWrap: false,
-                    textAlign: TextAlign.center,
-                    textHeightBehavior: museSegmentTextHeight,
-                    style: MuseType.caption(context).copyWith(
-                      height: 1,
-                      leadingDistribution: TextLeadingDistribution.even,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-                      color: selected ? (mt.dark ? MusePalette.white : museBrandOf(context)) : mt.text2,
-                    ),
-                  ),
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s4),
+              // a too-narrow segment shrinks the label instead of overflowing / clipping it
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                // 选中字色跟着滑块走（不另起动画）
+                child: AnimatedBuilder(
+                  animation: position,
+                  builder: (context, _) {
+                    final e = museSegmentEmphasis(position.value, index);
+                    return Text(
+                      text,
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      textHeightBehavior: museSegmentTextHeight,
+                      style: base.copyWith(
+                        height: 1,
+                        leadingDistribution: TextLeadingDistribution.even,
+                        // 中文只有 400 / 600 两个字重（P5）
+                        fontWeight: e >= 0.5 ? FontWeight.w600 : FontWeight.w400,
+                        color: Color.lerp(mt.text2, mt.text1, e),
+                        fontFeatures: MuseType.tabular,
+                      ),
+                    );
+                  },
                 ),
               ),
             ),
