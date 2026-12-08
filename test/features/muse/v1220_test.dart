@@ -352,13 +352,13 @@ void main() {
       }
     });
 
-    test('版本 1.22.0+220：更新说明 4 条、CHANGELOG.md 2026-11-12', () {
+    test('版本 1.22.0+220：更新说明 4 条、CHANGELOG.md 2026-12-08', () {
       expect(_src('pubspec.yaml'), contains('version: 1.22.0+220'));
       final changelog = _src('lib/features/muse/data/changelog.dart');
       expect(changelog, contains("'1.22.0': ["));
       expect(changelog.indexOf("'1.22.0'"), lessThan(changelog.indexOf("'1.21.0'")));
       final md = _src('CHANGELOG.md');
-      expect(md, contains('### 1.22.0 - 2026-11-12'));
+      expect(md, contains('### 1.22.0 - 2026-12-08'));
       expect(md.indexOf('### 1.22.0'), lessThan(md.indexOf('### 1.21.0')));
       for (final w in ['Clash', 'Hiddify', 'FlClash']) {
         expect(changelog.substring(changelog.indexOf("'1.22.0'"), changelog.indexOf("'1.21.0'")).contains(w), isFalse, reason: w);
