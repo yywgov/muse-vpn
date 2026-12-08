@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/theme/app_theme.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
-import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
 import 'package:hiddify/features/muse/logic/latency.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
 
 export 'package:hiddify/features/muse/widget/muse_tokens.dart';
 
@@ -61,16 +61,7 @@ abstract final class MuseColors {
 /// A page on the cloud background behind a transparent app bar. [large] = a tab's root page:
 /// left-aligned large title.
 class MuseScaffold extends StatelessWidget {
-  const MuseScaffold({
-    super.key,
-    this.title,
-    this.titleWidget,
-    this.actions,
-    required this.body,
-    this.leading,
-    this.large = false,
-    this.showAppBar = true,
-  });
+  const MuseScaffold({super.key, this.title, this.titleWidget, this.actions, required this.body, this.leading, this.large = false, this.showAppBar = true});
 
   final String? title;
   final Widget? titleWidget;
@@ -96,30 +87,38 @@ class MuseScaffold extends StatelessWidget {
     // 1.22.0 玻璃：标准列表页（MuseGroupedBody）延伸到顶部栏下面，滚动时内容从玻璃后面过去；
     // 顶部栏只在内容滚到它下面时才显出玻璃（停在顶上时与原来一样透明）。其他页面的 body 不延伸。
     final extend = showAppBar && body is MuseGroupedBody;
+    // 1.22.0 第 2 段：顶部栏的玻璃着色底很淡（看得见折射），标题和图标自带一圈墨底保住对比度
+    final scheme = Theme.of(context).colorScheme;
+    final halo = extend ? museGlassHaloShadows(scheme) : null;
     final Widget page = Scaffold(
-        backgroundColor: Colors.transparent,
-        extendBodyBehindAppBar: extend,
-        appBar: !showAppBar
-            ? null
-            : AppBar(
-                backgroundColor: Colors.transparent,
-                surfaceTintColor: Colors.transparent,
-                scrolledUnderElevation: 0,
-                centerTitle: large || desk ? false : null,
-                // 1.19.2: 56 on a computer window (Vercel-like compact density; the phone keeps 64)
-                toolbarHeight: desk ? MuseDesk.titleBarHeight : (large ? 64 : null),
-                titleSpacing: large || (desk && topLevel) ? MuseSpace.page(context) : null,
-                // 1.2.1: never guess the status bar icons from the transparent background
-                systemOverlayStyle: museSystemOverlayStyle(Theme.of(context).brightness),
-                leading: leading,
-                title: titleWidget ?? (title == null ? null : Text(title!, key: const ValueKey('muse_page_title'), style: style)),
-                actions: actions,
-                // 1.19.1 A9: a top-level page's actions end where its cards end
-                actionsPadding: desk && topLevel ? EdgeInsetsDirectional.only(end: MuseSpace.page(context) - MuseSpace.s8) : null,
-                flexibleSpace: extend ? const MuseGlassBarBackground() : null,
-              ),
-        body: body,
-      );
+      backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: extend,
+      appBar: !showAppBar
+          ? null
+          : AppBar(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              scrolledUnderElevation: 0,
+              centerTitle: large || desk ? false : null,
+              // 1.19.2: 56 on a computer window (Vercel-like compact density; the phone keeps 64)
+              toolbarHeight: desk ? MuseDesk.titleBarHeight : (large ? 64 : null),
+              titleSpacing: large || (desk && topLevel) ? MuseSpace.page(context) : null,
+              // 1.2.1: never guess the status bar icons from the transparent background
+              systemOverlayStyle: museSystemOverlayStyle(Theme.of(context).brightness),
+              leading: leading,
+              title: titleWidget ?? (title == null ? null : Text(title!, key: const ValueKey('muse_page_title'), style: style)),
+              actions: actions,
+              // 1.19.1 A9: a top-level page's actions end where its cards end
+              actionsPadding: desk && topLevel ? EdgeInsetsDirectional.only(end: MuseSpace.page(context) - MuseSpace.s8) : null,
+              flexibleSpace: extend ? const MuseGlassBarBackground() : null,
+              titleTextStyle: halo == null
+                  ? null
+                  : (Theme.of(context).appBarTheme.titleTextStyle ?? Theme.of(context).textTheme.titleLarge)?.copyWith(color: scheme.onSurface, shadows: halo),
+              iconTheme: halo == null ? null : IconThemeData(color: scheme.onSurface, size: MuseIconSize.regular, shadows: halo),
+              actionsIconTheme: halo == null ? null : IconThemeData(color: scheme.onSurfaceVariant, size: MuseIconSize.regular, shadows: halo),
+            ),
+      body: body,
+    );
     return MuseBackground(child: extend ? MuseGlassBarTracker(child: page) : page);
   }
 }
@@ -153,14 +152,7 @@ class MuseGroupedBody extends StatelessWidget {
 /// 1.5.0: the footer (an explanation) is folded behind an ⓘ on the header row.
 /// Rows are separated by hairline dividers inset to the label column.
 class MuseSection extends HookWidget {
-  const MuseSection({
-    super.key,
-    this.header,
-    this.headerTrailing,
-    this.footer,
-    required this.children,
-    this.dividerIndent = 52,
-  });
+  const MuseSection({super.key, this.header, this.headerTrailing, this.footer, required this.children, this.dividerIndent = 52});
 
   final String? header;
   final Widget? headerTrailing;
@@ -244,13 +236,11 @@ class MuseRowIcon extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) =>
-      Icon(icon, size: MuseIconSize.regular, color: color ?? MuseTheme.of(context).text2);
+  Widget build(BuildContext context) => Icon(icon, size: MuseIconSize.regular, color: color ?? MuseTheme.of(context).text2);
 }
 
-Widget? _leadingOf(Widget? leading) => leading is Icon && leading.size == null && leading.color == null && leading.icon != null
-    ? MuseRowIcon(leading.icon!)
-    : leading;
+Widget? _leadingOf(Widget? leading) =>
+    leading is Icon && leading.size == null && leading.color == null && leading.icon != null ? MuseRowIcon(leading.icon!) : leading;
 
 /// A row with a title, an optional grey line and an optional trailing widget.
 class MuseTile extends StatelessWidget {
@@ -314,15 +304,7 @@ class MuseTile extends StatelessWidget {
 
 /// A switch row.
 class MuseSwitchTile extends StatelessWidget {
-  const MuseSwitchTile({
-    super.key,
-    required this.title,
-    this.subtitle,
-    this.leading,
-    required this.value,
-    required this.onChanged,
-    this.info,
-  });
+  const MuseSwitchTile({super.key, required this.title, this.subtitle, this.leading, required this.value, required this.onChanged, this.info});
 
   final String title;
   final String? subtitle;
@@ -340,19 +322,17 @@ class MuseSwitchTile extends StatelessWidget {
     // 1.16.0 B11: title and switch read as one item by the screen reader (「标题，开关，已开启」)
     return MergeSemantics(
       child: ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: MuseSpace.s16),
-      minLeadingWidth: MuseIconSize.regular,
-      horizontalTitleGap: MuseSpace.s16,
-      minVerticalPadding: MuseSpace.s12,
-      leading: _leadingOf(leading),
-      title: info == null ? Text(title, style: MuseTextLevel.callout.style(context)) : MuseInfoTitle(title: title, info: info!),
-      subtitle: subtitle == null
-          ? null
-          : Text(subtitle!, style: MuseTextLevel.footnote.style(context, color: MuseTheme.of(context).text2)),
-      // 1.6.1: the Material 3 switch from the theme (accent track, tonal off state)
-      trailing: Switch(value: value, onChanged: onChanged),
-      enabled: onChanged != null,
-      onTap: onChanged == null ? null : () => onChanged!(!value),
+        contentPadding: const EdgeInsets.symmetric(horizontal: MuseSpace.s16),
+        minLeadingWidth: MuseIconSize.regular,
+        horizontalTitleGap: MuseSpace.s16,
+        minVerticalPadding: MuseSpace.s12,
+        leading: _leadingOf(leading),
+        title: info == null ? Text(title, style: MuseTextLevel.callout.style(context)) : MuseInfoTitle(title: title, info: info!),
+        subtitle: subtitle == null ? null : Text(subtitle!, style: MuseTextLevel.footnote.style(context, color: MuseTheme.of(context).text2)),
+        // 1.6.1: the Material 3 switch from the theme (accent track, tonal off state)
+        trailing: Switch(value: value, onChanged: onChanged),
+        enabled: onChanged != null,
+        onTap: onChanged == null ? null : () => onChanged!(!value),
       ),
     );
   }
@@ -360,14 +340,7 @@ class MuseSwitchTile extends StatelessWidget {
 
 /// A radio-like row: title + optional grey line, check mark when selected.
 class MuseChoiceTile extends StatelessWidget {
-  const MuseChoiceTile({
-    super.key,
-    required this.title,
-    this.subtitle,
-    required this.selected,
-    required this.onTap,
-    this.info,
-  });
+  const MuseChoiceTile({super.key, required this.title, this.subtitle, required this.selected, required this.onTap, this.info});
 
   final String title;
   final String? subtitle;
@@ -382,9 +355,7 @@ class MuseChoiceTile extends StatelessWidget {
       subtitle: subtitle,
       info: info,
       onTap: onTap,
-      trailing: selected
-          ? Icon(Icons.check_outlined, size: MuseIconSize.small, color: museBrandOf(context))
-          : const SizedBox(width: MuseIconSize.small),
+      trailing: selected ? Icon(Icons.check_outlined, size: MuseIconSize.small, color: museBrandOf(context)) : const SizedBox(width: MuseIconSize.small),
     );
   }
 }
@@ -491,8 +462,7 @@ class MuseFoldSection extends HookWidget {
 }
 
 /// 1.22.0：[padding] 的顶部加上本页上方仍被遮住的高度（玻璃顶部栏 + 状态栏；没有延伸时为 0）。
-EdgeInsets museScrollTopPadding(BuildContext context, EdgeInsets padding) =>
-    padding.copyWith(top: padding.top + MediaQuery.paddingOf(context).top);
+EdgeInsets museScrollTopPadding(BuildContext context, EdgeInsets padding) => padding.copyWith(top: padding.top + MediaQuery.paddingOf(context).top);
 
 /// 1.22.0：告诉玻璃顶部栏「内容是否滚到它下面了」（只在越过顶边的那一刻变一次）。包在 Scaffold 外面，
 /// body 的滚动通知冒泡到这里，顶部栏也在它下面。
@@ -543,7 +513,7 @@ class MuseGlassBarBackground extends StatelessWidget {
         key: const ValueKey('muse_glass_bar'),
         opacity: under ? 1 : 0,
         duration: museMotion(context),
-        child: const GlassSurface(edge: MuseGlassEdge.bottom, child: SizedBox.expand()),
+        child: const GlassSurface(edge: MuseGlassEdge.bottom, region: MuseGlassRegion.bar, child: SizedBox.expand()),
       ),
     );
   }

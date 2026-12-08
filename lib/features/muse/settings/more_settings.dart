@@ -6,6 +6,7 @@
 import 'package:hiddify/features/muse/data/motion_level.dart';
 import 'package:hiddify/features/muse/data/secure_screen.dart';
 import 'package:hiddify/features/muse/data/app_traffic_recorder.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/logic/app_traffic.dart';
 import 'package:hiddify/features/muse/connections/conn_app.dart' show museAppLabelsProvider;
 import 'package:hiddify/features/muse/data/windows_proxy_guard.dart';

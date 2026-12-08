@@ -9,6 +9,7 @@ import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/features/muse/config/rules_page.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/logic/profile_tools.dart';
 import 'package:hiddify/features/muse/settings/more_settings.dart' show musePick;
@@ -47,7 +48,7 @@ class MuseConfigPage extends HookConsumerWidget {
               tooltip: '排序',
             ),
           // 1.10.0: 订阅自动更新 moved here from the 设置 home page (same preference)
-          PopupMenuButton<String>(
+          MusePopupMenuButton<String>(
             key: const ValueKey('profile_more'),
             tooltip: '更多',
             icon: const Icon(Icons.more_horiz_outlined),

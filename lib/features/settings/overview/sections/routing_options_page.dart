@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/route_rules/notifier/rules_notifier.dart';
 import 'package:hiddify/features/route_rules/widget/rule_tile.dart';
@@ -41,7 +42,7 @@ class RoutingOptionsPage extends HookConsumerWidget {
           icon: const Icon(Icons.add_outlined),
           onPressed: () => context.goNamed('rule', pathParameters: {'orderId': 'new'}),
         ),
-        PopupMenuButton<void>(
+        MusePopupMenuButton<void>(
           key: const ValueKey('my_rules_more'),
           tooltip: '更多',
           icon: const Icon(Icons.more_horiz_outlined),

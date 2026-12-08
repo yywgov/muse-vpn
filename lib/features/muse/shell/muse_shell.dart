@@ -9,9 +9,11 @@ import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/router/adaptive_layout/shell_route_action.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
 import 'package:hiddify/gen/assets.gen.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -91,8 +93,11 @@ class MuseShellFrame extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final offer = ref.watch(museClipboardOfferProvider) != null;
     final scheme = Theme.of(context).colorScheme;
+    final selectedIndex = currentIndex < museShellActions.length ? currentIndex : 0;
+    final docked = isMobile || museNavForm(MediaQuery.sizeOf(context).width == 0 ? MuseBreak.laptop + 1 : MediaQuery.sizeOf(context).width) == MuseNavForm.dock;
     Widget icon(int i, Color color) {
-      final ic = Icon(museShellActions[i].icon, color: color);
+      // 1.22.0 第 2 段：栏的着色底很淡，图标自带一圈墨底保住对比度；底栏选中的那格在不透明的透镜底上，不用墨底
+      final ic = docked && i == selectedIndex ? Icon(museShellActions[i].icon, color: color) : museHaloIcon(context, museShellActions[i].icon, color);
       // 1.10.0: no unread dot on 设置 (关于 has no 更新内容 row any more; a feature release still
       // shows its notes once by itself)
       return i == museOfferTabIndex && offer ? Badge(smallSize: MuseSize.dot, backgroundColor: scheme.primary, child: ic) : ic;
@@ -177,8 +182,7 @@ class MuseShellFrame extends ConsumerWidget {
 double museScrollEndGap(BuildContext context, [double base = MuseSpace.s32]) => base + MediaQuery.paddingOf(context).bottom;
 
 /// [museScrollEndGap] as the bottom of [padding].
-EdgeInsets museScrollPadding(BuildContext context, EdgeInsets padding) =>
-    padding.copyWith(bottom: museScrollEndGap(context, padding.bottom));
+EdgeInsets museScrollPadding(BuildContext context, EdgeInsets padding) => padding.copyWith(bottom: museScrollEndGap(context, padding.bottom));
 
 /// Fades (or slides) the new tab in when [index] changes; nothing with reduced motion.
 class MuseTabTransition extends StatefulWidget {
@@ -248,32 +252,43 @@ class MuseDock extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final bottom = MediaQuery.paddingOf(context).bottom;
     Color iconColor(int i) => i == index ? scheme.onSecondaryContainer : scheme.onSurfaceVariant;
-    final items = Row(
-      children: [
-        for (var i = 0; i < museShellActions.length; i++)
-          Expanded(
-            child: _DockItem(
-              selected: i == index,
-              block: floating,
-              label: museShellActions[i].title,
-              onTap: () => onTap(i),
-              icon: icon(i, iconColor(i)),
+    // 1.22.0 第 2 段：选中块是一块会移动的玻璃透镜（见 muse_liquid.dart）
+    final lensStyle = MuseLensStyle(shape: floating ? MuseShape.of(MuseHomeA.radiusCard - MuseSpace.s4) : MuseShape.full, fill: scheme.secondaryContainer);
+    final items = MuseLensBackdrop(
+      lensKey: const ValueKey('muse_dock_lens'),
+      child: Row(
+        children: [
+          for (var i = 0; i < museShellActions.length; i++)
+            Expanded(
+              child: _DockItem(
+                index: i,
+                selected: i == index,
+                block: floating,
+                label: museShellActions[i].title,
+                onTap: () => onTap(i),
+                icon: icon(i, iconColor(i)),
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
     // 1.22.0 玻璃：底栏是一块玻璃（Material 透明，墨水效果照旧）；按下 / 拖动时边缘跟着手指亮一下
     if (!floating) {
-      return GlassSurface(
-        key: const ValueKey('muse_dock_glass'),
-        interactive: true,
-        edge: MuseGlassEdge.top,
-        child: Material(
-          key: const ValueKey('muse_dock_docked'),
-          type: MaterialType.transparency,
-          child: Padding(
-            padding: EdgeInsets.only(bottom: bottom),
-            child: SizedBox(height: MuseSize.navBarHeight, child: items),
+      return MuseGlassLensGroup(
+        index: index,
+        style: lensStyle,
+        child: GlassSurface(
+          key: const ValueKey('muse_dock_glass'),
+          interactive: true,
+          edge: MuseGlassEdge.top,
+          region: MuseGlassRegion.bar,
+          child: Material(
+            key: const ValueKey('muse_dock_docked'),
+            type: MaterialType.transparency,
+            child: Padding(
+              padding: EdgeInsets.only(bottom: bottom),
+              child: SizedBox(height: MuseSize.navBarHeight, child: items),
+            ),
           ),
         ),
       );
@@ -281,17 +296,22 @@ class MuseDock extends StatelessWidget {
     // 1.20.0 方向 A: the bar lines up with the cards above (the page margin, the cards' 20 corners)
     return Padding(
       padding: EdgeInsets.fromLTRB(MuseSpace.s16, 0, MuseSpace.s16, bottom + MuseSpace.s8),
-      child: GlassSurface(
-        key: const ValueKey('muse_dock_glass'),
-        radius: MuseHomeA.radiusCard,
-        shape: MuseShape.of(MuseHomeA.radiusCard),
-        interactive: true,
-        child: Material(
-          key: const ValueKey('muse_dock_floating'),
-          type: MaterialType.transparency,
-          child: Padding(
-            padding: const EdgeInsets.all(MuseSpace.s4),
-            child: SizedBox(height: MuseSize.dockHeight, child: items),
+      child: MuseGlassLensGroup(
+        index: index,
+        style: lensStyle,
+        child: GlassSurface(
+          key: const ValueKey('muse_dock_glass'),
+          radius: MuseHomeA.radiusCard,
+          shape: MuseShape.of(MuseHomeA.radiusCard),
+          interactive: true,
+          region: MuseGlassRegion.bar,
+          child: Material(
+            key: const ValueKey('muse_dock_floating'),
+            type: MaterialType.transparency,
+            child: Padding(
+              padding: const EdgeInsets.all(MuseSpace.s4),
+              child: SizedBox(height: MuseSize.dockHeight, child: items),
+            ),
           ),
         ),
       ),
@@ -300,8 +320,9 @@ class MuseDock extends StatelessWidget {
 }
 
 class _DockItem extends StatelessWidget {
-  const _DockItem({required this.selected, required this.block, required this.label, required this.onTap, required this.icon});
+  const _DockItem({required this.index, required this.selected, required this.block, required this.label, required this.onTap, required this.icon});
 
+  final int index;
   final bool selected;
 
   /// the indicator covers icon and label (floating bar) instead of a pill behind the icon
@@ -313,41 +334,43 @@ class _DockItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final fill = selected ? scheme.secondaryContainer : MusePalette.transparent;
+    final base = MuseTextLevel.caption1.style(
+      context,
+      color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+      // 1.20.0: the two weights the Chinese face has (600 / 400)
+      weight: selected ? FontWeight.w600 : FontWeight.w400,
+    );
     final text = Text(
       label,
       maxLines: 1,
       overflow: TextOverflow.fade,
-      style: MuseTextLevel.caption1.style(
-        context,
-        color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
-        // 1.20.0: the two weights the Chinese face has (600 / 400)
-        weight: selected ? FontWeight.w600 : FontWeight.w400,
-      ),
+      // 1.22.0 第 2 段：字的墨底（栏的着色底很淡）；选中格在不透明的透镜底上，不用墨底
+      style: selected ? base : base.copyWith(shadows: museGlassHaloShadows(scheme)),
     );
+    // 选中底色由透镜画（MuseGlassLensGroup），这里只占位、给透镜定位；图标在透镜经过时放大
     final Widget content = block
-        ? AnimatedContainer(
-            key: const ValueKey('muse_dock_indicator'),
-            duration: museMotion(context),
-            margin: const EdgeInsets.symmetric(horizontal: MuseSpace.s4),
-            // concentric with the bar's 20 corners (4 inside)
-            decoration: ShapeDecoration(color: fill, shape: MuseShape.of(MuseHomeA.radiusCard - MuseSpace.s4)),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [icon, const SizedBox(height: MuseSpace.s4), text],
+        ? Padding(
+            padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s4),
+            child: MuseLensSlot(
+              key: const ValueKey('muse_dock_indicator'),
+              index: index,
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  icon,
+                  const SizedBox(height: MuseSpace.s4),
+                  text,
+                ],
+              ),
             ),
           )
         : Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              AnimatedContainer(
+              MuseLensSlot(
                 key: const ValueKey('muse_dock_indicator'),
-                duration: museMotion(context),
-                width: MuseSize.navIndicatorWidth,
-                height: MuseSize.navIndicatorHeight,
-                alignment: Alignment.center,
-                decoration: ShapeDecoration(color: fill, shape: MuseShape.full),
-                child: icon,
+                index: index,
+                child: Container(width: MuseSize.navIndicatorWidth, height: MuseSize.navIndicatorHeight, alignment: Alignment.center, child: icon),
               ),
               const SizedBox(height: MuseSpace.s4),
               text,
@@ -406,7 +429,7 @@ class MuseSidebar extends StatelessWidget {
     final toggle = IconButton(
       key: const ValueKey('muse_sidebar_toggle'),
       tooltip: expanded ? '收起侧栏' : '展开侧栏',
-      icon: Icon(expanded ? Icons.menu_open_outlined : Icons.menu_outlined),
+      icon: Icon(expanded ? Icons.menu_open_outlined : Icons.menu_outlined, shadows: museGlassHaloShadows(scheme)),
       onPressed: onToggle,
     );
     final logo = Assets.images.logo.svg(width: MuseDesk.brandIcon, height: MuseDesk.brandIcon);
@@ -417,62 +440,86 @@ class MuseSidebar extends StatelessWidget {
       width: expanded ? MuseSize.navSidebarExpanded : MuseSize.navRailCollapsed,
       // 1.22.0 玻璃：侧栏是一块玻璃（右边一条细线照旧，画在前景）
       foregroundDecoration: BoxDecoration(
-        border: Border(right: BorderSide(color: scheme.outlineVariant, width: MuseSize.hairline)),
+        border: Border(
+          right: BorderSide(color: scheme.outlineVariant, width: MuseSize.hairline),
+        ),
       ),
-      child: GlassSurface(
-        key: const ValueKey('muse_sidebar_glass'),
-        interactive: true,
-        child: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          // 1.19.1 A7: brand row — the app icon + 穿云, the collapse toggle at its end
-          SizedBox(
-            key: const ValueKey('muse_sidebar_brand'),
-            height: headerHeight,
-            child: expanded
-                ? Padding(
-                    padding: const EdgeInsetsDirectional.only(start: MuseSpace.s24, end: MuseSpace.s4),
-                    child: Row(
-                      children: [
-                        ClipRSuperellipse(borderRadius: MuseRadius.smallAll, child: logo),
-                        const SizedBox(width: MuseSpace.s8),
-                        Expanded(
-                          child: Text(
-                            Constants.appName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: MuseTextLevel.subheadline.style(context, weight: FontWeight.w600),
-                          ),
+      child: MuseGlassLensGroup(
+        index: index,
+        style: MuseLensStyle(
+          shape: MuseShape.of(MuseDesk.navRadius),
+          fill: MuseNavItem.fillFor(scheme, selected: true),
+          marker: scheme.primary,
+          markerSize: const Size(MuseDesk.navIndicatorWidth, MuseDesk.navIndicatorHeight),
+        ),
+        child: GlassSurface(
+          key: const ValueKey('muse_sidebar_glass'),
+          interactive: true,
+          region: MuseGlassRegion.bar,
+          child: ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              // 1.19.1 A7: brand row — the app icon + 穿云, the collapse toggle at its end
+              SizedBox(
+                key: const ValueKey('muse_sidebar_brand'),
+                height: headerHeight,
+                child: expanded
+                    ? Padding(
+                        padding: const EdgeInsetsDirectional.only(start: MuseSpace.s24, end: MuseSpace.s4),
+                        child: Row(
+                          children: [
+                            ClipRSuperellipse(borderRadius: MuseRadius.smallAll, child: logo),
+                            const SizedBox(width: MuseSpace.s8),
+                            Expanded(
+                              child: Text(
+                                Constants.appName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: MuseTextLevel.subheadline.style(context, weight: FontWeight.w600).copyWith(shadows: museGlassHaloShadows(scheme)),
+                              ),
+                            ),
+                            if (canExpand) toggle,
+                          ],
                         ),
-                        if (canExpand) toggle,
-                      ],
-                    ),
-                  )
-                : Center(child: canExpand ? toggle : ClipRSuperellipse(borderRadius: MuseRadius.smallAll, child: logo)),
+                      )
+                    : Center(
+                        child: canExpand ? toggle : ClipRSuperellipse(borderRadius: MuseRadius.smallAll, child: logo),
+                      ),
+              ),
+              // 1.22.0 第 2 段：选中块是一块会上下移动的玻璃透镜（主题色 10% 底 + 左侧竖条，见 muse_liquid.dart）
+              MuseLensBackdrop(
+                lensKey: const ValueKey('muse_nav_lens'),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < museShellActions.length; i++)
+                      MuseNavItem(
+                        key: ValueKey('muse_nav_$i'),
+                        lensIndex: i,
+                        selected: i == index,
+                        expanded: expanded,
+                        leading: icon(i, i == index ? scheme.accentText : scheme.onSurfaceVariant),
+                        label: museShellActions[i].title,
+                        onTap: () => onTap(i),
+                      ),
+                  ],
+                ),
+              ),
+              if (extras.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s24, vertical: MuseSpace.s8),
+                  child: Divider(height: MuseSize.hairline, thickness: MuseSize.hairline, color: scheme.outlineVariant),
+                ),
+              for (final e in extras)
+                row(
+                  key: ValueKey('muse_nav_${e.route}'),
+                  selected: e == selectedExtra,
+                  leading: Icon(e.icon, color: e == selectedExtra ? scheme.accentText : scheme.onSurfaceVariant),
+                  label: e.title,
+                  onTap: () => onExtra(e),
+                ),
+            ],
           ),
-          for (var i = 0; i < museShellActions.length; i++)
-            row(
-              key: ValueKey('muse_nav_$i'),
-              selected: i == index,
-              leading: icon(i, i == index ? scheme.accentText : scheme.onSurfaceVariant),
-              label: museShellActions[i].title,
-              onTap: () => onTap(i),
-            ),
-          if (extras.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s24, vertical: MuseSpace.s8),
-              child: Divider(height: MuseSize.hairline, thickness: MuseSize.hairline, color: scheme.outlineVariant),
-            ),
-          for (final e in extras)
-            row(
-              key: ValueKey('muse_nav_${e.route}'),
-              selected: e == selectedExtra,
-              leading: Icon(e.icon, color: e == selectedExtra ? scheme.accentText : scheme.onSurfaceVariant),
-              label: e.title,
-              onTap: () => onExtra(e),
-            ),
-        ],
-      ),
+        ),
       ),
     );
   }
@@ -489,6 +536,7 @@ class MuseNavItem extends StatefulWidget {
     required this.leading,
     required this.label,
     required this.onTap,
+    this.lensIndex,
   });
 
   final bool selected;
@@ -496,6 +544,9 @@ class MuseNavItem extends StatefulWidget {
   final Widget leading;
   final String label;
   final VoidCallback onTap;
+
+  /// 1.22.0 第 2 段：在一组透镜里的位置（null = 不在透镜组里，选中底色和竖条自己画）
+  final int? lensIndex;
 
   /// the fill for a state (tests compare against it)
   static Color fillFor(ColorScheme s, {required bool selected, bool hover = false, bool pressed = false}) {
@@ -520,70 +571,81 @@ class _MuseNavItemState extends State<MuseNavItem> {
     final selected = widget.selected;
     final expanded = widget.expanded;
     final color = selected ? scheme.onSurface : scheme.onSurfaceVariant;
-    final fill = MuseNavItem.fillFor(scheme, selected: selected, hover: _hover, pressed: _pressed);
+    final lens = widget.lensIndex;
+    // 在透镜组里时选中底色和竖条由透镜画，这里只留悬停 / 按下
+    final fill = MuseNavItem.fillFor(scheme, selected: selected && lens == null, hover: _hover, pressed: _pressed);
     final shape = MuseShape.of(
       MuseDesk.navRadius,
       side: _focus ? BorderSide(color: scheme.primary, width: MuseDesk.focusRing) : BorderSide.none,
     );
-    return SizedBox(
-      height: MuseSidebar.itemHeight,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s12, vertical: MuseSpace.s4),
-        child: Semantics(
-          selected: selected,
-          button: true,
-          label: widget.label,
-          child: Material(
-            key: const ValueKey('muse_nav_fill'),
-            color: fill,
-            shape: shape,
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: widget.onTap,
-              onHover: (v) => setState(() => _hover = v),
-              onHighlightChanged: (v) => setState(() => _pressed = v),
-              onFocusChange: (v) => setState(() => _focus = v),
-              overlayColor: const WidgetStatePropertyAll(MusePalette.transparent),
-              splashFactory: NoSplash.splashFactory,
-              child: Tooltip(
-                message: expanded ? '' : widget.label,
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: Row(
-                        mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
-                        children: [
-                          if (expanded) const SizedBox(width: MuseSpace.s12),
-                          widget.leading,
-                          if (expanded) ...[
-                            const SizedBox(width: MuseSpace.s12),
-                            Expanded(
-                              child: Text(
-                                widget.label,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: MuseTextLevel.callout.style(context, color: color, weight: selected ? FontWeight.w600 : FontWeight.w500),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    if (selected)
-                      PositionedDirectional(
-                        start: 0,
-                        top: 0,
-                        bottom: 0,
-                        child: Center(
-                          child: Container(
-                            key: const ValueKey('muse_nav_indicator'),
-                            width: MuseDesk.navIndicatorWidth,
-                            height: MuseDesk.navIndicatorHeight,
-                            decoration: BoxDecoration(color: scheme.primary, borderRadius: MuseRadius.fullAll),
+    // 1.22.0 第 2 段：每一项自成一个读屏节点（透镜组把各项放进了同一列，不让它们并到一起）
+    return Semantics(
+      container: true,
+      child: SizedBox(
+        height: MuseSidebar.itemHeight,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s12, vertical: MuseSpace.s4),
+          child: _slot(
+            lens,
+            Semantics(
+              selected: selected,
+              button: true,
+              label: widget.label,
+              child: Material(
+                key: const ValueKey('muse_nav_fill'),
+                color: fill,
+                shape: shape,
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: widget.onTap,
+                  onHover: (v) => setState(() => _hover = v),
+                  onHighlightChanged: (v) => setState(() => _pressed = v),
+                  onFocusChange: (v) => setState(() => _focus = v),
+                  overlayColor: const WidgetStatePropertyAll(MusePalette.transparent),
+                  splashFactory: NoSplash.splashFactory,
+                  child: Tooltip(
+                    message: expanded ? '' : widget.label,
+                    child: Stack(
+                      children: [
+                        Positioned.fill(
+                          child: Row(
+                            mainAxisAlignment: expanded ? MainAxisAlignment.start : MainAxisAlignment.center,
+                            children: [
+                              if (expanded) const SizedBox(width: MuseSpace.s12),
+                              if (lens != null) MuseLensSlot(index: lens, locate: false, child: widget.leading) else widget.leading,
+                              if (expanded) ...[
+                                const SizedBox(width: MuseSpace.s12),
+                                Expanded(
+                                  child: Text(
+                                    widget.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: MuseTextLevel.callout
+                                        .style(context, color: color, weight: selected ? FontWeight.w600 : FontWeight.w500)
+                                        .copyWith(shadows: museGlassHaloShadows(scheme)),
+                                  ),
+                                ),
+                              ],
+                            ],
                           ),
                         ),
-                      ),
-                  ],
+                        if (selected && lens == null)
+                          PositionedDirectional(
+                            start: 0,
+                            top: 0,
+                            bottom: 0,
+                            child: Center(
+                              child: Container(
+                                key: const ValueKey('muse_nav_indicator'),
+                                width: MuseDesk.navIndicatorWidth,
+                                height: MuseDesk.navIndicatorHeight,
+                                decoration: BoxDecoration(color: scheme.primary, borderRadius: MuseRadius.fullAll),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -592,6 +654,8 @@ class _MuseNavItemState extends State<MuseNavItem> {
       ),
     );
   }
+
+  static Widget _slot(int? lens, Widget child) => lens == null ? child : MuseLensSlot(index: lens, magnify: false, child: child);
 }
 
 /// 穿云 desktop: the scrollbar of whatever page is showing, drawn at the window's right edge.
@@ -619,10 +683,7 @@ class MuseEdgeScrollbar extends StatelessWidget {
       fadeDuration: MuseMotion.common,
       timeToFade: MuseMotion.skeletonPulse,
       notificationPredicate: _isPageScroll,
-      child: ScrollConfiguration(
-        behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false),
-        child: child,
-      ),
+      child: ScrollConfiguration(behavior: ScrollConfiguration.of(context).copyWith(scrollbars: false), child: child),
     );
   }
 }

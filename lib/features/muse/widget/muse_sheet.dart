@@ -5,6 +5,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
@@ -103,22 +104,25 @@ class MuseAnchorMenu extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     // 1.22.0 玻璃：菜单面是玻璃——菜单自己的底透明、不投影，所有项放在一块玻璃里
-    return MenuAnchor(
-      style: museGlassMenuStyle(minWidth: MuseSize.menuWidth),
-      menuChildren: [
-        MuseGlassMenuPanel(
-          children: [
-            for (final i in items)
-              MenuItemButton(
-                onPressed: i.onTap,
-                leadingIcon: i.icon == null ? null : Icon(i.icon, size: MuseIconSize.small, color: i.destructive ? scheme.destructive : null),
-                trailingIcon: i.checked == true ? Icon(Icons.check_outlined, size: MuseIconSize.small, color: scheme.accentText) : null,
-                child: Text(i.label, style: i.destructive ? TextStyle(color: scheme.destructive) : null),
-              ),
-          ],
-        ),
+    // 1.22.0 第 2 段：从按钮那里长出来、选完收回去；返回键先关菜单（MuseGlassMenuAnchor）
+    return MuseGlassMenuAnchor(
+      menuBuilder: (ctx, close) => [
+        for (final i in items)
+          MenuItemButton(
+            autofocus: identical(i, items.where((x) => x.onTap != null).firstOrNull),
+            closeOnActivate: false,
+            onPressed: i.onTap == null
+                ? null
+                : () async {
+                    await close();
+                    i.onTap!();
+                  },
+            leadingIcon: i.icon == null ? null : Icon(i.icon, size: MuseIconSize.small, color: i.destructive ? scheme.destructive : null),
+            trailingIcon: i.checked == true ? Icon(Icons.check_outlined, size: MuseIconSize.small, color: scheme.accentText) : null,
+            child: Text(i.label, style: i.destructive ? TextStyle(color: scheme.destructive) : null),
+          ),
       ],
-      builder: (ctx, controller, _) => builder(ctx, () => controller.isOpen ? controller.close() : controller.open()),
+      builder: (ctx, toggle, _) => builder(ctx, toggle),
     );
   }
 }

@@ -22,6 +22,7 @@ import 'package:hiddify/features/muse/home/muse_home_page.dart';
 import 'package:hiddify/features/muse/home/reachability.dart';
 import 'package:hiddify/features/muse/home/route_map/muse_route_map.dart';
 import 'package:hiddify/features/muse/logic/exit_check.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_card.dart';
@@ -337,14 +338,23 @@ void main() {
       expect(MuseSize.navSidebarExpanded, 184);
       expect(t.getSize(find.byKey(const ValueKey('muse_sidebar_brand'))).height, MuseSidebar.headerHeight);
       expect(find.descendant(of: find.byKey(const ValueKey('muse_sidebar_brand')), matching: find.text('穿云')), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const ValueKey('muse_nav_1')), matching: find.byKey(const ValueKey('muse_nav_indicator'))), findsOneWidget);
-      expect(find.byKey(const ValueKey('muse_nav_indicator')), findsOneWidget);
-      final ind = t.getSize(find.byKey(const ValueKey('muse_nav_indicator')));
-      expect(ind, const Size(MuseDesk.navIndicatorWidth, MuseDesk.navIndicatorHeight));
+      // 1.22.0 第 2 段：选中底色与左侧竖条由侧栏的玻璃透镜画（落在选中项的圆角块上），项自己只管悬停 / 按下
+      final lensFinder = find.byKey(const ValueKey('muse_nav_lens'));
+      final lens = t.renderObject<RenderMuseLens>(lensFinder);
+      final block = t.getRect(find.descendant(of: find.byKey(const ValueKey('muse_nav_1')), matching: find.byKey(const ValueKey('muse_nav_fill'))));
+      final lensRect = lens.lensRect!.shift(t.getTopLeft(lensFinder));
+      expect(lensRect.left, closeTo(block.left, 0.01));
+      expect(lensRect.top, closeTo(block.top, 0.01));
+      expect(lensRect.size, block.size);
+      expect(find.byKey(const ValueKey('muse_nav_indicator')), findsNothing);
       final scheme = Theme.of(t.element(find.byKey(const ValueKey('muse_nav_1')))).colorScheme;
+      expect(lens.fill, scheme.primary.withValues(alpha: MuseDesk.selectedAlpha));
+      expect(lens.fill, MuseNavItem.fillFor(scheme, selected: true));
       Material fill(String k) => t.widget<Material>(find.descendant(of: find.byKey(ValueKey(k)), matching: find.byKey(const ValueKey('muse_nav_fill'))));
-      expect(fill('muse_nav_1').color, scheme.primary.withValues(alpha: MuseDesk.selectedAlpha));
+      expect(fill('muse_nav_1').color, MusePalette.transparent);
       expect(fill('muse_nav_0').color, MusePalette.transparent);
+      expect(MuseDesk.navIndicatorWidth, 3);
+      expect(MuseDesk.navIndicatorHeight, 16);
       // 1.22.0 玻璃：侧栏底是一块玻璃（GlassSurface），右边的细线画在前景
       final box = t.widget<AnimatedContainer>(find.byKey(const ValueKey('muse_sidebar_expanded'))).foregroundDecoration! as BoxDecoration;
       expect(find.descendant(of: find.byKey(const ValueKey('muse_sidebar_expanded')), matching: find.byKey(const ValueKey('muse_sidebar_glass'))), findsOneWidget);

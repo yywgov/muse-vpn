@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/features/muse/data/per_app_bypass.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/route_rules/notifier/rules_notifier.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
@@ -69,17 +70,10 @@ class RuleTile extends HookConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (divider) Divider(height: MuseSize.hairline, thickness: MuseSize.hairline, indent: 52, color: mt.hairline),
-        GestureDetector(
-          onSecondaryTapUp: builtin == null && PlatformUtils.isDesktop
-              ? (details) {
-                  final offset = details.globalPosition;
-                  showMenu(
-                    context: context,
-                    position: RelativeRect.fromLTRB(offset.dx, offset.dy, offset.dx, offset.dy),
-                    items: [PopupMenuItem(child: Text(t.pages.settings.routing.routeRule.delete), onTap: () async => await handleDelete(context, ref))],
-                  );
-                }
-              : null,
+        // 1.22.0 第 2 段：右键菜单换成玻璃菜单（在点击处打开）
+        MuseContextMenu<void>(
+          enabled: builtin == null && PlatformUtils.isDesktop,
+          itemBuilder: (_) => [PopupMenuItem(child: Text(t.pages.settings.routing.routeRule.delete), onTap: () async => await handleDelete(context, ref))],
           child: MergeSemantics(
             child: ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: MuseSpace.s16),

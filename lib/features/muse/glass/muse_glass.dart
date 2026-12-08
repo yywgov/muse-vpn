@@ -97,7 +97,16 @@ MuseGlassMode museGlassModeOf(BuildContext context, {bool transitioning = false}
 /// 一块玻璃：背后的内容被模糊（并在边缘折射），上面是着色底、1px 高光边和 [child]。
 /// [radius] 是着色器用的圆角；[shape] 是裁剪形状（默认按 [radius] 的超椭圆）。
 class GlassSurface extends StatefulWidget {
-  const GlassSurface({super.key, required this.child, this.radius = 0, this.shape, this.interactive = false, this.tint = true, this.edge = MuseGlassEdge.all});
+  const GlassSurface({
+    super.key,
+    required this.child,
+    this.radius = 0,
+    this.shape,
+    this.interactive = false,
+    this.tint = true,
+    this.edge = MuseGlassEdge.all,
+    this.region = MuseGlassRegion.float,
+  });
 
   final Widget child;
   final double radius;
@@ -111,6 +120,9 @@ class GlassSurface extends StatefulWidget {
 
   /// 高光边画在哪里
   final MuseGlassEdge edge;
+
+  /// 1.22.0 第 2 段：着色底按区域定（栏 = 低着色底 + 字和图标的墨底，见 [MuseGlassRegion]）
+  final MuseGlassRegion region;
 
   @override
   State<GlassSurface> createState() => _GlassSurfaceState();
@@ -165,7 +177,7 @@ class _GlassSurfaceState extends State<GlassSurface> {
     final scheme = Theme.of(context).colorScheme;
     final mode = museGlassModeOf(context, transitioning: _transitioning);
     final tokens = MuseGlassTokens.of(scheme.brightness);
-    final alpha = museGlassTintAlpha(scheme, tokens: tokens);
+    final alpha = widget.region == MuseGlassRegion.bar ? museGlassBarTintAlpha(scheme) : museGlassTintAlpha(scheme, tokens: tokens);
     Widget out = _MuseGlassPaint(
       mode: mode,
       program: mode == MuseGlassMode.refract ? MuseGlassEngine.program.value : null,
@@ -178,7 +190,9 @@ class _GlassSurfaceState extends State<GlassSurface> {
       edge: widget.edge,
       light: _light,
       // 内容另一层：墨水、选中块、文字变化只重画内容，不重画玻璃
-      child: RepaintBoundary(child: MuseSurfaceScope(level: MuseSurface.card, child: widget.child)),
+      child: RepaintBoundary(
+        child: MuseSurfaceScope(level: MuseSurface.card, child: widget.child),
+      ),
     );
     if (widget.interactive && mode == MuseGlassMode.refract) {
       out = Listener(
@@ -224,18 +238,8 @@ class _MuseGlassPaint extends SingleChildRenderObjectWidget {
   final ValueListenable<Offset?> light;
 
   @override
-  RenderMuseGlass createRenderObject(BuildContext context) => RenderMuseGlass(
-    mode: mode,
-    program: program,
-    tokens: tokens,
-    dark: dark,
-    dpr: dpr,
-    radius: radius,
-    shape: shape,
-    tint: tint,
-    edge: edge,
-    light: light,
-  );
+  RenderMuseGlass createRenderObject(BuildContext context) =>
+      RenderMuseGlass(mode: mode, program: program, tokens: tokens, dark: dark, dpr: dpr, radius: radius, shape: shape, tint: tint, edge: edge, light: light);
 
   @override
   void updateRenderObject(BuildContext context, RenderMuseGlass r) => r
@@ -275,8 +279,11 @@ class MuseGlassPainter {
   MuseGlassMode get effective => mode == MuseGlassMode.refract && _program != null ? MuseGlassMode.refract : MuseGlassMode.frost;
 
   /// [global] 是玻璃在屏幕上的位置（逻辑像素），[light] 是事件高光的位置（玻璃内，null = 没有）。
-  ui.ImageFilter filter(Rect global, double radius, {Offset? light}) {
-    final blur = ui.ImageFilter.blur(sigmaX: tokens.blurSigma, sigmaY: tokens.blurSigma, tileMode: TileMode.clamp);
+  /// [refractScale] 乘折射强度（透镜静止时小、移动时大）。令牌不模糊（blurSigma = 0）时只折射；
+  /// 不模糊又不折射时返回 null（不需要背景滤镜）。
+  ui.ImageFilter? filter(Rect global, double radius, {Offset? light, double refractScale = 1}) {
+    final noBlur = tokens.blurSigma <= 0;
+    final blur = noBlur ? null : ui.ImageFilter.blur(sigmaX: tokens.blurSigma, sigmaY: tokens.blurSigma, tileMode: TileMode.clamp);
     final program = _program;
     if (effective != MuseGlassMode.refract || program == null) return blur;
     final s = _shader ??= program.fragmentShader();
@@ -289,7 +296,7 @@ class MuseGlassPainter {
     f(global.height * d);
     f(radius * d);
     f(tokens.edgeWidth * d);
-    f(tokens.refraction * d);
+    f(tokens.refraction * refractScale * d);
     f(tokens.dispersion);
     f(tokens.highlight);
     f((light?.dx ?? 0) * d);
@@ -301,7 +308,8 @@ class MuseGlassPainter {
       f(0);
     }
     f(dark ? 1 : 0);
-    return ui.ImageFilter.compose(outer: ui.ImageFilter.shader(s), inner: blur);
+    final shader = ui.ImageFilter.shader(s);
+    return blur == null ? shader : ui.ImageFilter.compose(outer: shader, inner: blur);
   }
 
   // 1px 高光边：上亮下暗的竖向渐变
@@ -430,7 +438,7 @@ class RenderMuseGlass extends RenderProxyBox {
     final global = MatrixUtils.transformRect(getTransformTo(null), bounds);
     _clip.layer = context.pushClipPath(needsCompositing, offset, bounds, path, (ctx, off) {
       final layer = _backdrop.layer ?? BackdropFilterLayer();
-      layer.filter = _p.filter(global, _radius, light: _light.value);
+      layer.filter = _p.filter(global, _radius, light: _light.value)!;
       _backdrop.layer = layer;
       ctx.pushLayer(layer, (c, o) {
         final r = o & size;
@@ -505,14 +513,7 @@ ThemeData museGlassDialogTheme(ThemeData t) {
 }
 
 class _MuseGlassBehind extends SingleChildRenderObjectWidget {
-  const _MuseGlassBehind({
-    required this.mode,
-    required this.program,
-    required this.tokens,
-    required this.dark,
-    required this.dpr,
-    super.child,
-  });
+  const _MuseGlassBehind({required this.mode, required this.program, required this.tokens, required this.dark, required this.dpr, super.child});
 
   final MuseGlassMode mode;
   final ui.FragmentProgram? program;
@@ -591,7 +592,7 @@ class RenderMuseGlassBehind extends RenderProxyBox {
       final global = MatrixUtils.transformRect(getTransformTo(null), local);
       _clip.layer = context.pushClipPath(needsCompositing, offset, Offset.zero & size, outline, (ctx, off) {
         final layer = _backdrop.layer ?? BackdropFilterLayer();
-        layer.filter = _p.filter(global, _cornerOf(target));
+        layer.filter = _p.filter(global, _cornerOf(target))!;
         _backdrop.layer = layer;
         ctx.pushLayer(layer, (c, o) => _p.paintBorder(c.canvas, outline.shift(o), local.shift(o)), off);
       }, oldLayer: _clip.layer);
@@ -721,7 +722,11 @@ class MuseSheetHandle extends StatelessWidget {
       height: MuseSize.sheetHandleThickness,
       decoration: ShapeDecoration(color: Theme.of(context).colorScheme.outlineVariant, shape: MuseShape.full),
     );
-    if (tall) return SizedBox(height: kMinInteractiveDimension, child: Center(child: bar));
+    if (tall)
+      return SizedBox(
+        height: kMinInteractiveDimension,
+        child: Center(child: bar),
+      );
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: MuseSpace.s8),
       child: bar,
@@ -741,22 +746,185 @@ MenuStyle museGlassMenuStyle({double minWidth = 0}) => MenuStyle(
 );
 
 /// 1.22.0：菜单项放在一块玻璃里（圆角同菜单）。
+/// 1.22.0 第 2 段：打开时从触发它的按钮（[anchorKey]）那里长出来，[growKey] 可让菜单先收回再关。
 class MuseGlassMenuPanel extends StatelessWidget {
-  const MuseGlassMenuPanel({super.key, required this.children});
+  const MuseGlassMenuPanel({super.key, required this.children, this.anchorKey, this.growKey});
 
   final List<Widget> children;
 
+  /// 触发菜单的按钮（菜单从它的位置长出来；null = 从菜单顶边中间）
+  final GlobalKey? anchorKey;
+  final GlobalKey<MuseMenuGrowState>? growKey;
+
   @override
-  Widget build(BuildContext context) => GlassSurface(
-    key: const ValueKey('muse_glass_menu'),
-    radius: MuseRadiusScale.md,
-    shape: MuseShape.md,
-    interactive: true,
-    child: Padding(
-      padding: const EdgeInsets.symmetric(vertical: MuseSpace.s8),
-      child: IntrinsicWidth(
-        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+  Widget build(BuildContext context) => MuseMenuGrow(
+    key: growKey,
+    anchorKey: anchorKey,
+    child: GlassSurface(
+      key: const ValueKey('muse_glass_menu'),
+      radius: MuseRadiusScale.md,
+      shape: MuseShape.md,
+      interactive: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: MuseSpace.s8),
+        child: IntrinsicWidth(
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+        ),
       ),
     ),
   );
+}
+
+/// 菜单 / 弹层「从按钮里长出来、收回去」：打开时从 [MuseGlassLens.menuFrom] 放大到 1 并淡入（200ms），
+/// 收回时反向（120ms）。缩放的原点是触发按钮的中心（夹在菜单范围内）。精简档只淡入淡出（×0.6），
+/// 关闭档直接显示。一次性动画，结束后不再要帧。
+class MuseMenuGrow extends StatefulWidget {
+  const MuseMenuGrow({super.key, required this.child, this.anchorKey});
+
+  final Widget child;
+  final GlobalKey? anchorKey;
+
+  static const open = Duration(milliseconds: 200);
+  static const close = Duration(milliseconds: 120);
+
+  @override
+  State<MuseMenuGrow> createState() => MuseMenuGrowState();
+}
+
+class MuseMenuGrowState extends State<MuseMenuGrow> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: MuseMenuGrow.open, reverseDuration: MuseMenuGrow.close);
+  MuseMotionLevel _level = MuseMotionLevel.standard;
+  bool _started = false;
+
+  /// 测试用：当前进度（0 = 收起，1 = 完全打开）。
+  double get progress => _c.value;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _level = museMotionLevel(context);
+    if (_started) return;
+    _started = true;
+    if (_level == MuseMotionLevel.off) {
+      _c.value = 1;
+    } else {
+      _c.duration = museScaleDuration(_level, MuseMenuGrow.open);
+      _c.reverseDuration = museScaleDuration(_level, MuseMenuGrow.close);
+      _c.forward();
+    }
+  }
+
+  /// 收回去（关闭档立即完成）。
+  Future<void> retract() {
+    if (!mounted || _level == MuseMotionLevel.off || _c.value == 0) return Future.value();
+    return _c.reverse().orCancel.catchError((Object _) {});
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => _MuseGrowPaint(
+    animation: CurvedAnimation(parent: _c, curve: MuseMotion.curve, reverseCurve: MuseMotion.exitCurve),
+    scaleFrom: _level == MuseMotionLevel.standard ? MuseGlassLens.menuFrom : 1,
+    anchorKey: widget.anchorKey,
+    child: widget.child,
+  );
+}
+
+class _MuseGrowPaint extends SingleChildRenderObjectWidget {
+  const _MuseGrowPaint({required this.animation, required this.scaleFrom, required this.anchorKey, super.child});
+
+  final Animation<double> animation;
+  final double scaleFrom;
+  final GlobalKey? anchorKey;
+
+  @override
+  RenderMuseGrow createRenderObject(BuildContext context) => RenderMuseGrow(animation, scaleFrom, anchorKey);
+
+  @override
+  void updateRenderObject(BuildContext context, RenderMuseGrow r) => r.update(animation, scaleFrom, anchorKey);
+}
+
+class RenderMuseGrow extends RenderProxyBox {
+  RenderMuseGrow(this._animation, this._from, this._anchor);
+
+  Animation<double> _animation;
+  double _from;
+  GlobalKey? _anchor;
+
+  /// 测试用：上一帧缩放的原点（本组件坐标）。
+  Offset? debugOrigin;
+
+  void update(Animation<double> a, double from, GlobalKey? anchor) {
+    if (!identical(a, _animation)) {
+      if (attached) _animation.removeListener(markNeedsPaint);
+      _animation = a;
+      if (attached) _animation.addListener(markNeedsPaint);
+    }
+    _from = from;
+    _anchor = anchor;
+    markNeedsPaint();
+  }
+
+  @override
+  void attach(PipelineOwner owner) {
+    super.attach(owner);
+    _animation.addListener(markNeedsPaint);
+  }
+
+  @override
+  void detach() {
+    _animation.removeListener(markNeedsPaint);
+    super.detach();
+  }
+
+  @override
+  bool get alwaysNeedsCompositing => child != null;
+
+  Offset _origin() {
+    final bounds = Offset.zero & size;
+    final box = _anchor?.currentContext?.findRenderObject();
+    if (box is RenderBox && box.attached && box.hasSize) {
+      final c = MatrixUtils.transformPoint(box.getTransformTo(this), box.size.center(Offset.zero));
+      return Offset(c.dx.clamp(bounds.left, bounds.right), c.dy.clamp(bounds.top, bounds.bottom));
+    }
+    return bounds.topCenter;
+  }
+
+  final _opacity = LayerHandle<OpacityLayer>();
+  final _transform = LayerHandle<TransformLayer>();
+
+  @override
+  void dispose() {
+    _opacity.layer = null;
+    _transform.layer = null;
+    super.dispose();
+  }
+
+  @override
+  void paint(PaintingContext context, Offset offset) {
+    final t = _animation.value.clamp(0.0, 1.0);
+    if (t <= 0) {
+      _opacity.layer = null;
+      _transform.layer = null;
+      return;
+    }
+    final o = _origin();
+    debugOrigin = o;
+    final s = _from + (1 - _from) * t;
+    final m = Matrix4.identity()
+      ..translateByDouble(o.dx, o.dy, 0, 1)
+      ..scaleByDouble(s, s, 1, 1)
+      ..translateByDouble(-o.dx, -o.dy, 0, 1);
+    _opacity.layer = context.pushOpacity(offset, (t * 255).round(), (ctx, off) {
+      _transform.layer = ctx.pushTransform(needsCompositing, off, m, super.paint, oldLayer: _transform.layer);
+    }, oldLayer: _opacity.layer);
+  }
+
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) => _animation.value > 0 && super.hitTestChildren(result, position: position);
 }

@@ -10,6 +10,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:hiddify/features/muse/data/secure_screen.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/logic/fail_reason.dart';
 import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
 import 'package:hiddify/features/muse/data/port_override.dart';
@@ -312,7 +313,7 @@ class MuseNodeList extends HookConsumerWidget {
                   : const Text('测延迟'),
             ),
             if (moreItems.isNotEmpty)
-              PopupMenuButton<String>(
+              MusePopupMenuButton<String>(
                 key: const ValueKey('node_more_button'),
                 tooltip: '更多',
                 icon: Badge(

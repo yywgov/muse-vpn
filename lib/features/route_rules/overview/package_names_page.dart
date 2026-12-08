@@ -1,4 +1,5 @@
 import 'package:dartx/dartx.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/widget/muse_skeleton.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:flutter/material.dart';
@@ -143,7 +144,7 @@ class PackageNamesPage extends HookConsumerWidget {
                   onPressed: () => isSearching.value = true,
                   tooltip: localizations.searchFieldLabel,
                 ),
-                PopupMenuButton<void>(
+                MusePopupMenuButton<void>(
                   icon: const Icon(Icons.more_vert_outlined),
                   itemBuilder: (_) => <PopupMenuEntry<void>>[
                     PopupMenuItem(

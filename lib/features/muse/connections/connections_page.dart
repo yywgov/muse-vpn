@@ -5,6 +5,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:hiddify/features/muse/connections/conn_app.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/logic/route_why.dart';
 import 'package:hiddify/features/muse/logic/rules_tools.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
@@ -74,7 +75,7 @@ class MuseConnectionsPage extends HookConsumerWidget {
     return MuseScaffold(
       title: header == null ? '连接' : museActivityTitle(context),
       actions: [
-        PopupMenuButton<MuseConnSort>(
+        MusePopupMenuButton<MuseConnSort>(
           key: const ValueKey('conn_sort'),
           tooltip: '排序',
           icon: const Icon(Icons.sort_outlined),

@@ -233,7 +233,7 @@ class MuseRoutingMoreMenu extends ConsumerWidget {
       }
     }
 
-    return PopupMenuButton<String>(
+    return MusePopupMenuButton<String>(
       key: const ValueKey('routing_more'),
       tooltip: '更多',
       icon: const Icon(Icons.more_horiz_outlined),

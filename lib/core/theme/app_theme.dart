@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/core/theme/app_theme_mode.dart';
 import 'package:hiddify/core/theme/theme_extensions.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
@@ -30,13 +31,7 @@ SystemUiOverlayStyle museSystemOverlayStyle(Brightness themeBrightness) {
 const museLightScrim = Color(0x52000000);
 
 class AppTheme {
-  AppTheme(
-    this.mode,
-    this.fontFamily, {
-    this.blackWhenSystemDark = false,
-    this.style = MuseThemeStyle.auto,
-    this.fontFallback,
-  });
+  AppTheme(this.mode, this.fontFamily, {this.blackWhenSystemDark = false, this.style = MuseThemeStyle.auto, this.fontFallback});
 
   /// 1.19.2: families tried after [fontFamily] glyph by glyph (Windows: the bundled Emoji face for
   /// flags, which the system font draws as letters)
@@ -57,9 +52,7 @@ class AppTheme {
   static Color get seed => MusePalette.seed;
 
   // smooth on 120 Hz phones: the predictive-back aware Android transition
-  static const _transitions = PageTransitionsTheme(
-    builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
-  );
+  static const _transitions = PageTransitionsTheme(builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()});
   final AppThemeMode mode;
   final String fontFamily;
 
@@ -74,8 +67,7 @@ class AppTheme {
       style: MuseColorStyle.fromKey(MusePalette.colorStyle),
       pureBlack:
           style == MuseThemeStyle.black ||
-          (style == MuseThemeStyle.auto &&
-              museUsePureBlack(mode, blackWhenSystemDark: blackWhenSystemDark, brightness: brightness)),
+          (style == MuseThemeStyle.auto && museUsePureBlack(mode, blackWhenSystemDark: blackWhenSystemDark, brightness: brightness)),
     );
   }
 
@@ -134,38 +126,26 @@ class AppTheme {
         iconColor: s.onSurfaceVariant,
         minTileHeight: MuseSize.rowMin,
         contentPadding: const EdgeInsets.symmetric(horizontal: MuseSpace.s16),
-        titleTextStyle: TextStyle(
-          fontFamily: _family,
-          fontFamilyFallback: fontFallback,
-          fontSize: 16,
-          height: 1.3,
-          color: s.onSurface,
-        ),
-        subtitleTextStyle: TextStyle(
-          fontFamily: _family,
-          fontFamilyFallback: fontFallback,
-          fontSize: 13,
-          height: 1.35,
-          color: s.onSurfaceVariant,
-        ),
+        titleTextStyle: TextStyle(fontFamily: _family, fontFamilyFallback: fontFallback, fontSize: 16, height: 1.3, color: s.onSurface),
+        subtitleTextStyle: TextStyle(fontFamily: _family, fontFamilyFallback: fontFallback, fontSize: 13, height: 1.35, color: s.onSurfaceVariant),
       ),
+      // 1.22.0 第 2 段：按住开关时拇指鼓起（Material 自带按下变大）并变成透明玻璃，透出下面的轨道；松开回原样
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith(
-          (st) => st.contains(WidgetState.selected) ? museSwitchThumbOn(s.primary, s.onPrimary) : s.outline,
+          (st) => st.contains(WidgetState.pressed) && !st.contains(WidgetState.disabled)
+              ? museGlassThumb(dark)
+              : st.contains(WidgetState.selected)
+              ? museSwitchThumbOn(s.primary, s.onPrimary)
+              : s.outline,
         ),
-        trackColor: WidgetStateProperty.resolveWith(
-          (st) => st.contains(WidgetState.selected) ? s.primary : s.surfaceContainerHighest,
-        ),
-        trackOutlineColor: WidgetStateProperty.resolveWith(
-          (st) => st.contains(WidgetState.selected) ? Colors.transparent : s.outline,
-        ),
+        trackColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? s.primary : s.surfaceContainerHighest),
+        trackOutlineColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.selected) ? Colors.transparent : s.outline),
       ),
+      // 1.22.0 第 2 段：按住滑块时拇指鼓成透明玻璃（见 MuseGlassSliderThumb）
+      sliderTheme: SliderThemeData(thumbShape: MuseGlassSliderThumb(dark: dark)),
       filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: MuseShape.full)),
       segmentedButtonTheme: SegmentedButtonThemeData(
-        style: SegmentedButton.styleFrom(
-          selectedBackgroundColor: s.secondaryContainer,
-          selectedForegroundColor: s.onSecondaryContainer,
-        ),
+        style: SegmentedButton.styleFrom(selectedBackgroundColor: s.secondaryContainer, selectedForegroundColor: s.onSecondaryContainer),
       ),
       chipTheme: ChipThemeData(
         shape: MuseShape.sm,
@@ -186,11 +166,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: MuseShape.xxl,
       ),
-      bottomSheetTheme: BottomSheetThemeData(
-        modalBarrierColor: dark ? null : museLightScrim,
-        backgroundColor: floating,
-        surfaceTintColor: Colors.transparent,
-      ),
+      bottomSheetTheme: BottomSheetThemeData(modalBarrierColor: dark ? null : museLightScrim, backgroundColor: floating, surfaceTintColor: Colors.transparent),
       popupMenuTheme: PopupMenuThemeData(color: floating, surfaceTintColor: Colors.transparent, shape: MuseShape.md),
       navigationBarTheme: _navBar(s),
       navigationRailTheme: _rail(s),
@@ -214,10 +190,7 @@ class AppTheme {
     indicatorShape: MuseShape.full,
     labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
     iconTheme: WidgetStateProperty.resolveWith(
-      (st) => IconThemeData(
-        size: MuseIconSize.regular,
-        color: st.contains(WidgetState.selected) ? s.onSecondaryContainer : s.onSurfaceVariant,
-      ),
+      (st) => IconThemeData(size: MuseIconSize.regular, color: st.contains(WidgetState.selected) ? s.onSecondaryContainer : s.onSurfaceVariant),
     ),
     labelTextStyle: WidgetStateProperty.resolveWith(
       (st) => TextStyle(
@@ -236,13 +209,7 @@ class AppTheme {
     indicatorShape: MuseShape.full,
     selectedIconTheme: IconThemeData(size: MuseIconSize.regular, color: s.onSecondaryContainer),
     unselectedIconTheme: IconThemeData(size: MuseIconSize.regular, color: s.onSurfaceVariant),
-    selectedLabelTextStyle: TextStyle(
-      fontFamily: _family,
-      fontFamilyFallback: fontFallback,
-      fontSize: 12,
-      fontWeight: FontWeight.w600,
-      color: s.onSurface,
-    ),
+    selectedLabelTextStyle: TextStyle(fontFamily: _family, fontFamilyFallback: fontFallback, fontSize: 12, fontWeight: FontWeight.w600, color: s.onSurface),
     unselectedLabelTextStyle: TextStyle(
       fontFamily: _family,
       fontFamilyFallback: fontFallback,

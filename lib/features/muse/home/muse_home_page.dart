@@ -64,6 +64,7 @@ import 'package:hiddify/features/muse/widget/muse_segmented.dart';
 import 'package:hiddify/features/muse/widget/muse_sheet.dart';
 import 'package:hiddify/features/muse/widget/muse_skeleton.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
 import 'package:hiddify/features/profile/add/add_profile_modal.dart' show MuseAddAction;
 import 'package:hiddify/features/profile/model/profile_entity.dart';
@@ -122,13 +123,7 @@ class MuseHomePage extends HookConsumerWidget {
       final shownBefore = ref.read(Preferences.museChangelogShown);
       Future.microtask(() {
         if (context.mounted) {
-          return museMaybeShowFirstGuide(
-            context,
-            ref,
-            hasProfile: hasProfile,
-            changelogShown: shownBefore,
-            qr: museFirstRunQr(),
-          );
+          return museMaybeShowFirstGuide(context, ref, hasProfile: hasProfile, changelogShown: shownBefore, qr: museFirstRunQr());
         }
       });
       return null;
@@ -389,10 +384,7 @@ class _Dashboard extends ConsumerWidget {
     final margin = MuseSpace.page(context);
     // 1.5.0: the dashboard's outline while the subscriptions are read
     if (hasProfile == null) {
-      return ListView(
-        padding: EdgeInsets.fromLTRB(margin, MuseSpace.s4, margin, museScrollEndGap(context)),
-        children: [MuseSkeleton.dashboard()],
-      );
+      return ListView(padding: EdgeInsets.fromLTRB(margin, MuseSpace.s4, margin, museScrollEndGap(context)), children: [MuseSkeleton.dashboard()]);
     }
     if (hasProfile == false) return const _EmptyState();
     // 1.19.0: 新首页 = 路由弧线图 + 经典首页的全部内容；经典首页 = 1.18 的首页原样
@@ -475,19 +467,14 @@ class MuseHeroCard extends HookConsumerWidget {
     final status = connection.valueOrNull;
     final connected = status is Connected;
     // 1.5.0: 准备配置 (the core not asked yet) already counts as connecting
-    final preparing =
-        ref.watch(museConnectPreparingProvider) && !(status?.isConnected ?? false) && !(status?.isSwitching ?? false);
+    final preparing = ref.watch(museConnectPreparingProvider) && !(status?.isConnected ?? false) && !(status?.isSwitching ?? false);
     final link = museLinkStateOf(status, preparing: preparing);
     final busy = link == MuseLinkState.connecting || link == MuseLinkState.disconnecting;
     final recoveringNow = PlatformUtils.isWindows && recovering && status is Connecting;
     final failed = connection.hasError && !connected && !busy;
     final state = connected ? _HeroState.connected : (busy ? _HeroState.connecting : _HeroState.idle);
     final reach = ref.watch(museReachProvider);
-    final stage = museConnectStageFor(
-      link,
-      preparing: preparing,
-      reachChecking: reach == MuseReach.checking || reach == MuseReach.unknown,
-    );
+    final stage = museConnectStageFor(link, preparing: preparing, reachChecking: reach == MuseReach.checking || reach == MuseReach.unknown);
     final label = switch (link) {
       MuseLinkState.connected => '已连接',
       MuseLinkState.connecting when recoveringNow => '正在恢复',
@@ -556,19 +543,11 @@ class MuseHeroCard extends HookConsumerWidget {
             key: const ValueKey('home_status_dot'),
             width: look.statusDot,
             height: look.statusDot,
-            decoration: BoxDecoration(
-              color: failed ? MusePalette.red : (connected ? linked : mt.text3),
-              shape: BoxShape.circle,
-            ),
+            decoration: BoxDecoration(color: failed ? MusePalette.red : (connected ? linked : mt.text3), shape: BoxShape.circle),
           );
     final statusStyle = kind == MuseHomeLookKind.airy
         ? MuseTextLevel.title1.style(context, color: fg, weight: look.statusWeight)
-        : TextStyle(
-            fontSize: look.status,
-            height: MuseHomeA.statusLine,
-            fontWeight: look.statusWeight,
-            color: kind == MuseHomeLookKind.number ? fg2 : fg,
-          );
+        : TextStyle(fontSize: look.status, height: MuseHomeA.statusLine, fontWeight: look.statusWeight, color: kind == MuseHomeLookKind.number ? fg2 : fg);
     final statusRow = Row(
       mainAxisSize: kind == MuseHomeLookKind.airy ? MainAxisSize.max : MainAxisSize.min,
       children: [
@@ -582,22 +561,18 @@ class MuseHeroCard extends HookConsumerWidget {
     final stageText = stage != null && !connected
         ? AnimatedSwitcher(
             duration: museMotion(context),
-            child: Text(
-              '${stage.title}…',
-              key: ValueKey('home_stage_${stage.name}'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: second,
-            ),
+            child: Text('${stage.title}…', key: ValueKey('home_stage_${stage.name}'), maxLines: 1, overflow: TextOverflow.ellipsis, style: second),
           )
         : null;
-    final uptimeStyle = second.merge(numberFace).copyWith(
-      fontSize: look.uptime,
-      height: kind == MuseHomeLookKind.number ? MuseHomeA.valueLine : second.height,
-      fontWeight: look.uptimeWeight,
-      letterSpacing: look.uptimeTrack,
-      color: kind == MuseHomeLookKind.number ? fg : fg2,
-    );
+    final uptimeStyle = second
+        .merge(numberFace)
+        .copyWith(
+          fontSize: look.uptime,
+          height: kind == MuseHomeLookKind.number ? MuseHomeA.valueLine : second.height,
+          fontWeight: look.uptimeWeight,
+          letterSpacing: look.uptimeTrack,
+          color: kind == MuseHomeLookKind.number ? fg : fg2,
+        );
     final uptime = since == null ? null : MuseUptimeText(since: since, style: uptimeStyle);
     final testingNote = stage == MuseConnectStage.testing && connected
         ? Text(
@@ -665,9 +640,15 @@ class MuseHeroCard extends HookConsumerWidget {
         );
       case MuseHomeLookKind.number:
         // 小字状态 + 模式在上，大号时长与药丸按钮在下；未连接时长位显示次要色 00:00:00，连接中显示阶段
-        final big = stageText ??
+        final big =
+            stageText ??
             uptime ??
-            Text('00:00:00', key: const ValueKey('home_timer_idle'), maxLines: 1, style: uptimeStyle.copyWith(color: fg2));
+            Text(
+              '00:00:00',
+              key: const ValueKey('home_timer_idle'),
+              maxLines: 1,
+              style: uptimeStyle.copyWith(color: fg2),
+            );
         headBody = Column(
           key: const ValueKey('home_status_block'),
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -682,11 +663,7 @@ class MuseHeroCard extends HookConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: big,
-                  ),
+                  child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: big),
                 ),
                 const SizedBox(width: MuseSpace.s12),
                 startButton,
@@ -773,12 +750,7 @@ class MuseUptimeText extends HookWidget {
     }, [since, active]);
     // 1.20.1: its own repaint layer — a tick repaints this text only, not the card around it
     return RepaintBoundary(
-      child: Text(
-        museFormatDuration(DateTime.now().difference(since)),
-        key: const ValueKey('home_timer'),
-        maxLines: 1,
-        style: style,
-      ),
+      child: Text(museFormatDuration(DateTime.now().difference(since)), key: const ValueKey('home_timer'), maxLines: 1, style: style),
     );
   }
 }
@@ -803,9 +775,7 @@ class _ModePill extends ConsumerWidget {
       child: InkWell(
         key: const ValueKey('home_mode_pill'),
         customBorder: shape,
-        onTap: () => ref
-            .read(ConfigOptions.museRouteMode.notifier)
-            .update(mode == MuseRouteMode.rule ? MuseRouteMode.global : MuseRouteMode.rule),
+        onTap: () => ref.read(ConfigOptions.museRouteMode.notifier).update(mode == MuseRouteMode.rule ? MuseRouteMode.global : MuseRouteMode.rule),
         // 1.20.0: 28 high at 1×, grows with the text (never clips at 2×)
         child: ConstrainedBox(
           constraints: BoxConstraints(minHeight: look.pill),
@@ -819,17 +789,17 @@ class _ModePill extends ConsumerWidget {
                   child: Text(
                     '${mode.title}模式',
                     key: ValueKey(mode),
-                    style: MuseTextLevel.footnote.style(
-                      context,
-                      color: mt.text1,
-                      weight: outlined ? FontWeight.w400 : FontWeight.w600,
-                    ),
+                    style: MuseTextLevel.footnote.style(context, color: mt.text1, weight: outlined ? FontWeight.w400 : FontWeight.w600),
                   ),
                 ),
                 // 1.20.3：模式是「按 Wi‑Fi 切换模式」改的时，静态写一句（不加动画）
                 if (byWifi) ...[
                   const SizedBox(width: MuseSpace.s4),
-                  Text('由 Wi‑Fi 设定', key: const ValueKey('home_mode_wifi_hint'), style: MuseTextLevel.footnote.style(context, color: mt.text2)),
+                  Text(
+                    '由 Wi‑Fi 设定',
+                    key: const ValueKey('home_mode_wifi_hint'),
+                    style: MuseTextLevel.footnote.style(context, color: mt.text2),
+                  ),
                 ],
                 const SizedBox(width: MuseSpace.s4),
                 Icon(Icons.swap_horiz_outlined, size: MuseHomeA.pillIcon, color: mt.text2),
@@ -849,14 +819,7 @@ class _ModePill extends ConsumerWidget {
 /// 底色 / 字色随同一进度过渡（数字风格药丸「连接」实心主色 ↔ 「断开」中性底不再瞬切）；
 /// 一次性，精简档 ×0.6、关闭档直接终态。
 class MuseStartButton extends StatefulWidget {
-  const MuseStartButton({
-    super.key,
-    required this.on,
-    required this.onTap,
-    required this.semanticLabel,
-    this.size,
-    this.look = MuseHomeLook.airy,
-  });
+  const MuseStartButton({super.key, required this.on, required this.onTap, required this.semanticLabel, this.size, this.look = MuseHomeLook.airy});
 
   /// null = [MuseHomeLook.buttonSize]
   final double? size;
@@ -922,13 +885,29 @@ class MuseStartButtonState extends State<MuseStartButton> {
           duration: museScaleDuration(level, _pressed ? MuseMotion.pressIn : MuseMotion.pressOut),
           curve: museCurve(context),
           child: museMinTapTarget(
+            // 1.22.0 第 2 段：按下时像一滴水被按扁（横向略宽、纵向略矮），松开轻弹回原样；只在标准档。
+            // 套在圆 ↔ 圆角方形形变外面：形变改圆角，水滴只改外形比例，两者互不覆盖。
             TweenAnimationBuilder<double>(
-              tween: Tween(end: on ? 1.0 : 0.0),
-              duration: museScaleDuration(level, MuseStartButton.morph),
-              curve: museCurve(context),
-              builder: (context, t, _) => _face(context, mt, t, on, onTap),
+              key: const ValueKey('home_connect_drop'),
+              tween: Tween(end: canPress && _pressed && level == MuseMotionLevel.standard ? 1.0 : 0.0),
+              // 与按压缩放同节奏：按下 100ms、松开 160ms（松开带一点回弹，像水滴弹回）
+              duration: _pressed ? MuseMotion.pressIn : MuseMotion.pressOut,
+              curve: _pressed ? museCurve(context) : Curves.easeOutBack,
+              // 始终是同一个 Transform（静止时为单位矩阵），按下前后子树不重建
+              builder: (context, d, child) => Transform(
+                alignment: Alignment.center,
+                transform: Matrix4.diagonal3Values(1 + MuseGlassLens.dropStretch * d, 1 - MuseGlassLens.dropStretch * d, 1),
+                child: child,
+              ),
+              child: TweenAnimationBuilder<double>(
+                tween: Tween(end: on ? 1.0 : 0.0),
+                duration: museScaleDuration(level, MuseStartButton.morph),
+                curve: museCurve(context),
+                builder: (context, t, _) => _face(context, mt, t, on, onTap),
+              ),
             ),
-            widget.look.button == MuseHomeButton.pill ? MuseSize.minTap : (widget.size ?? widget.look.buttonSize)),
+            widget.look.button == MuseHomeButton.pill ? MuseSize.minTap : (widget.size ?? widget.look.buttonSize),
+          ),
         ),
       ),
     );
@@ -947,8 +926,7 @@ class MuseStartButtonState extends State<MuseStartButton> {
     final fg = pill ? mix(scheme.onPrimary, glyph) : glyph;
     // 圆角从半边长（≈ 圆）收到 30%；t = 0 时就是圆
     final ShapeBorder shape = switch (look.button) {
-      MuseHomeButton.circle =>
-        t <= 0 ? const CircleBorder() : MuseShape.of(lerpDouble(size / 2, size * MuseStartButton.squareRadius, t.clamp(0.0, 1.0))!),
+      MuseHomeButton.circle => t <= 0 ? const CircleBorder() : MuseShape.of(lerpDouble(size / 2, size * MuseStartButton.squareRadius, t.clamp(0.0, 1.0))!),
       MuseHomeButton.square => MuseShape.of(look.radiusControl + 2, side: BorderSide(color: mt.hairline)),
       MuseHomeButton.pill => MuseShape.full,
     };
@@ -970,10 +948,7 @@ class MuseStartButtonState extends State<MuseStartButton> {
     );
     return DecoratedBox(
       key: const ValueKey('home_connect_shape'),
-      decoration: ShapeDecoration(
-        color: onTap == null && background.a > 0 ? background.withValues(alpha: 0.5) : background,
-        shape: shape,
-      ),
+      decoration: ShapeDecoration(color: onTap == null && background.a > 0 ? background.withValues(alpha: 0.5) : background, shape: shape),
       child: pill
           ? ConstrainedBox(
               constraints: BoxConstraints(minHeight: size, minWidth: size),
@@ -990,18 +965,17 @@ class MuseStartButtonState extends State<MuseStartButton> {
                         widget.semanticLabel,
                         key: const ValueKey('home_connect_label'),
                         maxLines: 1,
-                        style: MuseTextLevel.subheadline.style(
-                          context,
-                          color: onTap == null ? fg.withValues(alpha: 0.5) : fg,
-                          weight: FontWeight.w600,
-                        ),
+                        style: MuseTextLevel.subheadline.style(context, color: onTap == null ? fg.withValues(alpha: 0.5) : fg, weight: FontWeight.w600),
                       ),
                     ),
                   ],
                 ),
               ),
             )
-          : SizedBox.square(dimension: size, child: Center(child: icon)),
+          : SizedBox.square(
+              dimension: size,
+              child: Center(child: icon),
+            ),
     );
   }
 }
@@ -1009,11 +983,13 @@ class MuseStartButtonState extends State<MuseStartButton> {
 /// 1.20.1：细线风格的 40 方钮点击区域仍是 48 × 48（Android 触控下限）
 Widget museMinTapTarget(Widget child, double size) => size >= MuseSize.minTap
     ? child
-    : SizedBox.square(dimension: MuseSize.minTap, child: Center(child: child));
+    : SizedBox.square(
+        dimension: MuseSize.minTap,
+        child: Center(child: child),
+      );
 
 /// 1.19.1: [child] with a hover tooltip of [message] (none when null).
-Widget museMaybeTooltip(String? message, Widget child) =>
-    message == null ? child : Tooltip(message: message, child: child);
+Widget museMaybeTooltip(String? message, Widget child) => message == null ? child : Tooltip(message: message, child: child);
 
 /// 1.18.0 P3: the node-name sweep stops after this even if the core never answers.
 const museSwitchSweepTimeout = Duration(seconds: 10);
@@ -1051,9 +1027,7 @@ class _HeroNodeRow extends ConsumerWidget {
         final rawName = full.split(' → ').first.trim();
         final kind = museGroupKind(type: item.type, name: rawName, selectedDisplay: item.groupSelectedTagDisplay);
         final sel = item.groupSelectedTagDisplay.trim();
-        final rawPick = kind == '负载均衡' || sel.toLowerCase() == 'lowest-delay' || museBalanceStrategyName(sel) != null
-            ? ''
-            : sel;
+        final rawPick = kind == '负载均衡' || sel.toLowerCase() == 'lowest-delay' || museBalanceStrategyName(sel) != null ? '' : sel;
         // 1.5.3: the pick reads like its row on 节点 (renamed / tidied)
         final pick = rawPick.isEmpty || museKnownGroupName(rawPick) != null ? rawPick : shown(rawPick);
         text = museCurrentNodeText(name: rawName, groupLabel: museGroupName(rawName), groupPick: museGroupName(pick));
@@ -1078,29 +1052,21 @@ class _HeroNodeRow extends ConsumerWidget {
         ? '自动选择'
         : [if (regionCode != null) museCountryLabel(regionCode), if (protocol.isNotEmpty) protocol].join(' · ');
     final digits = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback);
-    final nameStyle = (large ? MuseTextLevel.headline : MuseTextLevel.callout)
-        .style(context, color: fg, weight: FontWeight.w600)
-        .merge(digits);
+    final nameStyle = (large ? MuseTextLevel.headline : MuseTextLevel.callout).style(context, color: fg, weight: FontWeight.w600).merge(digits);
     final lined = look.kind == MuseHomeLookKind.line;
     // 1.18.0 P3: the name rolls when it changes and sweeps while switching
     // 1.19.1 A5: the full name on hover when the desk row cuts it
     final nameWidget = museMaybeTooltip(
-                        large ? text : null,
-                        MuseRoll(
-                          value: text,
-                          child: MuseSweep(
-                            active: switching != null,
-                            timeout: museSwitchSweepTimeout,
-                            child: Text(
-                              text,
-                              key: const ValueKey('home_node_name'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: nameStyle,
-                            ),
-                          ),
-                        ),
-                      );
+      large ? text : null,
+      MuseRoll(
+        value: text,
+        child: MuseSweep(
+          active: switching != null,
+          timeout: museSwitchSweepTimeout,
+          child: Text(text, key: const ValueKey('home_node_name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: nameStyle),
+        ),
+      ),
+    );
     return Material(
       type: MaterialType.transparency,
       shape: lined ? Border(top: BorderSide(color: mt.hairline)) : null,
@@ -1253,9 +1219,7 @@ class MuseTileGrid extends ConsumerWidget {
         final base = constraints.maxWidth >= 600 ? look.tileDesk : look.tile;
         // 1.4.1: large text grows the row instead of overflowing the fixed tile height
         // 1.5.1: the 去广告 tile's segmented control needs a taller bottom slot
-        final bottom = tiles.contains(MuseHomeTile.adBlock) || tiles.contains(MuseHomeTile.takeover)
-            ? MuseSize.segmented
-            : MuseSize.tileBottom;
+        final bottom = tiles.contains(MuseHomeTile.adBlock) || tiles.contains(MuseHomeTile.takeover) ? MuseSize.segmented : MuseSize.tileBottom;
         final height = math.max(base, museTileHeightFor(MediaQuery.textScalerOf(context), bottom: bottom, look: look));
         // 1.20.1 细线：所有卡片合成一块分格面板，格与格之间一条 1 px 细线（没有卡片间距）
         final merged = look.mergedGrid;
@@ -1285,7 +1249,10 @@ class MuseTileGrid extends ConsumerWidget {
           return DecoratedBox(
             key: const ValueKey('home_tiles'),
             decoration: look.card(color: mt.card, line: mt.hairline, dark: mt.dark),
-            child: ClipRSuperellipse(borderRadius: look.cardAll, child: Column(children: rows)),
+            child: ClipRSuperellipse(
+              borderRadius: look.cardAll,
+              child: Column(children: rows),
+            ),
           );
         }
         return Column(key: const ValueKey('home_tiles'), children: rows);
@@ -1348,12 +1315,7 @@ Widget museTileValue(BuildContext context, String value, {Color? color, Key? key
   final mt = MuseTheme.of(context);
   final (lead, number, unit) = museSplitValue(value);
   final digits = RegExp('[0-9]').hasMatch(number);
-  final base = TextStyle(
-    fontFamily: MuseFont.family,
-    fontFamilyFallback: MuseFont.fallback,
-    height: MuseHomeA.valueLine,
-    fontFeatures: MuseType.tabular,
-  );
+  final base = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, height: MuseHomeA.valueLine, fontFeatures: MuseType.tabular);
   final big = base.copyWith(
     // text values (「已用完」) at 0.8 of the number size (留白: 21 → title3 20)
     fontSize: digits ? look.value : (look.kind == MuseHomeLookKind.airy ? MuseTextLevel.title3.size : look.value * 0.8),
@@ -1381,8 +1343,7 @@ Widget museTileValue(BuildContext context, String value, {Color? color, Key? key
 
 /// 1.20.0 方向 A: a tile's captions (title trailing, bottom line) — 13 secondary, tabular digits.
 /// (The app's own face: an exit tile's flag emoji falls back glyph by glyph as before.)
-TextStyle museTileCaption(BuildContext context) =>
-    MuseTextLevel.footnote.style(context, color: MuseTheme.of(context).text2);
+TextStyle museTileCaption(BuildContext context) => MuseTextLevel.footnote.style(context, color: MuseTheme.of(context).text2);
 
 /// Max share of a tile row a trailing caption may take before it ellipsizes.
 const _trailingShare = 0.6;
@@ -1498,7 +1459,10 @@ class _Tile extends ConsumerWidget {
       ),
     );
     if (merged) return body;
-    return DecoratedBox(decoration: look.card(color: mt.card, line: mt.hairline, dark: mt.dark), child: body);
+    return DecoratedBox(
+      decoration: look.card(color: mt.card, line: mt.hairline, dark: mt.dark),
+      child: body,
+    );
   }
 }
 
@@ -1548,9 +1512,7 @@ class _LiveStat extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = ref.watch(museStatsProvider.select(pick));
     return RepaintBoundary(
-      child: big
-          ? _TileValue(value: text)
-          : Text(text, key: textKey, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: align, style: style),
+      child: big ? _TileValue(value: text) : Text(text, key: textKey, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: align, style: style),
     );
   }
 }
@@ -1564,14 +1526,11 @@ bool museSpeedIdle({required bool running, required List<int> history}) {
 }
 
 /// 1.11.0: today's ↑ / ↓ bytes from the traffic log.
-(int, int) museTodayTraffic(String rawLog, DateTime now) =>
-    MuseTrafficLog.parse(rawLog).days[museDayKey(now)] ?? (0, 0);
+(int, int) museTodayTraffic(String rawLog, DateTime now) => MuseTrafficLog.parse(rawLog).days[museDayKey(now)] ?? (0, 0);
 
 /// 1.20.1: whether the 网速 tile is idle (the tile's shell rebuilds only when this flips, not on
 /// every speed reading).
-final museSpeedIdleProvider = Provider<bool>(
-  (ref) => museSpeedIdle(running: ref.watch(museRunningProvider), history: ref.watch(museSpeedHistoryProvider)),
-);
+final museSpeedIdleProvider = Provider<bool>((ref) => museSpeedIdle(running: ref.watch(museRunningProvider), history: ref.watch(museSpeedHistoryProvider)));
 
 class _SpeedTile extends ConsumerWidget {
   const _SpeedTile({super.key});
@@ -1585,12 +1544,7 @@ class _SpeedTile extends ConsumerWidget {
         value: museBytes(up + down),
         bottom: Align(
           alignment: Alignment.bottomLeft,
-          child: Text(
-            '↑ ${museBytes(up)}   ↓ ${museBytes(down)}',
-            key: const ValueKey('tile_speed_today'),
-            maxLines: 1,
-            style: museTileCaption(context),
-          ),
+          child: Text('↑ ${museBytes(up)}   ↓ ${museBytes(down)}', key: const ValueKey('tile_speed_today'), maxLines: 1, style: museTileCaption(context)),
         ),
         onTap: () => _showSessionSheet(context),
       );
@@ -1611,8 +1565,7 @@ class _SpeedChart extends ConsumerWidget {
   const _SpeedChart();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) =>
-      RepaintBoundary(child: museSpeedChart(context, ref, ref.watch(museSpeedHistoryProvider)));
+  Widget build(BuildContext context, WidgetRef ref) => RepaintBoundary(child: museSpeedChart(context, ref, ref.watch(museSpeedHistoryProvider)));
 }
 
 /// 1.4.0 Windows: 网速 + 本次流量 — ↓ live speed (big) with the sparkline, ↑ speed and this
@@ -1725,8 +1678,7 @@ class MuseStackedBarsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(MuseStackedBarsPainter old) =>
-      old.values != values || old.rest != rest || old.segments.toString() != segments.toString();
+  bool shouldRepaint(MuseStackedBarsPainter old) => old.values != values || old.rest != rest || old.segments.toString() != segments.toString();
 }
 
 /// 1.21.0 V14：网速迷你图至少要这么多个采样才画折线。
@@ -1788,11 +1740,7 @@ class _TrafficTile extends ConsumerWidget {
       valueChild: _LiveStat((s) => museBytes(s.uplinkTotal.toInt() + s.downlinkTotal.toInt())),
       bottom: Align(
         alignment: Alignment.bottomLeft,
-        child: _LiveStat(
-          (s) => '↑ ${museBytes(s.uplinkTotal.toInt())}   ↓ ${museBytes(s.downlinkTotal.toInt())}',
-          big: false,
-          style: museTileCaption(context),
-        ),
+        child: _LiveStat((s) => '↑ ${museBytes(s.uplinkTotal.toInt())}   ↓ ${museBytes(s.downlinkTotal.toInt())}', big: false, style: museTileCaption(context)),
       ),
       onTap: () => _showSessionSheet(context),
     );
@@ -1968,12 +1916,8 @@ class _AdBlockTile extends ConsumerWidget {
 }
 
 /// 网速 / 本次流量 details: this session's numbers (the traffic chart comes later).
-Future<void> _showSessionSheet(BuildContext context) => showMuseBottomSheet<void>(
-  context: context,
-  showDragHandle: true,
-  backgroundColor: MuseTheme.of(context).card,
-  builder: (_) => const _SessionSheet(),
-);
+Future<void> _showSessionSheet(BuildContext context) =>
+    showMuseBottomSheet<void>(context: context, showDragHandle: true, backgroundColor: MuseTheme.of(context).card, builder: (_) => const _SessionSheet());
 
 class _SessionSheet extends ConsumerWidget {
   const _SessionSheet();
@@ -2156,20 +2100,15 @@ class _EmptyState extends ConsumerWidget {
                       child: action == MuseAddAction.paste
                           ? FilledButton.icon(
                               key: ValueKey(key),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: museBrandOf(context),
-                                shape: MuseShape.full,
-                              ),
-                              onPressed: () =>
-                                  ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(action: action),
+                              style: FilledButton.styleFrom(backgroundColor: museBrandOf(context), shape: MuseShape.full),
+                              onPressed: () => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(action: action),
                               icon: Icon(icon),
                               label: Text(label),
                             )
                           : OutlinedButton.icon(
                               key: ValueKey(key),
                               style: OutlinedButton.styleFrom(shape: MuseShape.full),
-                              onPressed: () =>
-                                  ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(action: action),
+                              onPressed: () => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(action: action),
                               icon: Icon(icon),
                               label: Text(label),
                             ),

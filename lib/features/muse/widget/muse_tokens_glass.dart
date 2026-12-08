@@ -3,7 +3,10 @@
 // 参数参考公开的液态玻璃做法（rim 折射、背景模糊、边缘高光），数值为穿云自定。
 // Part of 穿云 (GPLv3).
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 
 /// 玻璃的一套参数（逻辑像素；绘制时乘设备像素比）。
@@ -50,8 +53,8 @@ class MuseGlassTokens {
 
   static const light = MuseGlassTokens(
     blurSigma: 14,
-    refraction: 12,
-    edgeWidth: 16,
+    refraction: 16,
+    edgeWidth: 20,
     dispersion: 0.5,
     highlight: 0.6,
     tintAlpha: 0.62,
@@ -63,8 +66,8 @@ class MuseGlassTokens {
 
   static const dark = MuseGlassTokens(
     blurSigma: 16,
-    refraction: 12,
-    edgeWidth: 16,
+    refraction: 16,
+    edgeWidth: 20,
     dispersion: 0.4,
     highlight: 0.45,
     tintAlpha: 0.66,
@@ -75,6 +78,69 @@ class MuseGlassTokens {
   );
 
   static MuseGlassTokens of(Brightness b) => b == Brightness.dark ? dark : light;
+
+  /// 1.22.0 第 2 段：底栏 / 侧栏里的选中透镜——不模糊（中间清楚），只在边缘折射经过的图标。
+  /// 静止时折射降到 [MuseGlassLens.restRefraction] 倍，移动中才到满值。
+  static const lensLight = MuseGlassTokens(
+    blurSigma: 0,
+    refraction: 7,
+    edgeWidth: 9,
+    dispersion: 0.7,
+    highlight: 0.8,
+    tintAlpha: 0,
+    borderAlpha: 0.75,
+    borderLowAlpha: 0.25,
+    pressHighlight: 0,
+    pressRadius: 1,
+  );
+
+  static const lensDark = MuseGlassTokens(
+    blurSigma: 0,
+    refraction: 7,
+    edgeWidth: 9,
+    dispersion: 0.6,
+    highlight: 0.6,
+    tintAlpha: 0,
+    borderAlpha: 0.32,
+    borderLowAlpha: 0.08,
+    pressHighlight: 0,
+    pressRadius: 1,
+  );
+
+  static MuseGlassTokens lensOf(Brightness b) => b == Brightness.dark ? lensDark : lensLight;
+}
+
+/// 1.22.0 第 2 段：玻璃按区域定着色底。
+/// - [float]：对话框、弹层、菜单——整段正文直接读，着色底按最坏的纯黑 / 纯白算到 4.5:1（[museGlassTintAlpha]）。
+/// - [bar]：底栏、侧栏、顶部栏——着色底降到 [MuseGlassShape.barTintLight] / [MuseGlassShape.barTintDark]，
+///   让折射看得见；字和图标各自带一圈同色的「墨底」（[museGlassHaloShadows]），墨底叠在着色底上后
+///   仍按纯黑 / 纯白算到 4.5:1（[museGlassHaloAlpha]）。
+enum MuseGlassRegion { float, bar }
+
+/// 透镜与液态交互的参数。
+abstract final class MuseGlassLens {
+  /// 透镜移动的弹簧：阻尼比 ζ ≈ 0.42（有一点过冲再收住），固有频率 ω = √k。
+  static const damping = 0.42;
+  static const stiffness = 380.0;
+  static SpringDescription get spring => SpringDescription(mass: 1, stiffness: stiffness, damping: 2 * damping * math.sqrt(stiffness));
+
+  /// 经过的图标放大到多少（透镜正中、移动最快时）
+  static const magnify = 0.14;
+
+  /// 移动速度到这个值（格 / 秒）时放大与折射到满值
+  static const fullSpeed = 6.0;
+
+  /// 静止时透镜边缘的折射比例（0..1，乘 [MuseGlassTokens.refraction]）
+  static const restRefraction = 0.25;
+
+  /// 开关 / 滑块按住时拇指鼓起的倍数
+  static const thumbSwell = 1.45;
+
+  /// 连接按钮按下的水滴：横向拉宽、纵向压扁的比例
+  static const dropStretch = 0.06;
+
+  /// 菜单从触发点长出来：起始缩放
+  static const menuFrom = 0.86;
 }
 
 /// 玻璃面的圆角与形状令牌。
@@ -93,6 +159,72 @@ abstract final class MuseGlassShape {
 
   /// 静态毛玻璃的 1px 高光边宽度
   static const border = 1.0;
+
+  /// 1.22.0 第 2 段：栏（[MuseGlassRegion.bar]）的着色底，浅色 / 深色
+  static const barTintLight = 0.3;
+  static const barTintDark = 0.36;
+
+  /// 字和图标的墨底：一圈 [haloSteps] 个方向、离笔画 [haloRadius] 的同色影子（不模糊，等于一圈描边）
+  static const haloRadius = 1.5;
+  static const haloSteps = 12;
+}
+
+/// 栏的着色底不透明度。
+double museGlassBarTintAlpha(ColorScheme s) => s.brightness == Brightness.dark ? MuseGlassShape.barTintDark : MuseGlassShape.barTintLight;
+
+/// 栏上会出现的字 / 图标颜色（含选中透镜上的字色）。
+List<Color> museGlassBarInk(ColorScheme s) => [...museGlassInk(s), s.onSecondaryContainer, s.onSurface];
+
+/// [tint] 先以 [under] 再以 [over] 叠两层后的等效不透明度。
+double museGlassStack(double under, double over) => 1 - (1 - under) * (1 - over);
+
+/// 侧栏选中透镜的底色不透明度（= MuseDesk.selectedAlpha，主题色 10%）；墨底也要在它上面够对比度。
+const museGlassLensTint = 0.10;
+
+/// 墨底的不透明度：叠在栏的着色底上（侧栏选中项再隔一层主题色 10% 的透镜底）之后，栏上每种字色在
+/// 纯黑 / 纯白背景上都 ≥ 4.5:1。
+double museGlassHaloAlpha(ColorScheme s) {
+  final tint = museGlassTint(s);
+  final bar = museGlassBarTintAlpha(s);
+  final ink = museGlassBarInk(s);
+  final key = Object.hash(tint, bar, s.primary, Object.hashAll(ink), #halo);
+  final hit = _alphaCache[key];
+  if (hit != null) return hit;
+  var h = 0.0;
+  while (h < 1 && !museGlassHaloReadable(s, h)) {
+    h = (h + MuseGlassShape.tintStep).clamp(0.0, 1.0);
+  }
+  if (_alphaCache.length > 64) _alphaCache.clear();
+  return _alphaCache[key] = h;
+}
+
+/// 墨底 [halo] 时栏上的字是否都够对比度：背景（纯黑 / 纯白）→ 栏着色底 →（可有）侧栏透镜底 → 墨底。
+bool museGlassHaloReadable(ColorScheme s, double halo) {
+  final tint = museGlassTint(s);
+  final bar = museGlassBarTintAlpha(s);
+  for (final back in MuseGlassShape.worstBacks) {
+    final under = Color.alphaBlend(tint.withValues(alpha: bar), back);
+    for (final base in [under, Color.alphaBlend(s.primary.withValues(alpha: museGlassLensTint), under)]) {
+      final composite = Color.alphaBlend(tint.withValues(alpha: halo), base);
+      for (final c in museGlassBarInk(s)) {
+        if (museContrast(Color.alphaBlend(c, composite), composite) < MuseGlassShape.minContrast) return false;
+      }
+    }
+  }
+  return true;
+}
+
+/// 墨底颜色（着色底同色、[museGlassHaloAlpha] 不透明度）。
+Color museGlassHalo(ColorScheme s) => museGlassTint(s).withValues(alpha: museGlassHaloAlpha(s));
+
+/// 墨底：一圈不模糊的同色影子，Icon.shadows / TextStyle.shadows 都能用。
+List<Shadow> museGlassHaloShadows(ColorScheme s) {
+  final c = museGlassHalo(s);
+  if (c.a == 0) return const [];
+  return [
+    for (var i = 0; i < MuseGlassShape.haloSteps; i++)
+      Shadow(color: c, offset: Offset.fromDirection(2 * math.pi * i / MuseGlassShape.haloSteps, MuseGlassShape.haloRadius)),
+  ];
 }
 
 /// 玻璃的着色底颜色（不含不透明度）：与卡片同一层。

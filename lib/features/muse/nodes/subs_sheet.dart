@@ -12,6 +12,7 @@ import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/features/muse/config/muse_config_page.dart' show showMuseProfileOrder;
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/home/clipboard_import.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/logic/node_order.dart';
@@ -236,7 +237,7 @@ class MuseSubsPanel extends ConsumerWidget {
               onPressed: () => ref.read(foregroundProfilesUpdateNotifierProvider.notifier).trigger(),
               icon: const Icon(Icons.sync_outlined),
             ),
-          PopupMenuButton<String>(
+          MusePopupMenuButton<String>(
             key: const ValueKey('subs_more'),
             tooltip: '更多',
             icon: const Icon(Icons.more_horiz_outlined),

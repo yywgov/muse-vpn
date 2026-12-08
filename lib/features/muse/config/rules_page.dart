@@ -9,6 +9,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/features/muse/config/sub_override_page.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/settings/more_settings.dart';
 import 'package:hiddify/features/muse/traffic/traffic_page.dart' show museGoTrafficRules;
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
@@ -58,7 +59,7 @@ class MuseOverrideListPage extends ConsumerWidget {
       key: const ValueKey('rules_overrides_page'),
       title: '订阅修改',
       actions: [
-        PopupMenuButton<String>(
+        MusePopupMenuButton<String>(
           key: const ValueKey('rules_more'),
           tooltip: '更多',
           icon: const Icon(Icons.more_horiz_outlined),

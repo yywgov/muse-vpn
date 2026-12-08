@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
+import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/logic/sub_override.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
@@ -55,7 +56,7 @@ class MuseSubOverridePage extends HookConsumerWidget {
       title: '订阅修改 · $profileName',
       // 1.20.2：编辑覆写 JSON（原在 规则 › ⋯）——这个订阅自己的
       actions: [
-        PopupMenuButton<String>(
+        MusePopupMenuButton<String>(
           key: const ValueKey('override_more'),
           tooltip: '更多',
           icon: const Icon(Icons.more_horiz_outlined),
