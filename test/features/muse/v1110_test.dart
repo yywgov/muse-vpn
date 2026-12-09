@@ -50,6 +50,8 @@ import 'package:hiddify/features/muse/settings/auto_connect_page.dart';
 import 'package:hiddify/features/muse/settings/more_settings.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/overview/profiles_notifier.dart';
 import 'package:hiddify/features/settings/overview/settings_page.dart';
@@ -554,6 +556,52 @@ void main() {
       _clean(t);
       await _done(t);
     });
+
+    for (final b in Brightness.values) {
+      testWidgets('1.23.0 P11 ${b.name}：延迟数字正文色 600、前面 6dp 灯色圆点；只有慢 / 超时数字着色', (t) async {
+        await _pump(t, _screens[3], b, 1, const MuseNodesPage(), _Opts(prefs: const {'muse_node_layout': 'list', 'muse_node_sort': 'original'}, group: _group(selected: '🇭🇰 香港 01')));
+        final ctx = t.element(find.byType(MuseNodeCard).first);
+        final mt = MuseTheme.of(ctx);
+        final scheme = Theme.of(ctx).colorScheme;
+        ({TextStyle number, Color? dot})? delayOf(String tag, String number) {
+          final card = find.ancestor(of: find.text(museStripFlags(tag)), matching: find.byType(MuseNodeCard));
+          if (card.evaluate().isEmpty) return null;
+          for (final e in find.descendant(of: card.first, matching: find.byType(RichText)).evaluate()) {
+            final kids = <InlineSpan>[];
+            (e.widget as RichText).text.visitChildren((k) {
+              kids.add(k);
+              return true;
+            });
+            final numSpan = kids.whereType<TextSpan>().where((k) => k.text == number).firstOrNull;
+            if (numSpan == null) continue;
+            final row = find.ancestor(of: find.byWidget(e.widget), matching: find.byType(Row)).first;
+            final dot = find.descendant(of: row, matching: find.byKey(const ValueKey('node_delay_dot')));
+            Color? dotColor;
+            if (dot.evaluate().isNotEmpty) {
+              dotColor = (t.widget<Container>(dot).decoration! as BoxDecoration).color;
+            }
+            return (number: numSpan.style!, dot: dotColor);
+          }
+          return null;
+        }
+
+        final fast = delayOf('🇭🇰 香港 01', '42')!;
+        expect(fast.number.color, mt.text1);
+        expect(fast.number.fontWeight, FontWeight.w600);
+        expect(fast.number.fontFeatures, MuseType.tabular);
+        expect(fast.dot, MusePalette.green);
+        final slow = delayOf('🇺🇸 洛杉矶 01', '386')!;
+        expect(slow.number.color, scheme.warningText);
+        expect(slow.dot, MusePalette.orange);
+        final bad = delayOf('🇹🇼 台北 01', '652')!;
+        expect(bad.number.color, scheme.errorText);
+        expect(bad.dot, MusePalette.red);
+        final dot = find.byKey(const ValueKey('node_delay_dot')).first;
+        expect(t.getSize(dot), const Size(MuseHomeA.delayDot, MuseHomeA.delayDot));
+        _clean(t);
+        await _done(t);
+      });
+    }
 
     for (final s in _screens) {
       for (final b in Brightness.values) {

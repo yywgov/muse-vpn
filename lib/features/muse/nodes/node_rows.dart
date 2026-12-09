@@ -576,11 +576,9 @@ class MuseNodeCard extends StatelessWidget {
       cached: cachedDelay,
       reason: proxy.urlTestError,
     );
-    final delayColor = switch (view.kind) {
-      MuseDelayKind.live => MuseColors.delayText(context, view.delay), // 1.21.0 V3：字色
-      MuseDelayKind.timeout => Theme.of(context).colorScheme.errorText,
-      _ => mt.text2,
-    };
+    // 1.23.0 P11：数字正文色 600，状态在 6dp 圆点上；慢 / 超时才给数字着色
+    final delayStyle = museNodeDelayStyle(context, view);
+    final delayColor = delayStyle.text;
     final parts = museDelayParts(view);
     final name = displayName ?? museNodeName(proxy);
     final invalid = museIsInvalidNodeType(proxy.type);
@@ -672,19 +670,25 @@ class MuseNodeCard extends StatelessWidget {
                   AnimatedSwitcher(
                     duration: museMotion(context),
                     transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
-                    child: Text.rich(
+                    child: Row(
                       key: ValueKey(view.text),
-                      TextSpan(
-                        children: [
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (delayStyle.dot != null) museNodeDelayDot(delayStyle.dot!),
+                        Text.rich(
                           TextSpan(
-                            text: parts.number,
-                            style: MuseTextLevel.subheadline.style(context, color: delayColor, weight: parts.unit.isEmpty ? FontWeight.w500 : FontWeight.w700).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
+                            children: [
+                              TextSpan(
+                                text: parts.number,
+                                style: MuseTextLevel.subheadline.style(context, color: delayColor, weight: parts.unit.isEmpty ? FontWeight.w400 : FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, fontFeatures: MuseType.tabular),
+                              ),
+                              if (parts.unit.isNotEmpty)
+                                TextSpan(text: ' ${parts.unit}', style: MuseTextLevel.caption2.style(context, color: mt.text2)),
+                            ],
                           ),
-                          if (parts.unit.isNotEmpty)
-                            TextSpan(text: ' ${parts.unit}', style: MuseTextLevel.caption2.style(context, color: mt.text2)),
-                        ],
-                      ),
-                      maxLines: 1,
+                          maxLines: 1,
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -780,3 +784,30 @@ String museNodeSemanticsLabel(String name, String latency, {required bool select
   final l = latency.trim();
   return [if (selected) '当前节点', '节点 $name', if (l.isNotEmpty) '延迟 $l'].join('，');
 }
+
+/// 1.23.0 P11：延迟的样式。数字平时用正文色（只有慢、超时才着色），状态放在数字前一颗 6dp 的灯色圆点上；
+/// 未测、测速中、旧结果不放圆点、用次要色。颜色不是唯一的信息：读屏文字里带着延迟值。
+({Color text, Color? dot}) museNodeDelayStyle(BuildContext context, MuseDelayView view) {
+  final s = Theme.of(context).colorScheme;
+  final mt = MuseTheme.of(context);
+  return switch (view.kind) {
+    MuseDelayKind.live => switch (museLatencyLevel(view.delay)) {
+      MuseLatencyLevel.good => (text: mt.text1, dot: MuseColors.delay(context, view.delay)),
+      MuseLatencyLevel.fair || MuseLatencyLevel.bad => (text: MuseColors.delayText(context, view.delay), dot: MuseColors.delay(context, view.delay)),
+      MuseLatencyLevel.unknown => (text: mt.text2, dot: null),
+    },
+    MuseDelayKind.timeout => (text: s.errorText, dot: MusePalette.red),
+    _ => (text: mt.text2, dot: null),
+  };
+}
+
+/// 1.23.0 P11：延迟数字前的状态圆点（6dp，后面空 6dp）。
+Widget museNodeDelayDot(Color color) => Padding(
+  padding: const EdgeInsets.only(right: MuseHomeA.delayDot),
+  child: Container(
+    key: const ValueKey('node_delay_dot'),
+    width: MuseHomeA.delayDot,
+    height: MuseHomeA.delayDot,
+    decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+  ),
+);

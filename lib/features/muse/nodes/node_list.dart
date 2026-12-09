@@ -33,6 +33,7 @@ import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/home/node_label.dart';
 import 'package:hiddify/features/muse/home/node_memory.dart';
 import 'package:hiddify/features/muse/logic/exit_check.dart';
+import 'package:hiddify/features/muse/logic/latency.dart';
 import 'package:hiddify/features/muse/logic/latency_cache.dart';
 import 'package:hiddify/features/muse/logic/node_order.dart';
 import 'package:hiddify/features/muse/logic/node_prefs.dart';
