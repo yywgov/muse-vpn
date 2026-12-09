@@ -466,6 +466,12 @@ abstract final class MuseToast {
 }
 
 /// 1.23.0 P13 / P14：浮起的东西（浮层、分段滑块）的投影与描边。内容层的卡片仍然不加阴影。
+/// 1.23.0 P24：弹窗标题 20/26、600
+abstract final class MuseDialogType {
+  static const titleSize = 20.0;
+  static const titleHeight = 26.0;
+}
+
 abstract final class MuseElevation {
   /// 浅色浮层（菜单、弹窗、底部弹层）：两层柔和投影 0 8 24 黑 10% + 0 1 3 黑 6%
   static const floatLight = [

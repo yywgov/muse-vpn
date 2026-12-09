@@ -153,15 +153,26 @@ class MuseExportBackupDialog extends HookWidget {
 }
 
 /// A yes / no question; false when dismissed.
-Future<bool> museConfirm(BuildContext context, {required String title, required String message, String okText = '确定'}) async =>
+/// 1.23.0 P24：[destructive] = 危险操作，确认按钮危险色实底、「取消」中性。
+Future<bool> museConfirm(BuildContext context, {required String title, required String message, String okText = '确定', bool destructive = false}) async =>
     await showMuseDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: Text(title),
         content: Text(message),
         actions: [
-          TextButton(key: const ValueKey('confirm_cancel'), onPressed: () => Navigator.of(c).pop(false), child: const Text('取消')),
-          FilledButton(key: const ValueKey('confirm_ok'), onPressed: () => Navigator.of(c).pop(true), child: Text(okText)),
+          TextButton(
+            key: const ValueKey('confirm_cancel'),
+            style: destructive ? museNeutralTextStyle(Theme.of(c).colorScheme) : null,
+            onPressed: () => Navigator.of(c).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            key: ValueKey(destructive ? 'confirm_danger' : 'confirm_ok'),
+            style: destructive ? museDangerFilledStyle() : null,
+            onPressed: () => Navigator.of(c).pop(true),
+            child: Text(okText),
+          ),
         ],
       ),
     ) ??

@@ -28,7 +28,8 @@ SystemUiOverlayStyle museSystemOverlayStyle(Brightness themeBrightness) {
 }
 
 /// 32 % black: dims the page behind a dialog / bottom sheet on the light theme.
-const museLightScrim = Color(0x52000000);
+/// 1.23.0 P24：浅色遮罩 0x52 → 0x33（约 20%），更轻不发灰
+const museLightScrim = Color(0x33000000);
 
 class AppTheme {
   AppTheme(this.mode, this.fontFamily, {this.blackWhenSystemDark = false, this.style = MuseThemeStyle.auto, this.fontFallback});
@@ -168,6 +169,8 @@ class AppTheme {
         backgroundColor: floating,
         surfaceTintColor: Colors.transparent,
         shape: MuseShape.xxl,
+        // 1.23.0 P24：弹窗标题 20/26、字重 600（中文只用 400 / 600）
+        titleTextStyle: TextStyle(fontFamily: _family, fontFamilyFallback: fontFallback, fontSize: MuseDialogType.titleSize, height: MuseDialogType.titleHeight / MuseDialogType.titleSize, fontWeight: FontWeight.w600, color: s.onSurface),
       ),
       bottomSheetTheme: BottomSheetThemeData(modalBarrierColor: dark ? null : museLightScrim, backgroundColor: floating, surfaceTintColor: Colors.transparent),
       popupMenuTheme: PopupMenuThemeData(color: floating, surfaceTintColor: Colors.transparent, shape: MuseShape.md),

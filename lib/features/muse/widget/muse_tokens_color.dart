@@ -61,6 +61,15 @@ const museSeedPresets = <Color>[
 const museStatusGreen = Color(0xFF0EB83A);
 const museStatusYellow = Color(0xFFFFA631);
 const museStatusRed = Color(0xFFFF461F);
+
+/// 1.23.0 P24：危险操作实底按钮的底色（朱砂系，白字约 5.6:1）
+const museDangerFill = Color(0xFFC0341D);
+
+/// 1.23.0 P24：危险操作实底按钮（白字、[museDangerFill] 底）。
+ButtonStyle museDangerFilledStyle() => FilledButton.styleFrom(backgroundColor: museDangerFill, foregroundColor: const Color(0xFFFFFFFF));
+
+/// 1.23.0 P24：危险弹窗里的「取消」：中性文字按钮（正文色），不和危险操作抢。
+ButtonStyle museNeutralTextStyle(ColorScheme s) => TextButton.styleFrom(foregroundColor: s.onSurface);
 const museStatusGrey = Color(0xFF758A99);
 
 // 1.21.0 V3：状态字色（浅 / 深），对页面与卡片实测都 ≥ 4.5:1；灯色仍是上面四个原值。
@@ -284,6 +293,9 @@ extension MuseSchemeStatus on ColorScheme {
   Color get warningContainer => Color(_warning.get(_dark ? 30 : 90));
   /// 朱砂 (a filled destructive button keeps white text ≥ 3:1)
   Color get destructive => museStatusRed;
+
+  /// 1.23.0 P24：危险操作实底按钮（删除等）的底色：朱砂系压暗，白字 ≥ 4.5:1，深浅色同一色
+  Color get dangerFill => museDangerFill;
 
   /// 墨灰: not tested / not connected / unknown
   Color get idle => _dark ? Color(_idle.get(70)) : museStatusGrey;

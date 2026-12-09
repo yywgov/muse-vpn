@@ -443,6 +443,7 @@ class ProfileActionsMenu extends HookConsumerWidget {
             .showConfirmation(
               title: t.dialogs.confirmation.profile.delete.title,
               message: t.dialogs.confirmation.profile.delete.msg,
+              destructive: true,
             )
             .then((deleteConfirmed) async {
               if (!deleteConfirmed) return;

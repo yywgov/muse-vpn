@@ -47,6 +47,7 @@ class RuleTile extends HookConsumerWidget {
           title: t.dialogs.confirmation.routeRule.delete.title,
           message: t.dialogs.confirmation.routeRule.delete.msg(rulename: rule.name),
           positiveBtnTxt: t.common.delete,
+          destructive: true,
         );
     if (result == true) {
       await ref.read(rulesNotifierProvider.notifier).deleteRule(rule.listOrder);

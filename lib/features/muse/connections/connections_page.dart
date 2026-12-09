@@ -64,8 +64,9 @@ class MuseConnectionsPage extends HookConsumerWidget {
           title: const Text('关闭全部连接？'),
           content: const Text('正在进行的下载、视频和网页会中断，应用会自动重新连接。'),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
-            TextButton(onPressed: () => Navigator.pop(c, true), child: Text('关闭全部', style: TextStyle(color: scheme.destructive))),
+            TextButton(style: museNeutralTextStyle(scheme), onPressed: () => Navigator.pop(c, false), child: const Text('取消')),
+            // 1.23.0 P24：危险操作危险色实底
+            FilledButton(key: const ValueKey('conn_close_all_ok'), style: museDangerFilledStyle(), onPressed: () => Navigator.pop(c, true), child: const Text('关闭全部')),
           ],
         ),
       );
@@ -294,7 +295,6 @@ Future<void> showMuseConnDetail(BuildContext context, WidgetRef ref, MuseConn c,
     context,
     title: '连接详情',
     builder: (ctx, controller) {
-      final scheme = Theme.of(ctx).colorScheme;
       final why = museRouteWhy(c);
       Widget kv(String k, String v) => v.isEmpty
           ? const SizedBox.shrink()
@@ -312,7 +312,7 @@ Future<void> showMuseConnDetail(BuildContext context, WidgetRef ref, MuseConn c,
           if (c.host.isNotEmpty)
             FilledButton.icon(
               key: const ValueKey('conn_block'),
-              style: FilledButton.styleFrom(backgroundColor: scheme.destructive, foregroundColor: MusePalette.white),
+              style: museDangerFilledStyle(),
               icon: const Icon(Icons.block_outlined),
               label: Text('屏蔽 ${museBlockTarget(c.host)}'),
               onPressed: () async {
