@@ -35,7 +35,7 @@ class _Dialogs extends DialogNotifier {
   final List<String> log;
   final bool answer;
   @override
-  Future<bool> showConfirmation({required String title, required String message, IconData? icon, String? positiveBtnTxt}) async {
+  Future<bool> showConfirmation({required String title, required String message, IconData? icon, String? positiveBtnTxt, bool destructive = false}) async {
     log.add('$title|$message|$positiveBtnTxt');
     return answer;
   }
