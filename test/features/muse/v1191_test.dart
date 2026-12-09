@@ -211,13 +211,14 @@ void main() {
   group('6 / 7 / 8 弧线图', () {
     // 1.20.1：终点滑动与取景、高亮同步，450 → 300ms（v1201_map_test 断言三者同一时长）
     // 1.21.0 方向 B：光点去掉（彗星头随线头），弧线 900ms + 到达涟漪 480ms；换节点旧弧 150ms 淡出、新弧 450ms 重画
-    test('令牌：取景同步 300ms、弧线 900 + 涟漪 480（约 1.4s）、换节点 150 + 450、尾段 15%', () {
+    // 1.23.0 N22 / N23：三拍——起笔等 120ms、弧线按距离 480–720ms、涟漪 400ms，总长 ≤ 1.24s；重画 ×0.6
+    test('令牌：取景同步 300ms、弧线 ≤ 720 + 涟漪 400（约 1.2s）、换节点 150 + ≤ 432、尾段 15%', () {
       expect(MuseRouteMotion.slide.inMilliseconds, 300);
-      expect(MuseRouteMotion.draw.inMilliseconds, 900);
-      expect(MuseRouteMotion.land.inMilliseconds, 480);
-      expect((MuseRouteMotion.draw + MuseRouteMotion.land).inMilliseconds, inInclusiveRange(1300, 1500));
+      expect(MuseRouteMotion.draw.inMilliseconds, 720);
+      expect(MuseRouteMotion.land.inMilliseconds, 400);
+      expect((MuseRouteMotion.drawLead + MuseRouteMotion.draw + MuseRouteMotion.land).inMilliseconds, inInclusiveRange(1100, 1300));
       expect(MuseRouteMotion.swapOut.inMilliseconds, 150);
-      expect(MuseRouteMotion.redraw.inMilliseconds, 450);
+      expect(MuseRouteMotion.redraw.inMilliseconds, 432);
       expect(MuseRouteMotion.tailFade, 0.15);
     });
 
@@ -243,8 +244,8 @@ void main() {
         await t.pump(const Duration(milliseconds: 50));
         ms += 50;
       }
-      // 弧线 900 + 涟漪 480 = 1380ms（两段之间各有一帧起步）；1.20 是 2000ms
-      expect(ms, inInclusiveRange(1350, 1500));
+      // 1.23.0 N22 / N23：起笔 120 + 弧线按距离（东京约 0.5s）+ 涟漪 400 ≈ 1.1s（两段之间各有一帧起步）；1.21 是 1.4s，1.20 是 2s
+      expect(ms, inInclusiveRange(1000, 1300));
       await t.pump();
       expect(_framePending(t), isFalse);
     });

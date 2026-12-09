@@ -30,17 +30,30 @@ import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 
 /// 弧线图动效时长。
 abstract final class MuseRouteMotion {
-  /// 弧线画出（1.21.0 方向 B：1100 → 900ms，彗星头随线头走；画完不再跑光点）
-  static const draw = Duration(milliseconds: 900);
+  /// 弧线画出的上限（1.21.0 方向 B：900ms；1.23.0 N22 三拍：720ms，实际时长按距离算，见 [museArcDrawDuration]）
+  static const draw = Duration(milliseconds: 720);
 
-  /// 1.21.0：到达终点一次性扩散涟漪 + 定位环落定（连上总长 draw + land ≈ 1.4s，之后零出帧）
-  static const land = Duration(milliseconds: 480);
+  /// 1.23.0 N23：最短的弧（同城 / 近邻）画多久；每公里加 [drawPerKm] 毫秒，封顶 [draw]
+  static const drawMin = Duration(milliseconds: 480);
+  static const drawPerKm = 0.03;
+
+  /// 1.23.0 N22：第三拍——弧线在按钮形变（第一拍）、取景与高亮（第二拍）开始后 120ms 才起笔
+  static const drawLead = Duration(milliseconds: 120);
+
+  /// 1.23.0 N22：弧线快起曲线——线头立刻离开起点，越接近终点越慢（原用主曲线）
+  static const arcCurve = Cubic(0.23, 1, 0.32, 1);
+
+  /// 1.21.0：到达终点一次性扩散涟漪 + 定位环落定（1.23.0 N22：480 → 400ms；连上总长 lead + draw + land ≤ 1.24s，之后零出帧）
+  static const land = Duration(milliseconds: 400);
 
   /// 1.21.0：换节点时旧弧变暗后淡出
   static const swapOut = Duration(milliseconds: 150);
 
-  /// 1.21.0：换节点时新弧重画
-  static const redraw = Duration(milliseconds: 450);
+  /// 1.21.0：换节点时新弧重画的上限（1.23.0 N23：按距离算，同公式 ×0.6，见 [museArcDrawDuration]）
+  static const redraw = Duration(milliseconds: 432);
+
+  /// 1.23.0 N23：换节点重画是首次画出的多少倍
+  static const redrawFactor = 0.6;
 
   /// 彗星头占弧长的比例
   static const comet = 0.18;
@@ -96,6 +109,15 @@ double museGeoDistanceKm(MuseGeoPoint a, MuseGeoPoint b) {
   final dLon = rad(b.lon - a.lon);
   final h = math.pow(math.sin(dLat / 2), 2) + math.cos(rad(a.lat)) * math.cos(rad(b.lat)) * math.pow(math.sin(dLon / 2), 2);
   return 2 * r * math.asin(math.min(1.0, math.sqrt(h)));
+}
+
+/// 1.23.0 N23：弧线画多久按距离算——[MuseRouteMotion.drawMin] + 每公里 [MuseRouteMotion.drawPerKm] ms，
+/// 封顶 [MuseRouteMotion.draw]（近处约 0.5s、跨洋 0.72s）；[redraw] = 换节点重画，×0.6。
+Duration museArcDrawDuration(double km, {bool redraw = false}) {
+  final lo = MuseRouteMotion.drawMin.inMilliseconds.toDouble();
+  final hi = MuseRouteMotion.draw.inMilliseconds.toDouble();
+  final ms = (lo + MuseRouteMotion.drawPerKm * km).clamp(lo, hi);
+  return Duration(milliseconds: (ms * (redraw ? MuseRouteMotion.redrawFactor : 1)).round());
 }
 
 /// 1.21.0：弧高按距离分 3 档（近 < 2000 km、中 < 6000 km、远），返回 0 / 1 / 2。
@@ -280,6 +302,27 @@ class MuseRouteMap extends StatefulWidget {
 
 class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixin {
   late final AnimationController _arc = AnimationController(vsync: this, duration: MuseRouteMotion.draw);
+
+  /// 1.23.0 N22：[_arc] 时间里前面这一段是「等起笔」（只有刚连上的首次画出有，换节点重画为 0）
+  double _arcLead = 0;
+
+  /// 弧线自己的时间进度（去掉起笔前的等待）：0 = 还没起笔，1 = 画完
+  double get _arcT {
+    final v = _arc.value;
+    if (_arcLead <= 0 || v >= 1) return v;
+    return ((v - _arcLead) / (1 - _arcLead)).clamp(0.0, 1.0);
+  }
+
+  /// 按当前起终点设好画弧的时长（[redraw] = 换节点重画，不等起笔），然后从 0 画。
+  void _drawArc({bool redraw = false}) {
+    final end = _to;
+    final km = end == null ? 0.0 : museGeoDistanceKm(widget.home.point, end);
+    final draw = museArcDrawDuration(km, redraw: redraw);
+    final lead = redraw ? Duration.zero : MuseRouteMotion.drawLead;
+    _arcLead = lead.inMicroseconds / (lead + draw).inMicroseconds;
+    _arc.duration = lead + draw;
+    _arc.forward(from: 0);
+  }
   /// 1.21.0：到达涟漪 + 定位环落定（一次性，只在标准档）
   late final AnimationController _land = AnimationController(vsync: this, duration: MuseRouteMotion.land);
 
@@ -412,7 +455,13 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
   MuseGeoPoint? get endPoint => _to;
 
   /// 测试用（1.21.0）：终点（实心点 + 定位环）此刻是否画出（新弧画到尾段之后）。
-  bool get endShown => _swap.value <= 0 && museRouteTailAlpha(_arc.value) > 0;
+  bool get endShown => _swap.value <= 0 && museRouteTailAlpha(_arcT) > 0;
+
+  /// 测试用（1.23.0 N22）：弧线自己的进度（0 = 还没起笔）。
+  double get arcProgress => _arcT;
+
+  /// 测试用（1.23.0 N22）：取景是否在动（第二拍）。
+  bool get reframing => _view.isAnimating;
 
   /// 测试用（1.21.0）：是否正在淡出旧弧 / 播到达涟漪。
   bool get swapping => _swap.isAnimating;
@@ -467,8 +516,7 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
         _swap.value = 0;
         _from = _to;
         if (!widget.connected) return;
-        _arc.duration = MuseRouteMotion.redraw;
-        _arc.forward(from: 0);
+        _drawArc(redraw: true);
       }
     });
   }
@@ -557,8 +605,7 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
         _to = city; // 旧弧照常淡完，新弧画到最新的终点
       } else if (_arc.value <= 0) {
         _from = _to = city;
-        _arc.duration = MuseRouteMotion.redraw;
-        _arc.forward(from: 0);
+        _drawArc(redraw: true);
       } else {
         _arc.stop();
         _from = _to;
@@ -583,8 +630,7 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
       if (connecting && TickerMode.valuesOf(context).enabled) museHaptic(MuseHaptic.connected);
       return;
     }
-    _arc.duration = MuseRouteMotion.draw;
-    _arc.forward(from: 0);
+    _drawArc();
     // 放在 forward(from: 0) 之后：归零那一下的 dismissed 会清掉标记
     _hapticOnLand = connecting;
   }
@@ -871,14 +917,14 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
               ),
               // 1.20.0 (连接卡): no exit city name — the country is lit and the node row names it; the
               // name would sit on the country's outline
-              if (e != null && exitName != null && _arc.value > 0 && !widget.fit)
+              if (e != null && exitName != null && _arcT > 0 && !widget.fit)
                 place(
                   e,
                   exitBox,
                   before: e.dx < h.dx,
                   above: true,
                   child: Opacity(
-                    opacity: _level == MuseMotionLevel.reduced ? _arc.value : museRouteTailAlpha(_arc.value),
+                    opacity: _level == MuseMotionLevel.reduced ? _arcT : museRouteTailAlpha(_arcT),
                     child: label(exitName, exitColor, const ValueKey('muse_route_label_exit')),
                   ),
                 ),
@@ -1002,7 +1048,7 @@ class _ArcPainter extends CustomPainter {
       canvas.restore();
       return;
     }
-    final arcV = state._arc.value;
+    final arcV = state._arcT;
     if (arcV <= 0) {
       canvas.restore();
       return;
@@ -1036,7 +1082,7 @@ class _ArcPainter extends CustomPainter {
       return;
     }
     final swapping = state._swap.value > 0;
-    final progress = fade ? 1.0 : MuseMotion.curve.transform(arcV);
+    final progress = fade ? 1.0 : MuseRouteMotion.arcCurve.transform(arcV);
     // 换节点：旧弧先压暗到 55%，再随 [_swap] 淡出
     final swapAlpha = swapping ? 0.55 * (1 - state._swap.value) : 1.0;
     final alpha = (fade ? arcV : 1.0) * (1 - MuseRouteMotion.curve.transform(state._out.value)) * swapAlpha;
@@ -1555,8 +1601,8 @@ class _EndRingPainter extends CustomPainter {
     canvas.drawCircle(h, look.homeR + look.ring, Paint()..color = bg);
     final end = state._current();
     final fading = state._out.value > 0;
-    if ((shown || fading) && end != null && state._arc.value > 0) {
-      final tail = (state._level == MuseMotionLevel.reduced ? state._arc.value : museRouteTailAlpha(state._arc.value)) *
+    if ((shown || fading) && end != null && state._arcT > 0) {
+      final tail = (state._level == MuseMotionLevel.reduced ? state._arcT : museRouteTailAlpha(state._arcT)) *
           (1 - MuseRouteMotion.curve.transform(state._out.value));
       if (tail > 0) {
         final e = museProject(end.lat, end.lon, size, view: view);

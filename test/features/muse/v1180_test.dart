@@ -320,8 +320,9 @@ void main() {
       expect(home, contains('value: text,'));
       expect(home, contains('value: delay,'));
       expect(home, contains("ValueKey('home_node_name')"));
-      // MuseRoll is used only for the node name and its delay on 首页 (not for per-second numbers)
-      expect('MuseRoll('.allMatches(home).length, 2);
+      // MuseRoll is used only for the node name on 首页; 1.23.0 N15: the delay rolls digit by digit (MuseOdometer)
+      expect('MuseRoll('.allMatches(home).length, 1);
+      expect('MuseOdometer('.allMatches(home).length, 1);
       expect(_src('lib/features/muse/widget/muse_tokens.dart'), contains('static const tabular = [FontFeature.tabularFigures()];'));
     });
   });
