@@ -17,6 +17,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:hiddify/features/muse/widget/muse_sheet_route.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
@@ -68,9 +69,29 @@ abstract final class MuseGlassEngine {
     _loading = ui.FragmentProgram.fromAsset(asset).then((p) => program.value = p, onError: (Object _) {});
   }
 
+  static bool _prewarmScheduled = false;
+
+  /// 1.23.0 N26：应用启动后，等第一帧画完、主线程空闲时预先加载着色器并建一次着色器对象（不画），
+  /// 第一块玻璃出现时不再卡那一下。只做一次，不加任何常驻工作。
+  static void prewarm() {
+    if (_prewarmScheduled || !shaderSupported) return;
+    _prewarmScheduled = true;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      SchedulerBinding.instance.scheduleTask<void>(() {
+        ensureLoaded();
+        _loading?.then((_) => program.value?.fragmentShader().dispose());
+      }, Priority.idle);
+    });
+  }
+
+  /// 测试用：预热是否已安排
+  @visibleForTesting
+  static bool get debugPrewarmScheduled => _prewarmScheduled;
+
   @visibleForTesting
   static void debugReset() {
     _loading = null;
+    _prewarmScheduled = false;
     program.value = null;
     debugShaderSupported = null;
   }
@@ -86,6 +107,14 @@ class MuseGlassScope extends InheritedWidget {
 
   @override
   bool updateShouldNotify(MuseGlassScope old) => old.powerSave != powerSave;
+}
+
+/// 1.23.0 N26：正在移动的玻璃（跟手拖的弹层、弹回途中）先降成静态毛玻璃，停稳后再恢复折射。
+/// 由移动的那一块的宿主（[MuseSheetPage]）放在玻璃上方；[notifier] 只在开始 / 停下时各变一次。
+class MuseGlassQuiet extends InheritedNotifier<ValueListenable<bool>> {
+  const MuseGlassQuiet({super.key, required ValueListenable<bool> moving, required super.child}) : super(notifier: moving);
+
+  static bool of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<MuseGlassQuiet>()?.notifier?.value ?? false;
 }
 
 /// 读当前环境下的画法（含所在路由是否正在转场）。
@@ -178,7 +207,8 @@ class _GlassSurfaceState extends State<GlassSurface> {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final mode = museGlassModeOf(context, transitioning: _transitioning);
+    // 1.23.0 N26：转场中、或这块玻璃正被拖着走时，降成静态毛玻璃
+    final mode = museGlassModeOf(context, transitioning: _transitioning || MuseGlassQuiet.of(context));
     final float = widget.region == MuseGlassRegion.float;
     // 1.23.0 P23：浮层（菜单、底部弹层）用更透的浮层参数，着色底按本主题真实背景算到 4.5:1
     final tokens = float ? MuseGlassTokens.floatOf(scheme.brightness, MuseGlassFloat.menu) : MuseGlassTokens.of(scheme.brightness);

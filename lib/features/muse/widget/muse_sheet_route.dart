@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 
 /// 1.23.0 N11：弹层手势的令牌。
@@ -261,6 +262,8 @@ class MuseSheetPageState extends State<MuseSheetPage> with SingleTickerProviderS
     final constraints = route.constraints ?? theme.bottomSheetTheme.constraints ?? (theme.useMaterial3 ? const BoxConstraints(maxWidth: 640) : null);
 
     Widget sheet = Material(type: MaterialType.transparency, child: Builder(builder: route.builder));
+    // 1.23.0 N26：拖动 / 弹回途中弹层的玻璃降成静态，停稳后恢复
+    sheet = MuseGlassQuiet(moving: moving, child: sheet);
     sheet = KeyedSubtree(key: _sheetKey, child: sheet);
     sheet = Semantics(scopesRoute: true, namesRoute: true, explicitChildNodes: true, label: '弹层', child: sheet);
     if (route.enableDrag) {

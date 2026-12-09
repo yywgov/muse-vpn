@@ -86,6 +86,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     setupStateListener(ref);
+    // 1.23.0 N26：第一帧后空闲时预热玻璃着色器（只一次）
+    MuseGlassEngine.prewarm();
     final router = ref.watch(goRouterNotiferProvider);
     final locale = ref.watch(localePreferencesProvider);
     final themeMode = ref.watch(themePreferencesProvider);
