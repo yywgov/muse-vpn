@@ -6,6 +6,7 @@
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
+import 'package:hiddify/features/muse/widget/muse_sheet_route.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
@@ -21,14 +22,12 @@ Future<T?> showMuseSnapSheet<T>(
 }) {
   final scheme = Theme.of(context).colorScheme;
   final detents = MuseMotion.sheetDetents;
-  return showModalBottomSheet<T>(
+  // 1.23.0 N11：弹层整体跟手（拖动条 / 标题处），列表里的拖动仍由 DraggableScrollableSheet 在两档间吸附
+  return showMuseSheetRoute<T>(
     context: context,
-    isScrollControlled: true,
+    scrollControlled: true,
     useSafeArea: true,
-    showDragHandle: false,
-    backgroundColor: MusePalette.transparent,
-    barrierColor: scheme.modalScrim,
-    sheetAnimationStyle: museReduceMotion(context) ? AnimationStyle.noAnimation : null,
+    scrimColor: scheme.modalScrim,
     builder: (ctx) => Padding(
       // keyboard avoidance
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(ctx).bottom),
@@ -50,7 +49,7 @@ class MuseSnapSheet extends StatelessWidget {
     return DraggableScrollableSheet(
       expand: false,
       snap: true,
-      snapAnimationDuration: museReduceMotion(context) ? Duration.zero : MuseMotion.common,
+      snapAnimationDuration: museDuration(context, MuseMotion.common),
       initialChildSize: startExpanded ? detents.last : detents.first,
       minChildSize: 0,
       maxChildSize: detents.last,

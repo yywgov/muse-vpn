@@ -1176,7 +1176,7 @@ class _HeroNodeRow extends ConsumerWidget {
                                   .merge(digits)
                                   .copyWith(fontSize: large ? math.max(look.delay, MuseTextLevel.headline.size) : look.delay, fontFeatures: MuseType.tabular),
                             ),
-                            Text('\u00A0ms', style: MuseTextLevel.footnote.style(context, color: fg2).merge(digits)),
+                            Text.rich(TextSpan(text: '\u00A0ms', style: MuseTextLevel.footnote.style(context, color: fg2).merge(digits))),
                           ],
                         ),
                       ),

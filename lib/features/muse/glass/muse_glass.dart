@@ -17,6 +17,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
+import 'package:hiddify/features/muse/widget/muse_sheet_route.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
@@ -750,23 +751,21 @@ Future<T?> showMuseBottomSheet<T>({
   BoxConstraints? constraints,
   AnimationStyle? sheetAnimationStyle,
   RouteSettings? routeSettings,
-}) => showModalBottomSheet<T>(
+}) => showMuseSheetRoute<T>(
+  // 1.23.0 N11：自己的弹层路由——跟手拖、按速度关、往上拖递增阻尼、遮罩跟着拖动进度
   context: context,
   builder: (ctx) => MuseGlassSheet(
     handle: showDragHandle,
     child: Builder(builder: builder),
   ),
-  isScrollControlled: isScrollControlled,
+  scrollControlled: isScrollControlled,
   useSafeArea: useSafeArea,
   useRootNavigator: useRootNavigator,
-  isDismissible: isDismissible,
+  dismissible: isDismissible,
   enableDrag: enableDrag,
-  backgroundColor: MusePalette.transparent,
-  elevation: 0,
-  barrierColor: barrierColor,
+  scrimColor: barrierColor,
   constraints: constraints,
-  sheetAnimationStyle: sheetAnimationStyle,
-  routeSettings: routeSettings,
+  settings: routeSettings,
 );
 
 /// 底部弹层的玻璃面：上方两个圆角，可带拖动条。
