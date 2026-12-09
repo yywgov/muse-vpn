@@ -2,6 +2,7 @@
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
@@ -268,10 +269,32 @@ class MuseScrollEdgeState extends State<MuseScrollEdge> {
 
   bool _onMetrics(ScrollMetrics m, int depth) {
     if (depth != 0 || m.axis != Axis.vertical) return false;
-    _before.value = m.extentBefore;
-    _after.value = m.extentAfter;
+    final before = m.extentBefore;
+    final after = m.extentAfter;
+    // 布局中（内容尺寸变化时）发出的通知：等这一帧画完再更新，不在帧中途要求重建
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.persistentCallbacks || phase == SchedulerPhase.midFrameMicrotasks) {
+      if (!_pending) {
+        _pending = true;
+        SchedulerBinding.instance.addPostFrameCallback((_) {
+          _pending = false;
+          if (!mounted) return;
+          _before.value = _lastBefore;
+          _after.value = _lastAfter;
+        });
+      }
+      _lastBefore = before;
+      _lastAfter = after;
+      return false;
+    }
+    _before.value = before;
+    _after.value = after;
     return false;
   }
+
+  bool _pending = false;
+  double _lastBefore = 0;
+  double _lastAfter = 0;
 
   @override
   void dispose() {

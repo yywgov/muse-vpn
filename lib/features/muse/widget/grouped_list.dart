@@ -7,6 +7,7 @@ import 'package:hiddify/core/theme/app_theme.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/logic/latency.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
+import 'package:hiddify/features/muse/widget/muse_common.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
@@ -137,11 +138,16 @@ class MuseGroupedBody extends StatelessWidget {
         // 1.19.1 A9: as wide as the shell's page column (was 720 inside a 760 column, so the
         // cards sat 20 in from the title)
         constraints: const BoxConstraints(maxWidth: MuseDesk.contentMax),
-        child: ListView(
-          // 1.22.0：页面延伸到玻璃顶部栏下面时，顶部留出栏高（Scaffold 放进 MediaQuery.padding.top）
-          padding: museScrollPadding(context, museScrollTopPadding(context, padding ?? const EdgeInsets.only(top: MuseSpace.s4, bottom: MuseSpace.s32))),
-          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-          children: children,
+        // 1.23.0 P2：底部 24 渐隐；顶部交给玻璃顶部栏（一屏只用一种边缘效果）
+        child: MuseScrollEdge(
+          key: const ValueKey('grouped_scroll_edge'),
+          top: 0,
+          child: ListView(
+            // 1.22.0：页面延伸到玻璃顶部栏下面时，顶部留出栏高（Scaffold 放进 MediaQuery.padding.top）
+            padding: museScrollPadding(context, museScrollTopPadding(context, padding ?? const EdgeInsets.only(top: MuseSpace.s4, bottom: MuseSpace.s32))),
+            physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+            children: children,
+          ),
         ),
       ),
     );

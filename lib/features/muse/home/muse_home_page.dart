@@ -390,7 +390,10 @@ class _Dashboard extends ConsumerWidget {
     if (hasProfile == false) return const _EmptyState();
     // 1.19.0: 新首页 = 路由弧线图 + 经典首页的全部内容；经典首页 = 1.18 的首页原样
     // 1.20.0: the map is the connect card's middle now (MuseHeroCard reads the style itself)
-    return RefreshIndicator(
+    // 1.23.0 P2：连接卡滚到工具行下面、内容滚到底栏时不再硬切：顶 16、底 24 渐隐
+    return MuseScrollEdge(
+      key: const ValueKey('home_scroll_edge'),
+      child: RefreshIndicator(
       key: const ValueKey('home_pull_refresh'),
       onRefresh: () => museNodePull(ref),
       color: museBrandOf(context),
@@ -417,6 +420,7 @@ class _Dashboard extends ConsumerWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
