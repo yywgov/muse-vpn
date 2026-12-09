@@ -69,7 +69,12 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
 
   int get _selectedIndex => widget.values.indexOf(widget.selected).clamp(0, widget.values.length - 1);
 
-  double _segWidth = 1;
+  /// 一段的宽度（从已布局的尺寸读；不用 LayoutBuilder，弹窗按固有宽度量尺寸时也能用）
+  double get _segWidth {
+    final box = context.findRenderObject();
+    final w = box is RenderBox && box.hasSize ? box.size.width : 0.0;
+    return ((w - 2 * MuseSpace.s4) / widget.values.length).clamp(1.0, double.infinity);
+  }
   bool _dragging = false;
   double _dragStart = 0;
   double _dragDx = 0;
@@ -171,9 +176,8 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
       height: MuseSegmented.heightFor(MediaQuery.textScalerOf(context), widget.height),
       child: DecoratedBox(
         decoration: BoxDecoration(color: mt.inner, borderRadius: MuseRadius.fullAll),
-        child: LayoutBuilder(
-          builder: (context, c) {
-            _segWidth = ((c.maxWidth - 2 * MuseSpace.s4) / n).clamp(1.0, double.infinity);
+        child: Builder(
+          builder: (context) {
             return RawGestureDetector(
               gestures: {
                 _ThumbDragRecognizer: GestureRecognizerFactoryWithHandlers<_ThumbDragRecognizer>(
@@ -190,15 +194,15 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
                 child: Stack(
                   children: [
                     // 滑块：一块，平移 + 按住放大，只动合成属性
-                    Positioned(
-                      left: 0,
-                      top: 0,
-                      bottom: 0,
-                      width: _segWidth,
+                    Positioned.fill(
+                      child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: 1 / n,
                       child: AnimatedBuilder(
                         animation: Listenable.merge([_pos, _press]),
-                        builder: (context, child) => Transform.translate(
-                          offset: Offset(_pos.value * _segWidth, 0),
+                        // 平移按滑块自身宽度的倍数（= 段宽 × 位置）
+                        builder: (context, child) => FractionalTranslation(
+                          translation: Offset(_pos.value, 0),
                           child: Transform.scale(scale: 1 + (museSegmentPressScale - 1) * _press.value.clamp(0.0, 1.0), child: child),
                         ),
                         child: DecoratedBox(
@@ -209,6 +213,7 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
                             boxShadow: mt.dark ? null : MuseElevation.thumbLight,
                           ),
                         ),
+                      ),
                       ),
                     ),
                     Row(

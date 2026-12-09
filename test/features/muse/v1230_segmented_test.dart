@@ -159,4 +159,37 @@ void main() {
       expect(other.style!.fontWeight, FontWeight.w400);
     });
   }
+
+  testWidgets('放在弹窗里（AlertDialog 按固有宽度量尺寸）不报错；滑块宽 = 一段，跟着选中平移', (t) async {
+    var v = 0;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => TextButton(
+              onPressed: () => showDialog<void>(
+                context: ctx,
+                builder: (_) => StatefulBuilder(
+                  builder: (c, set) => AlertDialog(
+                    content: MuseSegmented<int>(values: const [0, 1, 2], selected: v, label: (i) => const ['日', '周', '月'][i], onChanged: (i) => set(() => v = i)),
+                  ),
+                ),
+              ),
+              child: const Text('打开'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('打开'));
+    await t.pumpAndSettle();
+    expect(t.takeException(), isNull);
+    final thumb = find.byKey(museSegmentThumbKey);
+    final seg0 = t.getRect(find.byKey(museSegmentKey(0)));
+    expect(t.getRect(thumb).width, closeTo(seg0.width, 0.5));
+    await t.tap(find.text('月'));
+    await t.pumpAndSettle();
+    expect(t.getRect(thumb).center.dx, closeTo(t.getRect(find.byKey(museSegmentKey(2))).center.dx, 0.5));
+    expect(t.takeException(), isNull);
+  });
 }
