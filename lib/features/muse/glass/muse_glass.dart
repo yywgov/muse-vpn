@@ -10,6 +10,7 @@
 
 // ignore_for_file: avoid_setters_without_getters
 
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
@@ -177,8 +178,12 @@ class _GlassSurfaceState extends State<GlassSurface> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final mode = museGlassModeOf(context, transitioning: _transitioning);
-    final tokens = MuseGlassTokens.of(scheme.brightness);
-    final alpha = widget.region == MuseGlassRegion.bar ? museGlassBarTintAlpha(scheme) : museGlassTintAlpha(scheme, tokens: tokens);
+    final float = widget.region == MuseGlassRegion.float;
+    // 1.23.0 P23：浮层（菜单、底部弹层）用更透的浮层参数，着色底按本主题真实背景算到 4.5:1
+    final tokens = float ? MuseGlassTokens.floatOf(scheme.brightness, MuseGlassFloat.menu) : MuseGlassTokens.of(scheme.brightness);
+    final alpha = float ? museGlassFloatAlpha(scheme, MuseGlassFloat.menu) : museGlassBarTintAlpha(scheme);
+    final tintColor = float ? museGlassFloatTint(scheme) : museGlassTint(scheme);
+    final shape = widget.shape ?? museGlassShape(widget.radius);
     Widget out = _MuseGlassPaint(
       mode: mode,
       program: mode == MuseGlassMode.refract ? MuseGlassEngine.program.value : null,
@@ -186,8 +191,8 @@ class _GlassSurfaceState extends State<GlassSurface> {
       dark: scheme.brightness == Brightness.dark,
       dpr: MediaQuery.devicePixelRatioOf(context),
       radius: widget.radius,
-      shape: widget.shape ?? museGlassShape(widget.radius),
-      tint: widget.tint ? museGlassTint(scheme).withValues(alpha: alpha) : null,
+      shape: shape,
+      tint: widget.tint ? tintColor.withValues(alpha: alpha) : null,
       edge: widget.edge,
       light: _light,
       // 内容另一层：墨水、选中块、文字变化只重画内容，不重画玻璃
@@ -204,9 +209,78 @@ class _GlassSurfaceState extends State<GlassSurface> {
         child: out,
       );
     }
+    // 1.23.0 P13：浮层从内容上浮起来——浅色两层柔和投影 + 0.5px 发丝边，深色不加投影、1px 白 10% 描边
+    if (float) {
+      final dark = scheme.brightness == Brightness.dark;
+      out = CustomPaint(
+        key: const ValueKey('muse_float_elevation'),
+        painter: MuseFloatShadowPainter(shape: shape, dark: dark),
+        foregroundPainter: MuseFloatEdgePainter(shape: shape, dark: dark),
+        child: out,
+      );
+    }
     // 玻璃自己一层：背后滚动、旁边重绘都不会让它重画
     return RepaintBoundary(child: out);
   }
+}
+
+/// 1.23.0 P13：浮层的投影（只画在形状外面，玻璃里不会被投影压暗）。深色不画。
+void musePaintFloatShadow(Canvas canvas, Path outline, bool dark) {
+  final shadows = MuseElevation.float(dark);
+  if (shadows.isEmpty) return;
+  final b = outline.getBounds();
+  var reach = 0.0;
+  for (final sh in shadows) {
+    reach = math.max(reach, sh.blurRadius * 2 + sh.offset.distance + sh.spreadRadius);
+  }
+  final outside = Path.combine(PathOperation.difference, Path()..addRect(b.inflate(reach)), outline);
+  canvas.save();
+  canvas.clipPath(outside);
+  for (final sh in shadows) {
+    canvas.drawPath(outline.shift(sh.offset), sh.toPaint());
+  }
+  canvas.restore();
+}
+
+/// 1.23.0 P13：浮层的边（浅色发丝边、深色白 10% 描边），画在内容上面。
+void musePaintFloatEdge(Canvas canvas, Path outline, bool dark) {
+  final side = MuseElevation.floatSide(dark);
+  canvas.drawPath(
+    outline,
+    Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = side.width
+      ..color = side.color,
+  );
+}
+
+class MuseFloatShadowPainter extends CustomPainter {
+  const MuseFloatShadowPainter({required this.shape, required this.dark});
+
+  final ShapeBorder shape;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) => musePaintFloatShadow(canvas, shape.getOuterPath(Offset.zero & size), dark);
+
+  @override
+  bool shouldRepaint(MuseFloatShadowPainter old) => old.shape != shape || old.dark != dark;
+}
+
+class MuseFloatEdgePainter extends CustomPainter {
+  const MuseFloatEdgePainter({required this.shape, required this.dark});
+
+  final ShapeBorder shape;
+  final bool dark;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final r = (Offset.zero & size).deflate(MuseElevation.floatSide(dark).width / 2);
+    musePaintFloatEdge(canvas, shape.getOuterPath(r), dark);
+  }
+
+  @override
+  bool shouldRepaint(MuseFloatEdgePainter old) => old.shape != shape || old.dark != dark;
 }
 
 /// 圆角 [radius] 的超椭圆（0 = 直角）。
@@ -496,7 +570,7 @@ class _MuseGlassDialogHostState extends State<MuseGlassDialogHost> {
     return _MuseGlassBehind(
       mode: mode,
       program: mode == MuseGlassMode.refract ? MuseGlassEngine.program.value : null,
-      tokens: MuseGlassTokens.of(scheme.brightness),
+      tokens: MuseGlassTokens.floatOf(scheme.brightness, MuseGlassFloat.alert),
       dark: scheme.brightness == Brightness.dark,
       dpr: MediaQuery.devicePixelRatioOf(context),
       child: Theme(data: museGlassDialogTheme(theme), child: widget.child),
@@ -504,12 +578,18 @@ class _MuseGlassDialogHostState extends State<MuseGlassDialogHost> {
   }
 }
 
-/// 弹窗、底部弹层、菜单在玻璃上的主题：底色换成按对比度算好的半透明着色底，去掉阴影。
+/// 弹窗在玻璃上的主题：底色换成按对比度算好的半透明着色底（1.23.0 P23：警告弹窗一档，≥ 0.86），
+/// 去掉 Material 自带阴影（P13 的浮层投影由 [RenderMuseGlassBehind] 画在形状外面），加浮层的边。
 ThemeData museGlassDialogTheme(ThemeData t) {
   final s = t.colorScheme;
-  final tint = museGlassTint(s).withValues(alpha: museGlassTintAlpha(s));
+  final tint = museGlassFloatTint(s).withValues(alpha: museGlassFloatAlpha(s, MuseGlassFloat.alert));
   return t.copyWith(
-    dialogTheme: t.dialogTheme.copyWith(backgroundColor: tint, elevation: 0, shadowColor: MusePalette.transparent),
+    dialogTheme: t.dialogTheme.copyWith(
+      backgroundColor: tint,
+      elevation: 0,
+      shadowColor: MusePalette.transparent,
+      shape: MuseShape.of(MuseRadiusScale.xxl, side: MuseElevation.floatSide(s.brightness == Brightness.dark)),
+    ),
   );
 }
 
@@ -591,6 +671,8 @@ class RenderMuseGlassBehind extends RenderProxyBox {
       RenderMuseGlass.debugLastMode = _p.effective;
       final outline = (target.clipper?.getClip(target.size) ?? (Path()..addRect(Offset.zero & target.size))).transform(m.storage);
       final global = MatrixUtils.transformRect(getTransformTo(null), local);
+      // 1.23.0 P13：浅色弹窗的浮层投影（画在形状外面，玻璃之下）
+      musePaintFloatShadow(context.canvas, outline.shift(offset), _p.dark);
       _clip.layer = context.pushClipPath(needsCompositing, offset, Offset.zero & size, outline, (ctx, off) {
         final layer = _backdrop.layer ?? BackdropFilterLayer();
         layer.filter = _p.filter(global, _cornerOf(target))!;

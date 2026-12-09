@@ -108,6 +108,110 @@ class MuseGlassTokens {
   );
 
   static MuseGlassTokens lensOf(Brightness b) => b == Brightness.dark ? lensDark : lensLight;
+
+  /// 1.23.0 P23：浮层的两套参数。菜单 / 底部弹层更透（着色底从 0.72 起、模糊 24，背后变成色块而不是可读的字）；
+  /// 警告弹窗保持更不透明（从 0.86 起）。实际不透明度再按本主题真实会出现的背景抬到 4.5:1（[museGlassFloatAlpha]）。
+  static const menuLight = MuseGlassTokens(
+    blurSigma: 24,
+    refraction: 16,
+    edgeWidth: 20,
+    dispersion: 0.5,
+    highlight: 0.6,
+    tintAlpha: 0.72,
+    borderAlpha: 0.7,
+    borderLowAlpha: 0.22,
+    pressHighlight: 0.8,
+    pressRadius: 36,
+  );
+
+  static const alertLight = MuseGlassTokens(
+    blurSigma: 24,
+    refraction: 16,
+    edgeWidth: 20,
+    dispersion: 0.5,
+    highlight: 0.6,
+    tintAlpha: 0.86,
+    borderAlpha: 0.7,
+    borderLowAlpha: 0.22,
+    pressHighlight: 0.8,
+    pressRadius: 36,
+  );
+
+  static const menuDark = MuseGlassTokens(
+    blurSigma: 24,
+    refraction: 16,
+    edgeWidth: 20,
+    dispersion: 0.4,
+    highlight: 0.45,
+    tintAlpha: 0.72,
+    borderAlpha: 0.2,
+    borderLowAlpha: 0.06,
+    pressHighlight: 0.6,
+    pressRadius: 36,
+  );
+
+  static const alertDark = MuseGlassTokens(
+    blurSigma: 24,
+    refraction: 16,
+    edgeWidth: 20,
+    dispersion: 0.4,
+    highlight: 0.45,
+    tintAlpha: 0.86,
+    borderAlpha: 0.2,
+    borderLowAlpha: 0.06,
+    pressHighlight: 0.6,
+    pressRadius: 36,
+  );
+
+  static MuseGlassTokens floatOf(Brightness b, MuseGlassFloat kind) => switch ((b, kind)) {
+    (Brightness.dark, MuseGlassFloat.menu) => menuDark,
+    (Brightness.dark, MuseGlassFloat.alert) => alertDark,
+    (Brightness.light, MuseGlassFloat.menu) => menuLight,
+    (Brightness.light, MuseGlassFloat.alert) => alertLight,
+  };
+}
+
+/// 1.23.0 P23：浮层的种类——菜单与底部弹层（[menu]，更透）、警告弹窗（[alert]，更不透明）。
+enum MuseGlassFloat { menu, alert }
+
+/// 1.23.0 P23：浮层的着色底颜色——浅色用 surfaceBright 再提亮（不再与卡片同色，菜单不再像一块白板贴在卡片上）；
+/// 深色用 surfaceContainerHigh（比卡片高一阶）。个别深色配色的强调字在 surfaceContainerHigh 上
+/// 即使不透明也不到 4.5:1，这时退回卡片色（[museGlassTint]），对比度优先。
+Color museGlassFloatTint(ColorScheme s) {
+  if (s.brightness != Brightness.dark) return Color.lerp(s.surfaceBright, const Color(0xFFFFFFFF), MuseGlassShape.floatLift)!;
+  final high = s.surfaceContainerHigh;
+  final ink = museGlassInk(s);
+  for (final c in ink) {
+    if (museContrast(Color.alphaBlend(c, high), high) < MuseGlassShape.minContrast) return museGlassTint(s);
+  }
+  return high;
+}
+
+/// 1.23.0 P23：浮层背后在本主题里实际会出现的背景：页面底、卡片、inner、选中卡、主题色实底（不再用纯黑 / 纯白）。
+List<Color> museGlassFloatBacks(ColorScheme s) => [
+  MuseSurface.page.color(s),
+  MuseSurface.card.color(s),
+  MuseSurface.block.color(s),
+  s.secondaryContainer,
+  s.primary,
+];
+
+/// 1.23.0 P23：浮层着色底的不透明度：从 [kind] 的令牌值起按 2% 往上加，直到字和图标在 [museGlassFloatBacks]
+/// 的每种背景上都 ≥ 4.5:1。结果按配色缓存。
+double museGlassFloatAlpha(ColorScheme s, MuseGlassFloat kind) {
+  final t = MuseGlassTokens.floatOf(s.brightness, kind);
+  final tint = museGlassFloatTint(s);
+  final ink = museGlassInk(s);
+  final backs = museGlassFloatBacks(s);
+  final key = Object.hash(tint, t.tintAlpha, Object.hashAll(ink), Object.hashAll(backs), #float);
+  final hit = _alphaCache[key];
+  if (hit != null) return hit;
+  var a = t.tintAlpha;
+  while (a < 1 && !museGlassReadableOn(tint, a, ink, backs)) {
+    a = (a + MuseGlassShape.tintStep).clamp(0.0, 1.0);
+  }
+  if (_alphaCache.length > 64) _alphaCache.clear();
+  return _alphaCache[key] = a;
 }
 
 /// 1.22.0 第 2 段：玻璃按区域定着色底。
@@ -168,6 +272,9 @@ abstract final class MuseGlassShape {
 
   /// 静态毛玻璃的 1px 高光边宽度
   static const border = 1.0;
+
+  /// 1.23.0 P23：浅色浮层着色底在 surfaceBright 基础上向白色提亮多少
+  static const floatLift = 0.5;
 
   /// 1.22.0 第 2 段：栏（[MuseGlassRegion.bar]）的着色底，浅色 / 深色
   static const barTintLight = 0.3;
@@ -262,8 +369,11 @@ double museGlassTintAlpha(ColorScheme s, {MuseGlassTokens? tokens, List<Color>? 
 final _alphaCache = <int, double>{};
 
 /// [tint] 以 [alpha] 盖在最坏背景上时，[ink] 是否都够对比度。
-bool museGlassReadable(Color tint, double alpha, List<Color> ink) {
-  for (final back in MuseGlassShape.worstBacks) {
+bool museGlassReadable(Color tint, double alpha, List<Color> ink) => museGlassReadableOn(tint, alpha, ink, MuseGlassShape.worstBacks);
+
+/// [tint] 以 [alpha] 盖在 [backs] 里每种背景上时，[ink] 是否都够对比度。
+bool museGlassReadableOn(Color tint, double alpha, List<Color> ink, List<Color> backs) {
+  for (final back in backs) {
     final composite = Color.alphaBlend(tint.withValues(alpha: alpha), back);
     for (final c in ink) {
       if (museContrast(Color.alphaBlend(c, composite), composite) < MuseGlassShape.minContrast) return false;

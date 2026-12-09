@@ -299,7 +299,7 @@ void main() {
       expect(dialogRect.contains(t.getCenter(find.text('确定删除？'))), isTrue);
       final material = t.widget<Material>(find.descendant(of: find.byType(AlertDialog), matching: find.byType(Material)).first);
       final s = museSeededScheme(brightness: Brightness.dark);
-      expect(material.color?.a, closeTo(museGlassTintAlpha(s), 0.01));
+      expect(material.color?.a, closeTo(museGlassFloatAlpha(s, MuseGlassFloat.alert), 0.01));
       expect(material.elevation, 0);
     });
 
