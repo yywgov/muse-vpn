@@ -155,6 +155,11 @@ abstract final class MuseMotion {
   static const maskIn = Duration(milliseconds: 260);
   static const maskInDelay = Duration(milliseconds: 40);
 
+  /// 1.23.0 N15：延迟数字逐位滚动——每位 200ms 主曲线，个位先动、高位依次晚 20ms（最多晚 2 步，总长 ≤ 240ms）
+  static const digit = Duration(milliseconds: 200);
+  static const digitStagger = Duration(milliseconds: 20);
+  static const digitMaxStagger = 2;
+
   /// 等待态文字扫光：一趟 1100ms；最长持续时间（超时后停在静态文字）
   static const sweep = Duration(milliseconds: 1100);
   static const sweepTimeout = Duration(seconds: 30);

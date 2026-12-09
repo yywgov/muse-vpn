@@ -3,6 +3,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
@@ -211,4 +212,160 @@ class _SweepTransform extends GradientTransform {
   @override
   Matrix4 transform(Rect bounds, {TextDirection? textDirection}) =>
       Matrix4.translationValues(bounds.width * (t * 2 - 1), 0, 0);
+}
+
+// ───────────────────────── 1.23.0 N15：逐位里程表 ─────────────────────────
+
+/// 1.23.0 N15：一个整数的逐位里程表——只有变了的那几位滚动：数字变小（变快）往下滚（新字从上面落下），
+/// 变大（变慢）往上滚；个位先动、高位依次晚 [MuseMotion.digitStagger]。位数变多时新的高位淡入；
+/// 每位 [MuseMotion.digit]，一次性。精简档只交叉淡化（×0.6），关闭档直接换。
+/// 数字用 [style]（要带等宽数字），读屏只读整个数。只给低频值（首页延迟），不给每秒变化的数。
+class MuseOdometer extends StatefulWidget {
+  const MuseOdometer({super.key, required this.value, required this.style});
+
+  final int value;
+  final TextStyle style;
+
+  /// tests: odometers currently animating
+  @visibleForTesting
+  static int debugRolling = 0;
+
+  /// 第 [place] 位（0 = 个位）开始动的时刻
+  static Duration delayOf(int place) => MuseMotion.digitStagger * math.min(place, MuseMotion.digitMaxStagger);
+
+  /// 改了 [changed] 位里最高那位是 [top] 时的总长
+  static Duration totalFor(int top) => delayOf(top) + MuseMotion.digit;
+
+  @override
+  State<MuseOdometer> createState() => _MuseOdometerState();
+}
+
+class _MuseOdometerState extends State<MuseOdometer> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this)
+    ..addStatusListener((s) {
+      if (s == AnimationStatus.completed && mounted) {
+        _setRolling(false);
+        setState(() => _from = null);
+      }
+    });
+
+  /// 动画中：旧值的数字串（null = 静止）
+  String? _from;
+
+  /// 往下滚（变快）
+  bool _down = false;
+  bool _fadeOnly = false;
+  bool _rolling = false;
+
+  void _setRolling(bool v) {
+    if (_rolling == v) return;
+    _rolling = v;
+    MuseOdometer.debugRolling += v ? 1 : -1;
+  }
+
+  @override
+  void didUpdateWidget(MuseOdometer old) {
+    super.didUpdateWidget(old);
+    if (old.value == widget.value) return;
+    final level = museMotionLevel(context);
+    if (level == MuseMotionLevel.off) {
+      _c.stop();
+      _setRolling(false);
+      _from = null;
+      return;
+    }
+    // 上一次还没滚完又来新值：从上一次的目标值接着滚（低频值，最多差一拍）
+    final from = '${old.value}';
+    final to = '${widget.value}';
+    var top = -1;
+    for (var place = 0; place < math.max(from.length, to.length); place++) {
+      if (_digitAt(from, place) != _digitAt(to, place)) top = place;
+    }
+    if (top < 0) return;
+    _from = from;
+    _down = widget.value < old.value;
+    _fadeOnly = level == MuseMotionLevel.reduced;
+    _c.duration = museScaleDuration(level, MuseOdometer.totalFor(top));
+    _setRolling(true);
+    _c.forward(from: 0);
+  }
+
+  static String? _digitAt(String s, int place) => place < s.length ? s[s.length - 1 - place] : null;
+
+  @override
+  void dispose() {
+    _setRolling(false);
+    _c.dispose();
+    super.dispose();
+  }
+
+  Widget _glyph(String ch) => Text(ch, style: widget.style, maxLines: 1, softWrap: false);
+
+  @override
+  Widget build(BuildContext context) {
+    final to = '${widget.value}';
+    final from = _from;
+    if (from == null) return Text(to, style: widget.style, maxLines: 1, softWrap: false);
+    final total = _c.duration!.inMicroseconds;
+    final level = _fadeOnly ? MuseMotionLevel.reduced : MuseMotionLevel.standard;
+    final children = <Widget>[];
+    for (var i = 0; i < to.length; i++) {
+      final place = to.length - 1 - i;
+      final ch = to[i];
+      final was = _digitAt(from, place);
+      if (was == ch) {
+        children.add(_glyph(ch));
+        continue;
+      }
+      final start = museScaleDuration(level, MuseOdometer.delayOf(place)).inMicroseconds / total;
+      final end = math.min(1.0, start + museScaleDuration(level, MuseMotion.digit).inMicroseconds / total);
+      final t = CurvedAnimation(parent: _c, curve: Interval(start, end, curve: _fadeOnly ? MuseMotion.plainCurve : MuseMotion.curve));
+      children.add(
+        KeyedSubtree(
+          key: ValueKey('odometer_digit_$place'),
+          child: _MuseOdometerDigit(t: t, from: was, to: ch, down: _down, fadeOnly: _fadeOnly || was == null, style: widget.style),
+        ),
+      );
+    }
+    return Semantics(
+      label: to,
+      child: ExcludeSemantics(child: Row(mainAxisSize: MainAxisSize.min, children: children)),
+    );
+  }
+}
+
+/// 一位：旧字 [from] 移出、新字 [to] 移入（[fadeOnly] 时原地交叉淡化；[from] 为 null 时新字淡入）。
+class _MuseOdometerDigit extends AnimatedWidget {
+  const _MuseOdometerDigit({required this.t, required this.from, required this.to, required this.down, required this.fadeOnly, required this.style})
+    : super(listenable: t);
+
+  final Animation<double> t;
+  final String? from;
+  final String to;
+  final bool down;
+  final bool fadeOnly;
+  final TextStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final v = t.value;
+    final dir = down ? 1.0 : -1.0;
+    Widget glyph(String ch) => Text(ch, style: style, maxLines: 1, softWrap: false);
+    final f = from;
+    return ClipRect(
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          if (f != null && v < 1)
+            fadeOnly
+                ? Opacity(opacity: 1 - v, child: glyph(f))
+                : FractionalTranslation(translation: Offset(0, dir * v), child: glyph(f)),
+          // 新字决定这一位的宽高（等宽数字，宽度不跳）
+          fadeOnly
+              ? Opacity(opacity: v, child: glyph(to))
+              : FractionalTranslation(translation: Offset(0, -dir * (1 - v)), child: glyph(to)),
+        ],
+      ),
+    );
+  }
 }

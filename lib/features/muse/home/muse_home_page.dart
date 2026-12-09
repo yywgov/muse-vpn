@@ -1142,34 +1142,43 @@ class _HeroNodeRow extends ConsumerWidget {
                 ),
                 if (showDelay) ...[
                   const SizedBox(width: MuseSpace.s8),
-                  Container(
-                    width: MuseHomeA.delayDot,
-                    height: MuseHomeA.delayDot,
-                    decoration: BoxDecoration(color: MuseColors.delay(context, delay), shape: BoxShape.circle),
+                  // 1.23.0 N15：圆点颜色档和数字一起变（200ms，精简 ×0.6，关闭直接换）
+                  TweenAnimationBuilder<Color?>(
+                    tween: ColorTween(end: MuseColors.delay(context, delay)),
+                    duration: museDuration(context, MuseMotion.digit),
+                    curve: museCurve(context),
+                    builder: (context, c, _) => Container(
+                      key: const ValueKey('home_delay_dot'),
+                      width: MuseHomeA.delayDot,
+                      height: MuseHomeA.delayDot,
+                      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+                    ),
                   ),
                   const SizedBox(width: MuseSpace.s4 + MuseSpace.s4 / 2),
-                  MuseRoll(
-                    value: delay,
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Text.rich(
+                  // 1.20.1: the delay grows with the system font size up to 1.3× (at 2× the node name
+                  // keeps its room; 320 wide no longer overflows)
+                  // 1.23.0 N15：只有变了的那几位滚动（变快往下、变慢往上），「ms」不动
+                  MediaQuery.withClampedTextScaling(
+                    maxScaleFactor: MuseHomeA.delayMaxScale,
+                    child: Semantics(
                       key: const ValueKey('home_node_delay'),
-                      // 1.20.1: the delay grows with the system font size up to 1.3× (at 2× the node name
-                      // keeps its room; 320 wide no longer overflows)
-                      textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: MuseHomeA.delayMaxScale),
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: '$delay',
-                            style: (large ? MuseTextLevel.headline : MuseTextLevel.subheadline)
-                                .style(context, color: fg, weight: look.kind == MuseHomeLookKind.number ? FontWeight.w600 : FontWeight.w500)
-                                .merge(digits)
-                                .copyWith(fontSize: large ? math.max(look.delay, MuseTextLevel.headline.size) : look.delay),
-                          ),
-                          TextSpan(
-                            text: '\u00A0ms',
-                            style: MuseTextLevel.footnote.style(context, color: fg2).merge(digits),
-                          ),
-                        ],
+                      label: '$delay ms',
+                      child: ExcludeSemantics(
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.baseline,
+                          textBaseline: TextBaseline.alphabetic,
+                          children: [
+                            MuseOdometer(
+                              value: delay,
+                              style: (large ? MuseTextLevel.headline : MuseTextLevel.subheadline)
+                                  .style(context, color: fg, weight: look.kind == MuseHomeLookKind.number ? FontWeight.w600 : FontWeight.w500)
+                                  .merge(digits)
+                                  .copyWith(fontSize: large ? math.max(look.delay, MuseTextLevel.headline.size) : look.delay, fontFeatures: MuseType.tabular),
+                            ),
+                            Text('\u00A0ms', style: MuseTextLevel.footnote.style(context, color: fg2).merge(digits)),
+                          ],
+                        ),
                       ),
                     ),
                   ),
