@@ -116,9 +116,9 @@ class MuseLogsPage extends HookConsumerWidget {
           ),
           Expanded(
             child: !capture
-                ? Center(child: Text('打开「日志记录」后显示内核实时日志', style: MuseTextLevel.subheadline.style(context, color: scheme.onSurfaceVariant)))
+                ? Center(child: Text('打开「日志记录」后显示内核实时日志', style: MuseTextLevel.secondary.style(context, color: scheme.onSurfaceVariant)))
                 : lines.isEmpty
-                ? Center(child: Text(ref.watch(museLocalApiProvider) == null ? '连接后显示实时日志' : '暂无日志', style: MuseTextLevel.subheadline.style(context, color: scheme.onSurfaceVariant)))
+                ? Center(child: Text(ref.watch(museLocalApiProvider) == null ? '连接后显示实时日志' : '暂无日志', style: MuseTextLevel.secondary.style(context, color: scheme.onSurfaceVariant)))
                 : ListView.builder(
                     key: const ValueKey('logs_list'),
                     reverse: true,

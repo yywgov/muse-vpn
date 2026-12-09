@@ -633,17 +633,21 @@ abstract final class MuseFont {
   static List<String> get fallback => !kIsWeb && Platform.isWindows ? const [cjk, 'Emoji'] : const [cjk];
 }
 
+/// 1.23.0 P4：旧的 4 档样式，转调到 [MuseTextLevel] 的 7 档后弃用（新代码直接用 MuseTextLevel）。
+/// [tabular]、[numberSize]、[number]（首页磁贴的大数字，Inter 700）不弃用。
 abstract final class MuseType {
   static const tabular = [FontFeature.tabularFigures()];
 
   /// size of the big tile number ([number])
   static const numberSize = 24.0;
 
-  static TextStyle largeTitle(BuildContext context) =>
-      TextStyle(fontSize: 28, height: 1.2, fontWeight: FontWeight.w700, color: MuseTheme.of(context).text1, letterSpacing: 0.5);
+  /// → [MuseTextLevel.pageTitle]（28/34·600；1.23.0 起去掉 0.5 正字距与 700）
+  @Deprecated('1.23.0 P4：用 MuseTextLevel.pageTitle')
+  static TextStyle largeTitle(BuildContext context) => MuseTextLevel.pageTitle.style(context, color: MuseTheme.of(context).text1);
 
-  static TextStyle title(BuildContext context) =>
-      TextStyle(fontSize: 20, height: 1.25, fontWeight: FontWeight.w600, color: MuseTheme.of(context).text1, fontFeatures: tabular);
+  /// → [MuseTextLevel.title]（20/26·600）
+  @Deprecated('1.23.0 P4：用 MuseTextLevel.title')
+  static TextStyle title(BuildContext context) => MuseTextLevel.title.style(context, color: MuseTheme.of(context).text1);
 
   /// 1.4.0: the big number on a 首页 tile (one weight for every value, digits tabular).
   /// 1.18.0 P7: in the bundled Latin / digits face (Chinese falls back to the system font).
@@ -657,35 +661,47 @@ abstract final class MuseType {
     fontFeatures: tabular,
   );
 
-  static TextStyle body(BuildContext context) =>
-      TextStyle(fontSize: 15, height: 1.35, fontWeight: FontWeight.w400, color: MuseTheme.of(context).text1);
+  /// → [MuseTextLevel.body]（15 → 16/24·400）
+  @Deprecated('1.23.0 P4：用 MuseTextLevel.body')
+  static TextStyle body(BuildContext context) => MuseTextLevel.body.style(context, color: MuseTheme.of(context).text1);
 
-  static TextStyle caption(BuildContext context) =>
-      TextStyle(fontSize: 12, height: 1.3, fontWeight: FontWeight.w400, color: MuseTheme.of(context).text2, fontFeatures: tabular);
+  /// → [MuseTextLevel.footnote]（12 → 13/18·400，中文最小 13）
+  @Deprecated('1.23.0 P4 / P6：用 MuseTextLevel.footnote')
+  static TextStyle caption(BuildContext context) => MuseTextLevel.footnote.style(context, color: MuseTheme.of(context).text2);
 }
 
-/// 1.6.0 C1: the full type ladder (size / line height in dp). The four 1.4.0 styles above stay
-/// as they are until each page moves to these names.
+/// 1.23.0 P4 / P6：全应用唯一一套字阶，7 档（字号 / 行高 dp）。中文只用 400 / 600（MuseHei 只打包这两个字重），
+/// 中文最小 13（[footnote]）；[tag] 11/14·500 只给纯拉丁字母或数字的标签（协议名、ms、GB），用 Inter。数字一律等宽。
 enum MuseTextLevel {
-  display(40, 44, FontWeight.w700),
-  largeTitle(34, 41, FontWeight.w700),
-  title1(28, 34, FontWeight.w700),
-  pageTitle(24, 30, FontWeight.w700),
-  title2(22, 28, FontWeight.w600),
-  title3(20, 25, FontWeight.w600),
+  /// 页标题
+  pageTitle(28, 34, FontWeight.w600),
+
+  /// 弹窗标题、区块标题
+  title(20, 26, FontWeight.w600),
+
+  /// 卡片标题、节点名、订阅切换
   headline(17, 22, FontWeight.w600),
-  body(17, 22, FontWeight.w400),
-  callout(16, 21, FontWeight.w400),
-  subheadline(15, 20, FontWeight.w400),
+
+  /// 列表主文字、说明
+  body(16, 24, FontWeight.w400),
+
+  /// 副标题、元信息
+  secondary(14, 20, FontWeight.w400),
+
+  /// 说明小字（中文最小）
   footnote(13, 18, FontWeight.w400),
-  caption1(12, 16, FontWeight.w400),
-  caption2(11, 13, FontWeight.w400);
+
+  /// 仅限纯拉丁字母 / 数字的标签（Inter）
+  tag(11, 14, FontWeight.w500);
 
   const MuseTextLevel(this.size, this.lineHeight, this.weight);
 
   final double size;
   final double lineHeight;
   final FontWeight weight;
+
+  /// 中文最小字号
+  static const cjkMin = 13.0;
 
   /// The style in [color] (defaults to the theme's onSurface); digits are always tabular.
   TextStyle style(BuildContext context, {Color? color, FontWeight? weight}) => TextStyle(
@@ -694,6 +710,8 @@ enum MuseTextLevel {
     fontWeight: weight ?? this.weight,
     color: color ?? Theme.of(context).colorScheme.onSurface,
     fontFeatures: MuseType.tabular,
+    fontFamily: this == tag ? MuseFont.family : null,
+    fontFamilyFallback: this == tag ? MuseFont.fallback : null,
   );
 }
 

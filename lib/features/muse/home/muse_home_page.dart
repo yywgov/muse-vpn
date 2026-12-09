@@ -338,7 +338,7 @@ class MuseDeskToolRow extends ConsumerWidget {
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         // 1.20.0 方向 A: 15 / w400 secondary — the card titles' weight, not a heading
-                                        style: MuseTextLevel.subheadline.style(context, color: mt.text2),
+                                        style: MuseTextLevel.secondary.style(context, color: mt.text2),
                                       ),
                                     ),
                                     Icon(Icons.expand_more_outlined, size: MuseIconSize.small, color: mt.text2),
@@ -551,7 +551,7 @@ class MuseHeroCard extends HookConsumerWidget {
             decoration: BoxDecoration(color: failed ? MusePalette.red : (connected ? linked : mt.text3), shape: BoxShape.circle),
           );
     final statusStyle = kind == MuseHomeLookKind.airy
-        ? MuseTextLevel.title1.style(context, color: fg, weight: look.statusWeight)
+        ? MuseTextLevel.pageTitle.style(context, color: fg, weight: look.statusWeight)
         : TextStyle(fontSize: look.status, height: MuseHomeA.statusLine, fontWeight: look.statusWeight, color: kind == MuseHomeLookKind.number ? fg2 : fg);
     final statusRow = Row(
       mainAxisSize: kind == MuseHomeLookKind.airy ? MainAxisSize.max : MainAxisSize.min,
@@ -561,7 +561,7 @@ class MuseHeroCard extends HookConsumerWidget {
         ...statusIcons,
       ],
     );
-    final second = MuseTextLevel.subheadline.style(context, color: fg2);
+    final second = MuseTextLevel.secondary.style(context, color: fg2);
     final numberFace = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback);
     final stageText = stage != null && !connected
         ? AnimatedSwitcher(
@@ -973,7 +973,7 @@ class MuseStartButtonState extends State<MuseStartButton> {
                         widget.semanticLabel,
                         key: const ValueKey('home_connect_label'),
                         maxLines: 1,
-                        style: MuseTextLevel.subheadline.style(context, color: onTap == null ? fg.withValues(alpha: 0.5) : fg, weight: FontWeight.w600),
+                        style: MuseTextLevel.secondary.style(context, color: onTap == null ? fg.withValues(alpha: 0.5) : fg, weight: FontWeight.w600),
                       ),
                     ),
                   ],
@@ -1060,7 +1060,7 @@ class _HeroNodeRow extends ConsumerWidget {
         ? '自动选择'
         : [if (regionCode != null) museCountryLabel(regionCode), if (protocol.isNotEmpty) protocol].join(' · ');
     final digits = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback);
-    final nameStyle = (large ? MuseTextLevel.headline : MuseTextLevel.callout).style(context, color: fg, weight: FontWeight.w600).merge(digits);
+    final nameStyle = (large ? MuseTextLevel.headline : MuseTextLevel.body).style(context, color: fg, weight: FontWeight.w600).merge(digits);
     final lined = look.kind == MuseHomeLookKind.line;
     // 1.18.0 P3: the name rolls when it changes and sweeps while switching
     // 1.19.1 A5: the full name on hover when the desk row cuts it
@@ -1171,7 +1171,7 @@ class _HeroNodeRow extends ConsumerWidget {
                           children: [
                             MuseOdometer(
                               value: delay,
-                              style: (large ? MuseTextLevel.headline : MuseTextLevel.subheadline)
+                              style: (large ? MuseTextLevel.headline : MuseTextLevel.secondary)
                                   .style(context, color: fg, weight: look.kind == MuseHomeLookKind.number ? FontWeight.w600 : FontWeight.w500)
                                   .merge(digits)
                                   .copyWith(fontSize: large ? math.max(look.delay, MuseTextLevel.headline.size) : look.delay, fontFeatures: MuseType.tabular),
@@ -1335,7 +1335,7 @@ Widget museTileValue(BuildContext context, String value, {Color? color, Key? key
   final base = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, height: MuseHomeA.valueLine, fontFeatures: MuseType.tabular);
   final big = base.copyWith(
     // text values (「已用完」) at 0.8 of the number size (留白: 21 → title3 20)
-    fontSize: digits ? look.value : (look.kind == MuseHomeLookKind.airy ? MuseTextLevel.title3.size : look.value * 0.8),
+    fontSize: digits ? look.value : (look.kind == MuseHomeLookKind.airy ? MuseTextLevel.title.size : look.value * 0.8),
     fontWeight: FontWeight.w600,
     letterSpacing: digits ? look.valueTrack : 0,
     color: color ?? mt.text1,

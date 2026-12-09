@@ -8,7 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
-import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 
 ThemeData _theme(Brightness b) => ThemeData(colorScheme: museSeededScheme(brightness: b));
 

@@ -282,7 +282,7 @@ class MuseTile extends StatelessWidget {
       horizontalTitleGap: MuseSpace.s16,
       minVerticalPadding: MuseSpace.s12,
       leading: _leadingOf(leading),
-      title: info == null ? Text(title, style: MuseTextLevel.callout.style(context)) : MuseInfoTitle(title: title, info: info!),
+      title: info == null ? Text(title, style: MuseTextLevel.body.style(context)) : MuseInfoTitle(title: title, info: info!),
       subtitle: subtitle == null
           ? null
           : Text(
@@ -294,7 +294,7 @@ class MuseTile extends StatelessWidget {
       trailing: trailing == null && !chevron
           ? null
           : DefaultTextStyle.merge(
-              style: MuseTextLevel.subheadline.style(context, color: theme.text2),
+              style: MuseTextLevel.secondary.style(context, color: theme.text2),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -333,7 +333,7 @@ class MuseSwitchTile extends StatelessWidget {
         horizontalTitleGap: MuseSpace.s16,
         minVerticalPadding: MuseSpace.s12,
         leading: _leadingOf(leading),
-        title: info == null ? Text(title, style: MuseTextLevel.callout.style(context)) : MuseInfoTitle(title: title, info: info!),
+        title: info == null ? Text(title, style: MuseTextLevel.body.style(context)) : MuseInfoTitle(title: title, info: info!),
         subtitle: subtitle == null ? null : Text(subtitle!, style: MuseTextLevel.footnote.style(context, color: MuseTheme.of(context).text2)),
         // 1.6.1: the Material 3 switch from the theme (accent track, tonal off state)
         trailing: Switch(value: value, onChanged: onChanged),
@@ -408,7 +408,7 @@ class MuseInfoTitle extends HookWidget {
       children: [
         Row(
           children: [
-            Flexible(child: Text(title, style: MuseTextLevel.callout.style(context))),
+            Flexible(child: Text(title, style: MuseTextLevel.body.style(context))),
             MuseInfoButton(key: const ValueKey('row_info'), open: open.value, onTap: () => open.value = !open.value),
           ],
         ),

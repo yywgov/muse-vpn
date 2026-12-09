@@ -33,7 +33,8 @@ import 'package:hiddify/utils/number_formatters.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// Row height of a connection (fixed: the list uses itemExtent).
-const museConnRowHeight = MuseSize.rowMin + MuseSpace.s16;
+/// 1.23.0 P4：主文字 body 行高 21 → 24，行高加 4（320 宽、字号 1.3 时不溢出）。
+const museConnRowHeight = MuseSize.rowMin + MuseSpace.s16 + MuseSpace.s4;
 
 final museConnSortProvider = StateProvider<MuseConnSort>((ref) => MuseConnSort.speed);
 
@@ -198,7 +199,7 @@ class _Summary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(k, style: MuseTextLevel.caption1.style(context, color: scheme.onSurfaceVariant)),
+          Text(k, style: MuseTextLevel.footnote.style(context, color: scheme.onSurfaceVariant)),
           Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseTextLevel.headline.style(context)),
         ],
       ),
@@ -232,7 +233,7 @@ class _Empty extends StatelessWidget {
         children: [
           Icon(icon, size: MuseSize.emptyIcon, color: scheme.onSurfaceVariant),
           const SizedBox(height: MuseSpace.s8),
-          Text(text, textAlign: TextAlign.center, style: MuseTextLevel.subheadline.style(context, color: scheme.onSurfaceVariant)),
+          Text(text, textAlign: TextAlign.center, style: MuseTextLevel.secondary.style(context, color: scheme.onSurfaceVariant)),
         ],
       ),
     );
@@ -268,8 +269,8 @@ class MuseConnRow extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(conn.host.isEmpty ? conn.destination : conn.host, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseTextLevel.callout.style(context, weight: FontWeight.w600)),
-                  Text(sub.isEmpty ? conn.network : sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseTextLevel.caption1.style(context, color: scheme.onSurfaceVariant)),
+                  Text(conn.host.isEmpty ? conn.destination : conn.host, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseTextLevel.body.style(context, weight: FontWeight.w600)),
+                  Text(sub.isEmpty ? conn.network : sub, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseTextLevel.footnote.style(context, color: scheme.onSurfaceVariant)),
                 ],
               ),
             ),
@@ -279,7 +280,7 @@ class MuseConnRow extends ConsumerWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(ended ? conn.total.size() : (conn.speed > 0 ? museSpeedText(conn.speed) : conn.total.size()), style: MuseTextLevel.footnote.style(context)),
-                Text(museFormatDuration(dur), style: MuseTextLevel.caption1.style(context, color: scheme.onSurfaceVariant)),
+                Text(museFormatDuration(dur), style: MuseTextLevel.footnote.style(context, color: scheme.onSurfaceVariant)),
               ],
             ),
           ],
@@ -302,7 +303,7 @@ Future<void> showMuseConnDetail(BuildContext context, WidgetRef ref, MuseConn c,
               title: k,
               trailing: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: MuseSize.sideColumn - MuseSize.labelColumnWide),
-                child: SelectableText(v, textAlign: TextAlign.end, style: MuseTextLevel.subheadline.style(ctx)),
+                child: SelectableText(v, textAlign: TextAlign.end, style: MuseTextLevel.secondary.style(ctx)),
               ),
             );
       return ListView(

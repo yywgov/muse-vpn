@@ -94,7 +94,7 @@ class RuleTile extends HookConsumerWidget {
                         child: Tooltip(message: '拖动调整先后', child: MuseRowIcon(Icons.drag_handle_outlined)),
                       ),
                     ),
-              title: Text(builtin?.present(t, region) ?? rule.name, style: MuseTextLevel.callout.style(context)),
+              title: Text(builtin?.present(t, region) ?? rule.name, style: MuseTextLevel.body.style(context)),
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,

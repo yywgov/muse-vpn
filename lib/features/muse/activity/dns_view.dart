@@ -110,7 +110,7 @@ class MuseDnsPage extends HookConsumerWidget {
                     alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       '共 ${state.queries.length} 条（最多保留 $museDnsCapacity 条）· 点按复制 · 长按只看该域名',
-                      style: MuseTextLevel.caption1.style(context, color: scheme.onSurfaceVariant),
+                      style: MuseTextLevel.footnote.style(context, color: scheme.onSurfaceVariant),
                     ),
                   ),
                 ],
@@ -158,13 +158,13 @@ class MuseDnsRow extends StatelessWidget {
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: MuseTextLevel.callout.style(context, weight: FontWeight.w600),
+                      style: MuseTextLevel.body.style(context, weight: FontWeight.w600),
                     ),
                     Text(
                       museDnsAnswerText(q),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: MuseTextLevel.caption1.style(context, color: q.failed ? scheme.destructive : scheme.onSurfaceVariant),
+                      style: MuseTextLevel.footnote.style(context, color: q.failed ? scheme.destructive : scheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -180,7 +180,7 @@ class MuseDnsRow extends StatelessWidget {
                     Text(
                       q.cached ? '缓存 · ${museDnsElapsedText(q)}' : museDnsElapsedText(q),
                       key: q.cached ? const ValueKey('dns_cached') : null,
-                      style: MuseTextLevel.caption1.style(context, color: q.cached ? scheme.primary : scheme.onSurfaceVariant),
+                      style: MuseTextLevel.footnote.style(context, color: q.cached ? scheme.primary : scheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -210,7 +210,7 @@ class _Hint extends StatelessWidget {
           children: [
             Icon(icon, size: MuseSize.emptyIcon, color: scheme.onSurfaceVariant),
             const SizedBox(height: MuseSpace.s8),
-            Text(text, textAlign: TextAlign.center, style: MuseTextLevel.subheadline.style(context, color: scheme.onSurfaceVariant)),
+            Text(text, textAlign: TextAlign.center, style: MuseTextLevel.secondary.style(context, color: scheme.onSurfaceVariant)),
           ],
         ),
       ),

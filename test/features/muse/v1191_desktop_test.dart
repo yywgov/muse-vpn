@@ -465,10 +465,10 @@ void main() {
     );
 
     for (final large in [true, false]) {
-      testWidgets('1600 宽（${large ? '大标题页' : '普通页'}）：标题 24 / w600，与卡片左边缘对齐；内容宽 840', (t) async {
+      testWidgets('1600 宽（${large ? '大标题页' : '普通页'}）：标题 28 / w600（1.23.0 P4 pageTitle 28/34），与卡片左边缘对齐；内容宽 840', (t) async {
         await _pumpShell(t, const Size(1600, 1000), index: 2, /* 1.20.2：三栏，设置是第 3 项 */ child: page(large: large));
         final title = t.widget<Text>(find.byKey(const ValueKey('muse_page_title')));
-        expect(title.style!.fontSize, 24);
+        expect(title.style!.fontSize, MuseTextLevel.pageTitle.size);
         expect(title.style!.fontWeight, FontWeight.w600);
         final titleLeft = t.getTopLeft(find.byKey(const ValueKey('muse_page_title'))).dx;
         final cardLeft = t.getTopLeft(find.byKey(const ValueKey('row'))).dx;

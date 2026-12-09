@@ -642,7 +642,7 @@ class MuseNodeCard extends StatelessWidget {
                 flag == null ? name : museStripFlags(name),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: MuseTextLevel.subheadline.style(context, color: mt.text1, weight: highlighted ? FontWeight.w700 : FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
+                style: MuseTextLevel.secondary.style(context, color: mt.text1, weight: FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
               ),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -660,7 +660,7 @@ class MuseNodeCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           // 1.19.2: on the selected card the tag text is the card's own text colour (the accent on its
                           // 16 % tint read about 1.5:1 on the dark theme)
-                          style: MuseTextLevel.caption2.style(context, color: highlighted ? mt.text1 : mt.text2),
+                          style: MuseTextLevel.tag.style(context, color: highlighted ? mt.text1 : mt.text2),
                         ),
                       ),
                     )
@@ -680,10 +680,10 @@ class MuseNodeCard extends StatelessWidget {
                             children: [
                               TextSpan(
                                 text: parts.number,
-                                style: MuseTextLevel.subheadline.style(context, color: delayColor, weight: parts.unit.isEmpty ? FontWeight.w400 : FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, fontFeatures: MuseType.tabular),
+                                style: MuseTextLevel.secondary.style(context, color: delayColor, weight: parts.unit.isEmpty ? FontWeight.w400 : FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, fontFeatures: MuseType.tabular),
                               ),
                               if (parts.unit.isNotEmpty)
-                                TextSpan(text: ' ${parts.unit}', style: MuseTextLevel.caption2.style(context, color: mt.text2)),
+                                TextSpan(text: ' ${parts.unit}', style: MuseTextLevel.tag.style(context, color: mt.text2)),
                             ],
                           ),
                           maxLines: 1,

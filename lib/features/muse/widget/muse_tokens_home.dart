@@ -354,7 +354,7 @@ class MuseHomeLook {
     statusWeight: FontWeight.w600,
     statusDot: 6,
     uptime: 40,
-    uptimeWeight: FontWeight.w500,
+    uptimeWeight: FontWeight.w400, // 1.23.0 P5：中文只用 400 / 600
     uptimeTrack: -1,
     button: MuseHomeButton.pill,
     buttonSize: 44,

@@ -130,8 +130,9 @@ class AppTheme {
         iconColor: s.onSurfaceVariant,
         minTileHeight: MuseSize.rowMin,
         contentPadding: const EdgeInsets.symmetric(horizontal: MuseSpace.s16),
-        titleTextStyle: TextStyle(fontFamily: _family, fontFamilyFallback: fontFallback, fontSize: 16, height: 1.3, color: s.onSurface),
-        subtitleTextStyle: TextStyle(fontFamily: _family, fontFamilyFallback: fontFallback, fontSize: 13, height: 1.35, color: s.onSurfaceVariant),
+        // 1.23.0 P4：列表行引用字阶令牌（主文字 body 16/24、副文字 footnote 13/18），不再写字面量
+        titleTextStyle: _level(MuseTextLevel.body, s.onSurface),
+        subtitleTextStyle: _level(MuseTextLevel.footnote, s.onSurfaceVariant),
       ),
       // 1.22.0 第 2 段：按住开关时拇指鼓起（Material 自带按下变大）并变成透明玻璃，透出下面的轨道；松开回原样
       switchTheme: SwitchThemeData(
@@ -199,14 +200,23 @@ class AppTheme {
       (st) => IconThemeData(size: MuseIconSize.regular, color: st.contains(WidgetState.selected) ? s.onSecondaryContainer : s.onSurfaceVariant),
     ),
     labelTextStyle: WidgetStateProperty.resolveWith(
-      (st) => TextStyle(
-        fontFamily: _family,
-        fontFamilyFallback: fontFallback,
-        fontSize: 12,
-        fontWeight: st.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w500,
-        color: st.contains(WidgetState.selected) ? s.onSurface : s.onSurfaceVariant,
+      // 1.23.0 P4 / P6：底栏中文标签 12 → footnote 13，中文只用 400 / 600
+      (st) => _level(
+        MuseTextLevel.footnote,
+        st.contains(WidgetState.selected) ? s.onSurface : s.onSurfaceVariant,
+        weight: st.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
       ),
     ),
+  );
+
+  /// 1.23.0 P4：主题里的文字样式也取自 [MuseTextLevel]（字号 / 行高 / 字重），字体沿用主题字体。
+  TextStyle _level(MuseTextLevel l, Color color, {FontWeight? weight}) => TextStyle(
+    fontFamily: _family,
+    fontFamilyFallback: fontFallback,
+    fontSize: l.size,
+    height: l.lineHeight / l.size,
+    fontWeight: weight ?? l.weight,
+    color: color,
   );
 
   NavigationRailThemeData _rail(ColorScheme s) => NavigationRailThemeData(
@@ -215,14 +225,8 @@ class AppTheme {
     indicatorShape: MuseShape.full,
     selectedIconTheme: IconThemeData(size: MuseIconSize.regular, color: s.onSecondaryContainer),
     unselectedIconTheme: IconThemeData(size: MuseIconSize.regular, color: s.onSurfaceVariant),
-    selectedLabelTextStyle: TextStyle(fontFamily: _family, fontFamilyFallback: fontFallback, fontSize: 12, fontWeight: FontWeight.w600, color: s.onSurface),
-    unselectedLabelTextStyle: TextStyle(
-      fontFamily: _family,
-      fontFamilyFallback: fontFallback,
-      fontSize: 12,
-      fontWeight: FontWeight.w500,
-      color: s.onSurfaceVariant,
-    ),
+    selectedLabelTextStyle: _level(MuseTextLevel.footnote, s.onSurface, weight: FontWeight.w600),
+    unselectedLabelTextStyle: _level(MuseTextLevel.footnote, s.onSurfaceVariant),
   );
 
   CupertinoThemeData cupertinoThemeData(bool sysDark, ColorScheme? lightColorScheme, ColorScheme? darkColorScheme) {

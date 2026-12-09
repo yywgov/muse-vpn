@@ -340,7 +340,7 @@ class _DockItem extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final base = MuseTextLevel.caption1.style(
+    final base = MuseTextLevel.footnote.style(
       context,
       color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
       // 1.20.0: the two weights the Chinese face has (600 / 400)
@@ -481,7 +481,7 @@ class MuseSidebar extends StatelessWidget {
                                 Constants.appName,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: MuseTextLevel.subheadline.style(context, weight: FontWeight.w600).copyWith(shadows: museGlassHaloShadows(scheme)),
+                                style: MuseTextLevel.secondary.style(context, weight: FontWeight.w600).copyWith(shadows: museGlassHaloShadows(scheme)),
                               ),
                             ),
                             if (canExpand) toggle,
@@ -626,8 +626,8 @@ class _MuseNavItemState extends State<MuseNavItem> {
                                     widget.label,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: MuseTextLevel.callout
-                                        .style(context, color: color, weight: selected ? FontWeight.w600 : FontWeight.w500)
+                                    style: MuseTextLevel.body
+                                        .style(context, color: color, weight: selected ? FontWeight.w600 : FontWeight.w400)
                                         .copyWith(shadows: museGlassHaloShadows(scheme)),
                                   ),
                                 ),

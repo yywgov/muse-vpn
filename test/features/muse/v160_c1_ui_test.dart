@@ -105,9 +105,10 @@ void main() {
   });
 
   test('type ladder line heights', () {
-    expect(MuseTextLevel.values.length, 13);
-    expect(MuseTextLevel.body.size, 17);
-    expect(MuseTextLevel.caption2.lineHeight, 13);
+    // 1.23.0 P4：13 档合并为 7 档；正文 16/24，标签 11/14
+    expect(MuseTextLevel.values.length, 7);
+    expect(MuseTextLevel.body.size, 16);
+    expect(MuseTextLevel.tag.lineHeight, 14);
   });
 
   testWidgets('MuseCard nests one level up and shows selection by outline', (t) async {

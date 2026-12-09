@@ -154,7 +154,7 @@ class MuseSectionGroup extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(title!, style: MuseTextLevel.footnote.style(context, color: scheme.onSurfaceVariant, weight: FontWeight.w600)),
-                if (summary != null) Text(summary!, style: MuseTextLevel.caption1.style(context, color: scheme.onSurfaceVariant)),
+                if (summary != null) Text(summary!, style: MuseTextLevel.footnote.style(context, color: scheme.onSurfaceVariant)),
               ],
             ),
           ),

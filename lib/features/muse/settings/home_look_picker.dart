@@ -171,7 +171,7 @@ class MuseChoiceCard extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: MuseTextLevel.subheadline.style(
+                  style: MuseTextLevel.secondary.style(
                     context,
                     color: selected ? mt.text1 : mt.text2,
                     weight: selected ? FontWeight.w600 : FontWeight.w400,

@@ -136,7 +136,7 @@ class MuseSubSwitcher extends HookConsumerWidget {
 
   /// 默认标题字样
   static TextStyle defaultStyle(BuildContext context) =>
-      museDeskWide(context) ? MuseScaffold.deskTitle(context) : MuseTextLevel.title2.style(context, weight: FontWeight.w600);
+      museDeskWide(context) ? MuseScaffold.deskTitle(context) : MuseTextLevel.title.style(context, weight: FontWeight.w600);
 
   /// 名称后 ▾ 与左右内边距占的宽度
   static const chromeWidth = MuseSpace.s4 * 3 + MuseIconSize.regular;
@@ -364,7 +364,7 @@ class _SubRow extends ConsumerWidget {
                   profile.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: MuseTextLevel.callout.style(context, weight: active ? FontWeight.w600 : FontWeight.w400),
+                  style: MuseTextLevel.body.style(context, weight: active ? FontWeight.w600 : FontWeight.w400),
                 ),
                 if (bar != null) ...[
                   const SizedBox(height: MuseSpace.s8),
@@ -468,12 +468,12 @@ class MuseNodesEmpty extends HookConsumerWidget {
                 children: [
                   Icon(Icons.link_outlined, size: MuseIconSize.large, color: mt.text3),
                   const SizedBox(height: MuseSpace.s16),
-                  Text('还没有订阅', textAlign: TextAlign.center, style: MuseTextLevel.title3.style(context)),
+                  Text('还没有订阅', textAlign: TextAlign.center, style: MuseTextLevel.title.style(context)),
                   const SizedBox(height: MuseSpace.s8),
                   Text(
                     '添加订阅链接后，节点会列在这里，可以测速和切换。',
                     textAlign: TextAlign.center,
-                    style: MuseTextLevel.subheadline.style(context, color: mt.text2),
+                    style: MuseTextLevel.secondary.style(context, color: mt.text2),
                   ),
                   const SizedBox(height: MuseSpace.s24),
                   const MuseClipboardOfferTile(),

@@ -535,13 +535,13 @@ void main() {
   });
 
   group('电脑窗口', () {
-    testWidgets('1280 宽：标题 24/600，弹层是挂在标题下的 440 宽浮层', (t) async {
+    testWidgets('1280 宽：标题 28/600（1.23.0 P4 pageTitle），弹层是挂在标题下的 440 宽浮层', (t) async {
       final c = await _container(t);
       final router = await _pumpApp(t, c, desktop: true, size: const Size(1280, 800));
       router.go('/nodes');
       await _settle(t);
       final title = t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('nodes_sub_switcher')), matching: find.text('机场订阅')));
-      expect(title.style!.fontSize, 24);
+      expect(title.style!.fontSize, 28);
       expect(title.style!.fontWeight, FontWeight.w600);
       final sw = t.getRect(find.byKey(const ValueKey('nodes_sub_switcher')));
       await t.tap(find.byKey(const ValueKey('nodes_sub_switcher')));
