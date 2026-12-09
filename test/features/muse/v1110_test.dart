@@ -533,6 +533,28 @@ void main() {
       expect(museDelayParts(const MuseDelayView(MuseDelayKind.timeout, 0)), (number: '超时', unit: ''));
     });
 
+    testWidgets('1.23.0 P1：模式栏固定在头部不随列表滚动；列表滚离顶部时头部下沿 16dp 渐隐', (t) async {
+      await _pump(t, _screens.first, Brightness.light, 1, const MuseNodesPage(), _Opts(prefs: const {'muse_node_layout': 'list'}, group: _group(selected: '🇭🇰 香港 01')));
+      final bar = find.byKey(const ValueKey('node_mode_bar'));
+      expect(bar, findsOneWidget);
+      expect(find.ancestor(of: bar, matching: find.byType(CustomScrollView)), findsNothing, reason: '模式栏不在列表里');
+      final edge = t.state<MuseScrollEdgeState>(find.byKey(const ValueKey('node_scroll_edge')));
+      final list = find.descendant(of: find.byKey(const ValueKey('node_scroll_edge')), matching: find.byType(Scrollable)).first;
+      // 列表在模式栏下面开始
+      expect(t.getRect(list).top, greaterThanOrEqualTo(t.getRect(bar).bottom));
+      final barTop = t.getRect(bar).top;
+      await t.drag(list, const Offset(0, -300));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(t.getRect(bar).top, barTop, reason: '模式栏不动');
+      expect(edge.topOpacity, 1);
+      final fade = find.byKey(const ValueKey('muse_scroll_edge_top'));
+      expect(fade, findsOneWidget);
+      expect(t.getSize(fade).height, MuseScrollEdge.topExtent);
+      expect(t.getRect(fade).top, t.getRect(list).top);
+      _clean(t);
+      await _done(t);
+    });
+
     for (final s in _screens) {
       for (final b in Brightness.values) {
         testWidgets('节点页 cards + mode bar, ${s.name} ${b.name}', (t) async {

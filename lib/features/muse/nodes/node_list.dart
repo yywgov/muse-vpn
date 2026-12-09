@@ -430,6 +430,9 @@ class MuseNodeList extends HookConsumerWidget {
     // 测速 and ⋯ out of sight. The sheet and the side column keep them in the list.
     final showSearch = searching.value && nodeTotal > 6;
     final children = <Widget>[if (embedded) toolbar];
+    // 1.23.0 P1：模式栏（手动选择 / 自动最快）固定在头部，不随列表滚动；嵌入时仍在列表里
+    final pinned = <Widget>[];
+    final modeHost = embedded ? children : pinned;
     Widget? searchField;
     if (showSearch) {
       searchField = Padding(
@@ -748,9 +751,12 @@ class MuseNodeList extends HookConsumerWidget {
             })
           : const <MuseNodeMode>[];
       if (modes.isNotEmpty && !selecting.value && !filtering) {
-        children.add(
+        modeHost.add(
           Padding(
-            padding: EdgeInsets.fromLTRB(margin, MuseSpace.s4, margin, MuseSpace.s4),
+            key: const ValueKey('node_mode_bar_pinned'),
+            padding: embedded
+                ? EdgeInsets.fromLTRB(margin, MuseSpace.s4, margin, MuseSpace.s4)
+                : EdgeInsets.fromLTRB(margin, MuseSpace.s8, margin, MuseSpace.s8),
             child: MuseNodeModeBar(
               modes: modes,
               selected: museNodeModeOf(modes, group.selected),
@@ -775,9 +781,9 @@ class MuseNodeList extends HookConsumerWidget {
         );
         // 1.12.0: 自动最快 can be limited to one region (shown only while 自动最快 is in use)
         if (group.selected == museAutoFastestTag) {
-          children.add(
+          modeHost.add(
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: margin),
+              padding: embedded ? EdgeInsets.symmetric(horizontal: margin) : EdgeInsets.fromLTRB(margin, 0, margin, MuseSpace.s8),
               child: MuseAutoRegionRow(regions: [for (final e in nodes) regionOf(e)]),
             ),
           );
@@ -887,7 +893,9 @@ class MuseNodeList extends HookConsumerWidget {
         else
           toolbar,
         ?searchField,
-        Expanded(child: refresh),
+        ...pinned,
+        // 1.23.0 P1 / P2：列表进入固定头部时 16dp 渐隐，底部 24dp
+        Expanded(child: MuseScrollEdge(key: const ValueKey('node_scroll_edge'), child: refresh)),
       ],
     );
     if (!selecting.value || group == null) return framed;

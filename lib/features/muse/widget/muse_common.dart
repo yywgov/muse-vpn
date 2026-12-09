@@ -3,6 +3,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/muse/data/chuanyun_platform.dart';
@@ -214,4 +215,116 @@ class _MuseMaskedUrlState extends State<MuseMaskedUrl> {
       ),
     ],
   );
+}
+
+/// 1.23.0 P2 / P1：滚动边缘渐隐。可滚动内容进入固定栏（顶部）或底栏（底部）时，不再硬切：
+/// 在边缘铺一条页面底色 α 1 → 0 的渐变（顶部 [top] = 16、底部 [bottom] = 24）。
+/// 只在内容「滚离边缘」时出现：渐变的不透明度跟着离边缘的距离走（0 → [top] 像素内从 0 到 1），
+/// 不用动画控制器，手指停下就停下，动效档位与系统「移除动画」都不受影响（没有动画可移除）。
+/// 只听 depth 0 的滚动；渐变层不接收点按；不重建 [child]。
+class MuseScrollEdge extends StatefulWidget {
+  const MuseScrollEdge({
+    super.key,
+    required this.child,
+    this.top = MuseScrollEdge.topExtent,
+    this.bottom = MuseScrollEdge.bottomExtent,
+    this.bottomInset = 0,
+    this.color,
+  });
+
+  /// 顶部渐隐高度
+  static const topExtent = 16.0;
+
+  /// 底部渐隐高度
+  static const bottomExtent = 24.0;
+
+  final Widget child;
+
+  /// 顶部渐隐高度（0 = 不要）
+  final double top;
+
+  /// 底部渐隐高度（0 = 不要）
+  final double bottom;
+
+  /// 底部渐隐离可滚动区域下沿多高（例如悬浮底栏的高度：渐隐落在底栏顶边上）
+  final double bottomInset;
+
+  /// 渐隐用的底色，默认页面底色
+  final Color? color;
+
+  @override
+  State<MuseScrollEdge> createState() => MuseScrollEdgeState();
+}
+
+class MuseScrollEdgeState extends State<MuseScrollEdge> {
+  final _before = ValueNotifier<double>(0);
+  final _after = ValueNotifier<double>(0);
+
+  /// 顶部渐隐当前不透明度（测试用）
+  double get topOpacity => widget.top <= 0 ? 0 : (_before.value / widget.top).clamp(0.0, 1.0);
+
+  /// 底部渐隐当前不透明度（测试用）
+  double get bottomOpacity => widget.bottom <= 0 ? 0 : (_after.value / widget.bottom).clamp(0.0, 1.0);
+
+  bool _onMetrics(ScrollMetrics m, int depth) {
+    if (depth != 0 || m.axis != Axis.vertical) return false;
+    _before.value = m.extentBefore;
+    _after.value = m.extentAfter;
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _before.dispose();
+    _after.dispose();
+    super.dispose();
+  }
+
+  Widget _fade(ValueNotifier<double> v, double extent, {required bool top}) {
+    final base = widget.color ?? MuseSurface.page.color(Theme.of(context).colorScheme);
+    return Positioned(
+      left: 0,
+      right: 0,
+      top: top ? 0 : null,
+      bottom: top ? null : widget.bottomInset,
+      height: extent,
+      child: IgnorePointer(
+        child: ValueListenableBuilder<double>(
+          valueListenable: v,
+          builder: (context, d, _) {
+            final o = (d / extent).clamp(0.0, 1.0);
+            if (o == 0) return const SizedBox.shrink();
+            return DecoratedBox(
+              key: ValueKey(top ? 'muse_scroll_edge_top' : 'muse_scroll_edge_bottom'),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: top ? Alignment.topCenter : Alignment.bottomCenter,
+                  end: top ? Alignment.bottomCenter : Alignment.topCenter,
+                  colors: [base.withValues(alpha: base.a * o), base.withValues(alpha: 0)],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollMetricsNotification>(
+      onNotification: (n) => _onMetrics(n.metrics, n.depth),
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) => _onMetrics(n.metrics, n.depth),
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            widget.child,
+            if (widget.top > 0) _fade(_before, widget.top, top: true),
+            if (widget.bottom > 0) _fade(_after, widget.bottom, top: false),
+          ],
+        ),
+      ),
+    );
+  }
 }
