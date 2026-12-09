@@ -354,7 +354,8 @@ void main() {
     });
 
     test('版本 1.22.0+220：更新说明 4 条、CHANGELOG.md 2026-12-08', () {
-      expect(_src('pubspec.yaml'), contains('version: 1.22.0+220'));
+      // 1.23.0 起不再是最新一条：版本号放宽到 1.2x
+      expect(_src('pubspec.yaml'), contains(RegExp(r'version: 1\.2\d\.\d+\+2\d\d')));
       final changelog = _src('lib/features/muse/data/changelog.dart');
       expect(changelog, contains("'1.22.0': ["));
       expect(changelog.indexOf("'1.22.0'"), lessThan(changelog.indexOf("'1.21.0'")));
