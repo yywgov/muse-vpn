@@ -471,37 +471,37 @@ void main() {
       expect(manifest, contains('android:icon="@mipmap/ic_launcher"'));
     });
 
-    // 1.22.0：图标换成 3D「瓷白山·云带」：自适应图标前景 / 单色层是位图，背景是 #3D8CCB→#1E5E97 渐变
-    test('1.22.0 launcher icon: bitmap foreground + monochrome, gradient background, legacy webp, no banner', () {
+    // 1.25.0：图标恢复 1.21.0 的「山 + 云」字形，并改成透明底的不规则图标（用户 2026-12-11）
+    test('1.25.0 launcher icon: 1.21 glyph, transparent irregular mipmaps, adaptive layers without a plate', () {
       const res = 'android/app/src/main/res';
       for (final f in ['ic_launcher', 'ic_launcher_round']) {
         final xml = File('$res/mipmap-anydpi-v26/$f.xml').readAsStringSync();
-        expect(xml, contains('<background android:drawable="@drawable/ic_launcher_background"/>'), reason: f);
+        expect(xml, contains('<background android:drawable="@android:color/transparent"/>'), reason: f);
         expect(xml, contains('<foreground android:drawable="@drawable/ic_launcher_foreground"/>'), reason: f);
         expect(xml, contains('<monochrome android:drawable="@drawable/ic_launcher_monochrome"/>'), reason: f);
       }
-      // 前景不再是矢量（同名 xml 会和位图冲突）
-      expect(File('$res/drawable/ic_launcher_foreground.xml').existsSync(), isFalse);
+      // 前景 / 单色是矢量，3D 位图层已删
+      final fg = File('$res/drawable/ic_launcher_foreground.xml').readAsStringSync();
+      expect(fg, contains('M33,66 L54,28 L75,66'));
+      expect(fg, contains('#FF3B8BFF'));
+      expect(fg, contains('android:scaleX="0.66"'), reason: '字形 + 描边在 66dp 安全区内');
+      expect(File('$res/drawable/ic_launcher_monochrome.xml').readAsStringSync(), contains('M33,66 L54,28 L75,66'));
       for (final dpi in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
         for (final f in ['ic_launcher_foreground.png', 'ic_launcher_monochrome.png']) {
-          expect(File('$res/drawable-$dpi/$f').existsSync(), isTrue, reason: '$dpi/$f');
+          expect(File('$res/drawable-$dpi/$f').existsSync(), isFalse, reason: '$dpi/$f');
         }
         for (final f in ['ic_launcher.webp', 'ic_launcher_round.webp']) {
-          expect(File('$res/mipmap-$dpi/$f').existsSync(), isTrue, reason: '$dpi/$f');
+          final b = File('$res/mipmap-$dpi/$f').readAsBytesSync();
+          // 无损 WebP（VP8L），带透明通道：不是满版底板
+          expect(String.fromCharCodes(b.sublist(12, 16)), 'VP8L', reason: '$dpi/$f');
+          expect(b[24] & 0x10, isNonZero, reason: '$dpi/$f 应带透明通道');
         }
       }
-      final bg = File('$res/drawable/ic_launcher_background.xml').readAsStringSync();
-      expect(bg, contains('#FF3D8CCB'));
-      expect(bg, contains('#FF1E5E97'));
       final splash = File('$res/drawable/android12splash.xml').readAsStringSync();
-      expect(splash, contains('@drawable/ic_launcher_foreground'));
-      expect(splash, contains('#FF3D8CCB'));
-      expect(splash, isNot(contains('#FF3B8BFF')), reason: '旧蓝色不再出现');
+      expect(splash, contains('#FF3B8BFF'), reason: 'Android 12 启动屏回到 1.21 的渐变圆盘');
       expect(File('$res/mipmap-xhdpi/ic_banner.png').existsSync(), isFalse);
       final gen = File('tool/gen_icons.py').readAsStringSync();
-      expect(gen, isNot(contains('ic_banner')));
-      expect(gen, contains("tool/brand"));
-      // 通知小图标用单色字形，不用启动器前景位图
+      expect(gen, contains('icon_transparent'));
       expect(File('$kt/bg/BoxService.kt').readAsStringSync(), isNot(contains('R.drawable.ic_launcher_foreground')));
     });
 

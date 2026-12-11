@@ -1,32 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 穿云 1.22.0 Android 12+ 启动页图标：景泰蓝渐变圆盘（108 画布里直径 72，落在系统 2/3 圆内）
-     + 3D 图标前景位图（@drawable/ic_launcher_foreground）。前景用百分比内缩，随系统给的图标尺寸等比缩放。 -->
-<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:aapt="http://schemas.android.com/aapt">
-    <item>
-        <vector
-            android:width="108dp"
-            android:height="108dp"
-            android:viewportWidth="108"
-            android:viewportHeight="108">
-            <path android:pathData="M54,18 A36,36 0 1,1 53.99,18 Z">
-                <aapt:attr name="android:fillColor">
-                    <gradient
-                        android:type="linear"
-                        android:startX="18"
-                        android:startY="18"
-                        android:endX="90"
-                        android:endY="90">
-                        <item android:offset="0" android:color="#FF3D8CCB" />
-                        <item android:offset="1" android:color="#FF1E5E97" />
-                    </gradient>
-                </aapt:attr>
-            </path>
-        </vector>
-    </item>
-    <item>
-        <inset
-            android:drawable="@drawable/ic_launcher_foreground"
-            android:inset="11.5%" />
-    </item>
-</layer-list>
+<!-- 穿云 Android 12+ splash icon: gradient disc with the glyph. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M54,18 A36,36 0 1,1 53.99,18 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="18"
+                android:startY="18"
+                android:endX="90"
+                android:endY="90">
+                <item android:offset="0" android:color="#FF3B8BFF" />
+                <item android:offset="1" android:color="#FF1A4FD6" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.5" android:scaleY="0.5" android:translateY="2">
+        <path android:pathData="M33,66 L54,28 L75,66" android:strokeColor="#FFFFFFFF" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+        <path android:pathData="M18,74 C22,66 30,64 36,67 C40,60 50,58 56,64 C62,58 74,60 76,67 C82,64 90,68 90,74" android:strokeColor="#FFFFFFFF" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000"/>
+    </group>
+</vector>

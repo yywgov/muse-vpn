@@ -1,88 +1,119 @@
-# 穿云 1.22.0：App 图标「瓷白山·云带」（3D）→ Android 启动器 / 启动页 + Windows app_icon.ico。
-# 源图在 tool/brand/（由 3D 渲染管线产出，本脚本只做裁切、缩放、合成，不重新渲染）：
-#   full_1024.png        景泰蓝底板 #3D8CCB→#1E5E97（圆角 22.37%）+ 3D 字形 + 底板投影
-#   fg_1024.png          自适应图标前景（108dp 画布，字形在 33dp 安全圆内）
-#   mono_1024.png        自适应图标单色层（Android 13+ 主题图标）
-#   flat_{16..48}.png    像素对齐的平面版（带底板），Windows 小尺寸用
-#   master_1024.png      字形母版（透明底，云带已压暗 4%），仅存档
-# 用法：python3 tool/gen_icons.py（仓库根目录运行，需要 Pillow 和 numpy）
-import os
-import numpy as np
+# 穿云: renders launcher/splash PNGs from the icon design (design/chuanyun/app_icon.svg).
+# 1.25.0: launcher mipmaps are the transparent, irregular glyph (no plate); adaptive layers are vectors in res/drawable.
+# Usage: python3 tool/gen_icons.py  (run from repo root; needs Pillow)
 from PIL import Image, ImageDraw
+import os
 
-BRAND = 'tool/brand'
-RES = 'android/app/src/main/res'
-PLATE_TOP = (0x3D, 0x8C, 0xCB)
-PLATE_BOTTOM = (0x1E, 0x5E, 0x97)
+C0 = (0x3B, 0x8B, 0xFF); C1 = (0x1A, 0x4F, 0xD6)
+PEAK = [(33, 66), (54, 28), (75, 66)]
+CLOUD = [(18, 74), [(22, 66), (30, 64), (36, 67)], [(40, 60), (50, 58), (56, 64)],
+         [(62, 58), (74, 60), (76, 67)], [(82, 64), (90, 68), (90, 74)]]
 
+def bez(p0, c1, c2, p3, n=24):
+    out = []
+    for i in range(1, n + 1):
+        t = i / n; u = 1 - t
+        out.append((u**3*p0[0]+3*u*u*t*c1[0]+3*u*t*t*c2[0]+t**3*p3[0],
+                    u**3*p0[1]+3*u*u*t*c1[1]+3*u*t*t*c2[1]+t**3*p3[1]))
+    return out
 
-def load(name):
-    return Image.open(f'{BRAND}/{name}').convert('RGBA')
+def cloud_pts():
+    pts = [CLOUD[0]]; cur = CLOUD[0]
+    for seg in CLOUD[1:]:
+        pts += bez(cur, seg[0], seg[1], seg[2]); cur = seg[2]
+    return pts
 
+def glyph(draw, s, scale=1.0, dy=7, ox=0, oy=0, color=(255, 255, 255, 255)):
+    # coordinates in the 108 design box, scaled about the centre
+    def tr(p):
+        x, y = p[0], p[1] + dy
+        x = 54 + (x - 54) * scale; y = 54 + (y - 54) * scale
+        return (x * s + ox, y * s + oy)
+    w = max(1, round(6 * scale * s))
+    for pts in (PEAK, cloud_pts()):
+        P = [tr(p) for p in pts]
+        draw.line(P, fill=color, width=w, joint='curve')
+        r = w / 2
+        for q in (P[0], P[-1]):
+            draw.ellipse([q[0]-r, q[1]-r, q[0]+r, q[1]+r], fill=color)
 
-def premul_resize(im, size):
-    """在预乘 alpha 下缩放，杜绝深色 / 彩色描边；alpha 很小的像素去饱和，避免反预乘的取整误差变成纯色。"""
-    out = im.convert('RGBa').resize(size, Image.LANCZOS).convert('RGBA')
-    a = np.array(out)
-    lo = a[..., 3] < 16
-    a[lo, :3] = a[lo, :3].mean(-1, keepdims=True).astype(np.uint8)
-    return Image.fromarray(a, 'RGBA')
+def gradient(size):
+    img = Image.new('RGBA', (size, size))
+    px = img.load()
+    for y in range(size):
+        for x in range(size):
+            t = (x + y) / (2 * (size - 1))
+            px[x, y] = tuple(round(C0[i] + (C1[i]-C0[i]) * t) for i in range(3)) + (255,)
+    return img
 
+def glyph_mask(big, scale, dy, width_units):
+    """The glyph (peak + cloud strokes, round caps) as an L mask on a big x big canvas."""
+    m = Image.new('L', (big, big), 0)
+    d = ImageDraw.Draw(m)
+    s = big / 108
+    def tr(p):
+        x, y = p[0], p[1] + dy
+        return ((54 + (x - 54) * scale) * s, (54 + (y - 54) * scale) * s)
+    r = width_units * scale * s / 2
+    # stamp discs along the path (every <= 1/3 px): clean round strokes without the seams PIL's
+    # wide polylines leave at the cloud's joins
+    for pts in (PEAK, cloud_pts()):
+        P = [tr(p) for p in pts]
+        for a, b in zip(P, P[1:]):
+            n = max(1, int(((b[0]-a[0])**2 + (b[1]-a[1])**2) ** 0.5 * 3))
+            for i in range(n + 1):
+                t = i / n; x = a[0] + (b[0]-a[0]) * t; y = a[1] + (b[1]-a[1]) * t
+                d.ellipse([x-r, y-r, x+r, y+r], fill=255)
+    return m
 
-def gradient(n):
-    """与 3D 管线的底板同一渐变：左上 → 右下 #3D8CCB→#1E5E97，上半部一层白 8% → 0 的釉面高光。"""
-    y, x = np.mgrid[0:n, 0:n] / (n - 1)
-    t = (x + y) / 2
-    a = np.zeros((n, n, 4), np.float32)
-    for i in range(3):
-        a[..., i] = PLATE_TOP[i] + (PLATE_BOTTOM[i] - PLATE_TOP[i]) * t
-    hl = np.clip(1 - y / 0.55, 0, 1) ** 1.6 * 0.08
-    a[..., :3] = a[..., :3] * (1 - hl[..., None]) + 255 * hl[..., None]
-    a[..., 3] = 255
-    return Image.fromarray(np.clip(a + 0.5, 0, 255).astype(np.uint8), 'RGBA')
+# 1.25.0（用户 2026-12-11）：图标恢复 1.21.0 的「山 + 云」字形，并改成不规则的透明底——不要蓝色底板，
+# 字形本身用 1.21 的品牌渐变（#3B8BFF → #1A4FD6）着色，外圈一道白色描边（KEY 个设计单位），浅色、深色壁纸上都看得清。
+# 字形（含描边）宽约占画布 84%，上下居中。
+STROKE = 7.0   # 字形笔画（1.21 为 6，去掉底板后略加粗）
+KEY = 2.4      # 白色描边宽（每侧）
+GLYPH_SCALE = 1.22   # 字形 x 18..90 → 宽 (72 + STROKE + 2*KEY) * scale ≈ 0.84 * 108
+GLYPH_DY = 3         # 字形 y 28..74 的中心 51 → 下移 3 到画布中线 54
 
+def icon_transparent(size):
+    S = 4; big = size * S
+    key = glyph_mask(big, GLYPH_SCALE, GLYPH_DY, STROKE + 2 * KEY)
+    body = glyph_mask(big, GLYPH_SCALE, GLYPH_DY, STROKE)
+    out = Image.new('RGBA', (big, big), (0, 0, 0, 0))
+    out.paste(Image.new('RGBA', (big, big), (255, 255, 255, 255)), (0, 0), key)
+    out.paste(gradient(big), (0, 0), body)
+    return out.resize((size, size), Image.LANCZOS)
 
-def circle_mask(n, ss=4):
-    big = Image.new('L', (n * ss, n * ss), 0)
-    ImageDraw.Draw(big).ellipse([0, 0, n * ss - 1, n * ss - 1], fill=255)
-    return big.resize((n, n), Image.BOX)
+def icon(size, shape):
+    """1.21.0 原样：渐变底板 + 白色字形（Play 512、Android 12 前的启动屏用）。"""
+    S = 4; big = size * S
+    img = gradient(big)
+    d = ImageDraw.Draw(img)
+    glyph(d, big / 108, scale=0.78, dy=3)
+    mask = Image.new('L', (big, big), 0)
+    md = ImageDraw.Draw(mask)
+    if shape == 'round':
+        md.ellipse([0, 0, big-1, big-1], fill=255)
+    else:
+        md.rounded_rectangle([0, 0, big-1, big-1], radius=big*0.22, fill=255)
+    out = Image.new('RGBA', (big, big), (0, 0, 0, 0))
+    out.paste(img, (0, 0), mask)
+    return out.resize((size, size), Image.LANCZOS)
 
+res = 'android/app/src/main/res'
+for name, px in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)]:
+    t = icon_transparent(px)
+    t.save(f'{res}/mipmap-{name}/ic_launcher.webp', 'WEBP', lossless=True)
+    t.save(f'{res}/mipmap-{name}/ic_launcher_round.webp', 'WEBP', lossless=True)
+# pre-Android-12 splash: the round icon, centred by the layer-list (1.21.0 原样)
+icon(288, 'round').save(f'{res}/drawable-xxxhdpi/splash.png')
+icon(288, 'round').save('assets/images/source/splash.png')
+# Play 512 保留满版（商店要求不透明方图）
+icon(512, 'square').save('android/app/src/main/ic_launcher-playstore.png')
+print('ok')
 
-full = load('full_1024.png')
-N = full.width
-# 满版方图：完整图叠在同一渐变上，圆角外的透明角被底色补满（Play 商店图标要求满版，由商店统一加遮罩）
-square = gradient(N)
-square.alpha_composite(full)
-# 圆形：满版方图裁成圆（圆完全落在圆角方形以内，字形离圆边留 ≥10%）
-round_ = square.copy()
-round_.putalpha(circle_mask(N))
-
-# ---------------- Android ----------------
-# 旧版启动器（Android 7.1 及以下 / 不认自适应图标的桌面）：方圆角 = 完整图，圆形 = 圆裁切
-for dpi, px in [('mdpi', 48), ('hdpi', 72), ('xhdpi', 96), ('xxhdpi', 144), ('xxxhdpi', 192)]:
-    premul_resize(full, (px, px)).save(f'{RES}/mipmap-{dpi}/ic_launcher.webp', 'WEBP', lossless=True)
-    premul_resize(round_, (px, px)).save(f'{RES}/mipmap-{dpi}/ic_launcher_round.webp', 'WEBP', lossless=True)
-
-# 自适应图标（API 26+）：前景 / 单色层为位图（108dp），背景是 drawable/ic_launcher_background.xml 的矢量渐变
-fg = load('fg_1024.png')
-mono = load('mono_1024.png')
-for dpi, px in [('mdpi', 108), ('hdpi', 162), ('xhdpi', 216), ('xxhdpi', 324), ('xxxhdpi', 432)]:
-    os.makedirs(f'{RES}/drawable-{dpi}', exist_ok=True)
-    premul_resize(fg, (px, px)).save(f'{RES}/drawable-{dpi}/ic_launcher_foreground.png', optimize=True)
-    premul_resize(mono, (px, px)).save(f'{RES}/drawable-{dpi}/ic_launcher_monochrome.png', optimize=True)
-
-# Android 12 以下的启动页（launch_background.xml 居中放 @drawable/splash）：圆形图标
-premul_resize(round_, (288, 288)).save(f'{RES}/drawable-xxxhdpi/splash.png', optimize=True)
-# Play 商店 512：满版方图
-premul_resize(square, (512, 512)).convert('RGB').save('android/app/src/main/ic_launcher-playstore.png', optimize=True)
-# 1.22.0：不再生成旧的 TV 横幅图（xhdpi 320×180，没有任何地方引用）
-print('android ok')
-
-# ---------------- Windows ----------------
-# app_icon.ico：16/20/24/32/48 用像素对齐的平面版，64/128/256 用 3D 完整图
-frames = [load(f'flat_{n}.png') for n in (16, 20, 24, 32, 48)]
-frames += [premul_resize(full, (n, n)) for n in (64, 128, 256)]
-big = frames[-1]
-big.save('windows/runner/resources/app_icon.ico', format='ICO',
-         sizes=[f.size for f in frames], append_images=frames[:-1])
-print('windows ok')
+# TV banner (legacy, xhdpi 320x180): light background with the blue glyph
+S = 4
+b = Image.new('RGBA', (320*S, 180*S), (0xF0, 0xF3, 0xFA, 255))
+glyph(ImageDraw.Draw(b), 1.3*S, scale=1.0, dy=7, ox=(160-54*1.3)*S, oy=(90-58*1.3)*S, color=(0x2F, 0x6B, 0xFF, 255))
+b.resize((320, 180), Image.LANCZOS).save(f'{res}/mipmap-xhdpi/ic_banner.png')
+print('banner ok')
