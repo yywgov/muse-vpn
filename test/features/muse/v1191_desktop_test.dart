@@ -272,7 +272,7 @@ void main() {
       expect(find.byKey(const ValueKey('home_desk_columns')), findsNothing);
       expect(find.byKey(const ValueKey('home_status_desk')), findsNothing);
       final w = t.getSize(find.byKey(const ValueKey('muse_route_arc'))).width;
-      expect(_mapHeight(t), closeTo(museHeroMapHeight(w), 0.5));
+      expect(_mapHeight(t), closeTo(museHeroMapHeight(w, dock: true), 0.5));
       expect(t.getSize(find.byKey(const ValueKey('home_connect_press'))).width, MuseHomeA.button);
       expect(find.byKey(const ValueKey('muse_route_caption')), findsNothing);
       await _done(t);

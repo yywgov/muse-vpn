@@ -211,7 +211,9 @@ void main() {
       final timer = tester.getCenter(find.byKey(const ValueKey('home_timer')));
       final pill = tester.getCenter(find.byKey(const ValueKey('home_mode_pill')));
       final button = tester.getCenter(find.byKey(const ValueKey('home_connect_shape')));
-      for (final c in [timer, pill, button]) {
+      // 1.24.0：连接钮在底部连接条里，不再与状态同一行
+      expect(button.dy, greaterThan(dot.dy));
+      for (final c in [timer, pill]) {
         expect((c.dy - dot.dy).abs(), lessThan(6));
       }
       expect(find.byKey(const ValueKey('home_tiles_rule_1')), findsOneWidget);

@@ -18,7 +18,9 @@ String? museRouteNodeName(OutboundGroup? group) {
 }
 
 /// 1.20.0：连接卡上的地图高度（卡宽 / [MuseHomeA.mapAspect]，148–220）。
-double museHeroMapHeight(double width) => (width / MuseHomeA.mapAspect).clamp(MuseHomeA.mapMin, MuseHomeA.mapMax);
+double museHeroMapHeight(double width, {bool dock = false}) => dock
+    ? (width / MuseHomeA.dockMapAspect).clamp(MuseHomeA.dockMapMin, MuseHomeA.dockMapMax)
+    : (width / MuseHomeA.mapAspect).clamp(MuseHomeA.mapMin, MuseHomeA.mapMax);
 
 /// 1.20.0：地图要高亮的国家——出口位置的地区（实测优先，否则按节点名旗帜 / 名称），都没有时按节点名取地区代码。
 String? museHeroRegion(MuseExitPlace exit, String? nodeName) =>
@@ -26,7 +28,10 @@ String? museHeroRegion(MuseExitPlace exit, String? nodeName) =>
 
 /// 1.20.0：连接卡的地图——未连接整幅世界全灰、无弧线；已连接按本机 + 节点所在国家取景，只有该国点阵变已连接色。
 class MuseHeroMap extends ConsumerWidget {
-  const MuseHeroMap({super.key, required this.surface});
+  const MuseHeroMap({super.key, required this.surface, this.dock = false});
+
+  /// 1.24.0：底部连接条旁的连接卡，地图更高
+  final bool dock;
 
   /// 连接卡的底色（城市名描边、高亮色对比度按它算）
   final Color surface;
@@ -54,7 +59,7 @@ class MuseHeroMap extends ConsumerWidget {
           connecting: link == MuseLinkState.connecting,
           exit: exit,
           shares: shares,
-          height: museHeroMapHeight(c.maxWidth),
+          height: museHeroMapHeight(c.maxWidth, dock: dock),
           showCaption: false,
           dotColor: mt.text1.withValues(alpha: mt.dark ? MuseHomeA.dotAlphaDark : MuseHomeA.dotAlphaLight),
           surface: surface,

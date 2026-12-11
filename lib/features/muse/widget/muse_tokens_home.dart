@@ -78,6 +78,11 @@ abstract final class MuseHomeA {
   static const mapMin = 148.0;
   static const mapMax = 220.0;
 
+  /// 1.24.0 底部连接条下的连接卡：航图是主视觉，更高（卡宽 / 1.7，200–300）
+  static const dockMapAspect = 1.7;
+  static const dockMapMin = 200.0;
+  static const dockMapMax = 300.0;
+
   /// 点阵透明度（正文色上）
   static const dotAlphaLight = 0.20;
   static const dotAlphaDark = 0.22;
@@ -372,4 +377,13 @@ class MuseHomeLook {
   };
 
   static MuseHomeLook fromKey(String? key) => of(MuseHomeLookKind.fromKey(key));
+}
+
+/// 1.24.0 首页底部连接条的尺寸：条高 = 连接钮 + 上下各 8，浮在底栏上方留 [gap]；列表末尾多留 [reserve]
+class MuseDockSize {
+  const MuseDockSize._();
+  static const button = 56.0;
+  static const radius = 36.0;
+  static const gap = 8.0;
+  static const reserve = 88.0;
 }

@@ -142,13 +142,15 @@ class MuseHomePage extends HookConsumerWidget {
     // window or phone (the side bar's brand row and the window's title bar already say it) — the top
     // is one 48 high tool row (subscription · nodes, and 编辑首页) in its place.
     final desk = museDeskWide(context) && hasProfile == true;
+    // 1.24.0：手机 / 窄窗的新首页 = 航图 + 底部连接条（经典首页、电脑双栏不变）
+    final dock = !desk && hasProfile == true && ref.watch(MusePrefs.homeStyle) != 'classic' && MediaQuery.sizeOf(context).width < museHomeSideListWidth;
     final Widget body;
     if (desk) {
       body = const MuseDeskHome();
     } else {
       final list = LayoutBuilder(
         builder: (context, constraints) {
-          final dashboard = _Dashboard(hasProfile: hasProfile);
+          final dashboard = _Dashboard(hasProfile: hasProfile, dock: dock);
           if (constraints.maxWidth < museHomeSideListWidth || hasProfile != true) return dashboard;
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -175,7 +177,19 @@ class MuseHomePage extends HookConsumerWidget {
       title: Constants.appName,
       showAppBar: false,
       // no app bar: the page itself keeps clear of the status bar
-      body: SafeArea(bottom: false, left: false, right: false, child: body),
+      body: SafeArea(
+        bottom: false,
+        left: false,
+        right: false,
+        child: dock
+            ? Stack(
+                children: [
+                  Positioned.fill(child: body),
+                  const MuseConnectDock(),
+                ],
+              )
+            : body,
+      ),
     );
   }
 }
@@ -376,7 +390,10 @@ class MuseDeskToolRow extends ConsumerWidget {
 }
 
 class _Dashboard extends ConsumerWidget {
-  const _Dashboard({required this.hasProfile});
+  const _Dashboard({required this.hasProfile, this.dock = false});
+
+  /// 1.24.0：底部连接条显示时，连接卡不带连接钮 / 节点行，列表末尾多留连接条的高度
+  final bool dock;
 
   final bool? hasProfile;
 
@@ -394,39 +411,50 @@ class _Dashboard extends ConsumerWidget {
     return MuseScrollEdge(
       key: const ValueKey('home_scroll_edge'),
       child: RefreshIndicator(
-      key: const ValueKey('home_pull_refresh'),
-      onRefresh: () => museNodePull(ref),
-      color: museBrandOf(context),
-      notificationPredicate: (n) => n.depth == 0,
-      child: ListView(
-        key: const ValueKey('home_dashboard'),
-        padding: EdgeInsets.fromLTRB(margin, MuseSpace.s4, margin, museScrollEndGap(context)),
-        physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
-        children: [
-          // 1.13.0: 安全模式 / 被其他 VPN 断开 / 上次异常 / 连接没有成功 (only when one applies)
-          const MuseHealthBanner(),
-          const MuseHeroCard(),
-          const SizedBox(height: MuseHomeA.gap),
-          const MuseTileGrid(),
-          const SizedBox(height: MuseSpace.s8),
-          // 1.6.3: the editor at the end of the tiles too
-          Center(
-            child: TextButton.icon(
-              key: const ValueKey('home_edit_tiles'),
-              style: TextButton.styleFrom(foregroundColor: museBrandOf(context), shape: MuseShape.full),
-              onPressed: () => showMuseTileEditor(context),
-              icon: const Icon(Icons.dashboard_customize_outlined, size: MuseIconSize.small),
-              label: const Text('编辑首页'),
+        key: const ValueKey('home_pull_refresh'),
+        onRefresh: () => museNodePull(ref),
+        color: museBrandOf(context),
+        notificationPredicate: (n) => n.depth == 0,
+        child: ListView(
+          key: const ValueKey('home_dashboard'),
+          padding: EdgeInsets.fromLTRB(margin, MuseSpace.s4, margin, museScrollEndGap(context, dock ? MuseSpace.s32 + MuseDockSize.reserve : MuseSpace.s32)),
+          physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
+          children: [
+            // 1.13.0: 安全模式 / 被其他 VPN 断开 / 上次异常 / 连接没有成功 (only when one applies)
+            const MuseHealthBanner(),
+            MuseHeroCard(dock: dock),
+            const SizedBox(height: MuseHomeA.gap),
+            const MuseTileGrid(),
+            const SizedBox(height: MuseSpace.s8),
+            // 1.6.3: the editor at the end of the tiles too
+            Center(
+              child: TextButton.icon(
+                key: const ValueKey('home_edit_tiles'),
+                style: TextButton.styleFrom(foregroundColor: museBrandOf(context), shape: MuseShape.full),
+                onPressed: () => showMuseTileEditor(context),
+                icon: const Icon(Icons.dashboard_customize_outlined, size: MuseIconSize.small),
+                label: const Text('编辑首页'),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
+        ),
       ),
     );
   }
 }
 
 // ---------------------------------------------------------------- hero card
+
+/// 连接 / 取消 / 断开：首页连接卡与 1.24.0 底部连接条共用（没有订阅时先弹添加订阅）。
+Future<void> _museToggleConnect(WidgetRef ref, MuseConnectAction action) async {
+  final notifier = ref.read(connectionNotifierProvider.notifier);
+  if (action == MuseConnectAction.ignore) return;
+  if (action == MuseConnectAction.connect && ref.read(museActiveProfileIdProvider) == null) {
+    await ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile();
+    return;
+  }
+  await notifier.toggleConnection();
+}
 
 /// 1.5.0: the core's status as the connect button sees it; [preparing] (config being built, the
 /// core not asked yet) counts as connecting.
@@ -440,7 +468,10 @@ MuseLinkState museLinkStateOf(ConnectionStatus? status, {bool preparing = false}
 enum _HeroState { idle, connecting, connected }
 
 class MuseHeroCard extends HookConsumerWidget {
-  const MuseHeroCard({super.key});
+  const MuseHeroCard({super.key, this.dock = false});
+
+  /// 1.24.0：手机首页的连接钮和当前节点搬到底部连接条（[MuseConnectDock]），卡里只留状态与更大的航图
+  final bool dock;
 
   /// 1.6.0 C11: how many times the card was built (the perf test reads it).
   @visibleForTesting
@@ -491,15 +522,7 @@ class MuseHeroCard extends HookConsumerWidget {
     // 1.5.0: the button as a state machine — 连接中 cancels, 断开中 ignores taps
     final action = museConnectActionFor(link);
 
-    Future<void> toggle() async {
-      final notifier = ref.read(connectionNotifierProvider.notifier);
-      if (action == MuseConnectAction.ignore) return;
-      if (action == MuseConnectAction.connect && ref.read(museActiveProfileIdProvider) == null) {
-        await ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile();
-        return;
-      }
-      await notifier.toggleConnection();
-    }
+    Future<void> toggle() => _museToggleConnect(ref, action);
 
     // 1.20.0 方向 A: the card stays neutral in every state — colour lives on the map only (the
     // node's country), the ▶ glyph and the status lights
@@ -589,17 +612,19 @@ class MuseHeroCard extends HookConsumerWidget {
           )
         : null;
     final modePill = stage == null || connected ? _ModePill(mode: mode, look: look) : null;
-    final startButton = MuseStartButton(
-      key: const ValueKey('home_connect_switch'),
-      on: connected || busy,
-      look: look,
-      semanticLabel: switch (action) {
-        MuseConnectAction.cancel => '取消连接',
-        MuseConnectAction.disconnect => '断开',
-        _ => '连接',
-      },
-      onTap: switchEnabled ? toggle : null,
-    );
+    final Widget startButton = dock
+        ? const SizedBox.shrink()
+        : MuseStartButton(
+            key: const ValueKey('home_connect_switch'),
+            on: connected || busy,
+            look: look,
+            semanticLabel: switch (action) {
+              MuseConnectAction.cancel => '取消连接',
+              MuseConnectAction.disconnect => '断开',
+              _ => '连接',
+            },
+            onTap: switchEnabled ? toggle : null,
+          );
 
     final Widget headBody;
     switch (kind) {
@@ -706,8 +731,8 @@ class MuseHeroCard extends HookConsumerWidget {
           children: [
             header,
             // 1.20.0: the map is the card's middle (经典首页 keeps the 1.18 card without it)
-            if (!classic) ...[MuseHeroMap(surface: mt.card), MuseHeroRouteNotes(padding: pad)],
-            _HeroNodeRow(large: desk, pad: pad, look: look),
+            if (!classic) ...[MuseHeroMap(surface: mt.card, dock: dock), MuseHeroRouteNotes(padding: pad)],
+            if (!dock) _HeroNodeRow(large: desk, pad: pad, look: look),
           ],
         ),
       ),
@@ -716,6 +741,67 @@ class MuseHeroCard extends HookConsumerWidget {
       container: true,
       label: '连接',
       child: KeyedSubtree(key: const ValueKey('home_connect_section'), child: card),
+    );
+  }
+}
+
+/// 1.24.0 方向 B 底部连接条：浮在底栏上方的一条——左边当前节点（点开选节点，名字 / 延迟里程表沿用），右边连接钮。
+/// 连接中的阶段、状态与时长仍在连接卡里；这条只负责「去哪、连不连」，拇指够得着。
+class MuseConnectDock extends ConsumerWidget {
+  const MuseConnectDock({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final mt = MuseTheme.of(context);
+    final status = ref.watch(museConnectionProvider).valueOrNull;
+    final connected = status is Connected;
+    final preparing = ref.watch(museConnectPreparingProvider) && !(status?.isConnected ?? false) && !(status?.isSwitching ?? false);
+    final link = museLinkStateOf(status, preparing: preparing);
+    final busy = link == MuseLinkState.connecting || link == MuseLinkState.disconnecting;
+    final action = museConnectActionFor(link);
+    final look = ref.watch(museHomeLookProvider);
+    // 数字风格的药丸钮在 360 以下的窄屏放不下，条里改用圆钮
+    final dockLook = look.kind == MuseHomeLookKind.number && MediaQuery.sizeOf(context).width < 360 ? MuseHomeLook.airy : look;
+    final margin = MuseSpace.page(context);
+    return Positioned(
+      left: margin,
+      right: margin,
+      bottom: MediaQuery.paddingOf(context).bottom + MuseDockSize.gap,
+      child: DecoratedBox(
+        key: const ValueKey('home_connect_dock'),
+        decoration: ShapeDecoration(
+          color: mt.card,
+          shadows: MuseElevation.float(mt.dark),
+          shape: RoundedSuperellipseBorder(
+            borderRadius: BorderRadius.circular(MuseDockSize.radius),
+            side: BorderSide(color: mt.hairline),
+          ),
+        ),
+        // 条是固定高度的操作区：系统字号最多放大到 1.3 倍，再大时节点名省略、连接钮不被挤出
+        child: MediaQuery.withClampedTextScaling(
+          maxScaleFactor: 1.3,
+          child: ClipRSuperellipse(
+            borderRadius: BorderRadius.circular(MuseDockSize.radius),
+            child: Row(
+              children: [
+                Expanded(child: _HeroNodeRow(pad: MuseSpace.s12)),
+                MuseStartButton(
+                  key: const ValueKey('home_connect_switch'),
+                  on: connected || busy,
+                  look: dockLook,
+                  semanticLabel: switch (action) {
+                    MuseConnectAction.cancel => '取消连接',
+                    MuseConnectAction.disconnect => '断开',
+                    _ => '连接',
+                  },
+                  onTap: action == MuseConnectAction.ignore ? null : () => _museToggleConnect(ref, action),
+                ),
+                const SizedBox(width: MuseSpace.s8),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1176,7 +1262,12 @@ class _HeroNodeRow extends ConsumerWidget {
                                   .merge(digits)
                                   .copyWith(fontSize: large ? math.max(look.delay, MuseTextLevel.headline.size) : look.delay, fontFeatures: MuseType.tabular),
                             ),
-                            Text.rich(TextSpan(text: '\u00A0ms', style: MuseTextLevel.footnote.style(context, color: fg2).merge(digits))),
+                            Text.rich(
+                              TextSpan(
+                                text: '\u00A0ms',
+                                style: MuseTextLevel.footnote.style(context, color: fg2).merge(digits),
+                              ),
+                            ),
                           ],
                         ),
                       ),
