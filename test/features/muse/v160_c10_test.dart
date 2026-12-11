@@ -17,15 +17,12 @@ import 'package:hiddify/features/about/widget/about_page.dart';
 import 'package:hiddify/features/about/widget/open_source_page.dart';
 import 'package:hiddify/features/muse/data/bundled_rule_sets.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
-import 'package:hiddify/features/muse/data/sync_service.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/local_api/local_api_providers.dart';
 import 'package:hiddify/features/muse/logic/resources.dart';
-import 'package:hiddify/features/muse/logic/restore_plan.dart';
 import 'package:hiddify/features/muse/logic/settings_index.dart';
 import 'package:hiddify/features/muse/settings/more_settings.dart';
 import 'package:hiddify/features/muse/settings/resources_page.dart';
-import 'package:hiddify/features/muse/settings/restore_preview.dart';
 import 'package:hiddify/features/muse/settings/theme_preview_page.dart';
 import 'package:hiddify/features/muse/update/muse_updater.dart';
 import 'package:hiddify/features/settings/overview/settings_page.dart';
@@ -97,176 +94,8 @@ Future<ProviderContainer> _pump(
   return container;
 }
 
-const _keys = {'muse_accent', 'muse_hosts', 'muse_dns_preset', 'muse_text_scale_pct'};
-
 void main() {
-  group('C10 恢复预览 plan', () {
-    final current = <String, Object?>{
-      'muse_accent': 'blue',
-      'muse_hosts': 'a 1.1.1.1',
-      'muse_dns_preset': 'cf',
-      'sub:https://a.example/sub': '机场 A',
-      'sub:https://keep.example/sub': '只在本机',
-    };
-    final backup = <String, Object?>{
-      'muse_accent': 'green',
-      'muse_hosts': 'a 1.1.1.1',
-      'muse_text_scale_pct': 110,
-      'unknown_key': 'x',
-      'sub:https://a.example/sub': '机场 A',
-      'sub:https://b.example/sub': '机场 B',
-      'sub:https://c.example/sub': '',
-    };
 
-    test('合并 (default): only the backup\'s settings that differ; new subscriptions added', () {
-      final p = museRestorePlan(current: current, backup: backup, settingKeys: _keys);
-      expect(p.settings, {'muse_accent': 'green', 'muse_text_scale_pct': 110});
-      expect(p.settingsReset, 0);
-      expect(p.subsToAdd.map((s) => s.url), ['https://b.example/sub', 'https://c.example/sub']);
-      expect(p.subsAlreadyHere, 1);
-      expect(p.summary, '2 项设置更新，新增 2 个订阅');
-      expect(p.changes.keys, containsAll(['sub:https://b.example/sub', 'muse_accent']));
-      expect(p.changes.containsKey('unknown_key'), isFalse);
-    });
-
-    test('覆盖: settings missing from the backup are reset; subscriptions are never removed', () {
-      final p = museRestorePlan(current: current, backup: backup, settingKeys: _keys, strategy: MuseRestoreStrategy.overwrite);
-      expect(p.settings['muse_dns_preset'], isNull);
-      expect(p.settings.containsKey('muse_dns_preset'), isTrue);
-      expect(p.settingsReset, 1);
-      expect(p.summary, contains('1 项恢复默认'));
-      // the subscription only on this device is not in the plan at all
-      expect(p.changes.keys.where((k) => k.startsWith('sub:')), isNot(contains('sub:https://keep.example/sub')));
-      expect(p.changes.entries.where((e) => e.key.startsWith('sub:')).every((e) => e.value != null), isTrue);
-    });
-
-    test('恢复范围 仅订阅 / 仅设置', () {
-      final subs = museRestorePlan(current: current, backup: backup, settingKeys: _keys, scope: MuseRestoreScope.subscriptions, strategy: MuseRestoreStrategy.overwrite);
-      expect(subs.settings, isEmpty);
-      expect(subs.subsToAdd, hasLength(2));
-      final settings = museRestorePlan(current: current, backup: backup, settingKeys: _keys, scope: MuseRestoreScope.settings);
-      expect(settings.subsToAdd, isEmpty);
-      expect(settings.subsAlreadyHere, 0);
-      expect(settings.settings, hasLength(2));
-    });
-
-    test('identical backup → nothing to do; a redacted backup under 覆盖 never touches subscriptions', () {
-      final same = museRestorePlan(current: current, backup: current, settingKeys: _keys);
-      expect(same.isEmpty, isTrue);
-      expect(same.summary, '与当前一致，无需恢复');
-      final redacted = museRestorePlan(current: current, backup: {'muse_accent': 'blue'}, settingKeys: _keys, strategy: MuseRestoreStrategy.overwrite);
-      expect(redacted.subsToAdd, isEmpty);
-      expect(redacted.changes.keys.any((k) => k.startsWith('sub:')), isFalse);
-    });
-
-    test('preview titles fall back to the host', () {
-      expect(museRestoreSubTitle((url: 'https://c.example/sub', name: '')), 'c.example');
-      expect(museRestoreSubTitle((url: 'https://c.example/sub', name: '机场 C')), '机场 C');
-    });
-
-    test('the sync service restores through the plan (auto backup first, subscriptions only added)', () {
-      final src = File('lib/features/muse/data/sync_service.dart').readAsStringSync();
-      expect(src, contains('Future<MuseRestorePlan> planRestore('));
-      final apply = src.substring(src.indexOf('Future<MuseSyncResult> applyRestore('));
-      expect(apply.indexOf("autoBackup('restore')"), lessThan(apply.indexOf('apply(plan.changes)')));
-      expect(src, contains('if (v == null || have.contains(url)) continue;'));
-    });
-  });
-
-  group('C10 恢复预览 dialog', () {
-    Future<void> openPreview(WidgetTester tester, List<(MuseRestoreScope, MuseRestoreStrategy)> calls, ValueSetter<MuseRestorePlan?> out) async {
-      await _pump(
-        tester,
-        Builder(
-          builder: (context) => Scaffold(
-            body: Center(
-              child: TextButton(
-                key: const ValueKey('open'),
-                onPressed: () async => out(
-                  await showMuseRestorePreview(context, (scope, strategy) async {
-                    calls.add((scope, strategy));
-                    return museRestorePlan(
-                      current: const {'muse_accent': 'blue', 'muse_dns_preset': 'cf'},
-                      backup: const {'muse_accent': 'green', 'sub:https://b.example/s': '机场 B'},
-                      settingKeys: _keys,
-                      scope: scope,
-                      strategy: strategy,
-                    );
-                  }, source: '自动备份 · 恢复前 · 10-27 09:00'),
-                ),
-                child: const Text('open'),
-              ),
-            ),
-          ),
-        ),
-      );
-      await tester.tap(find.byKey(const ValueKey('open')));
-      await tester.pumpAndSettle();
-    }
-
-    testWidgets('shows the summary, re-plans on 仅订阅, restores the chosen plan', (tester) async {
-      final calls = <(MuseRestoreScope, MuseRestoreStrategy)>[];
-      MuseRestorePlan? result;
-      await openPreview(tester, calls, (p) => result = p);
-      expect(find.text('1 项设置更新，新增 1 个订阅'), findsOneWidget);
-      expect(find.text('＋ 机场 B'), findsOneWidget);
-      expect(find.textContaining('订阅只增不删'), findsOneWidget);
-      expect(find.text('自动备份 · 恢复前 · 10-27 09:00'), findsOneWidget);
-      await tester.tap(find.text('仅订阅'));
-      await tester.pumpAndSettle();
-      expect(calls.last, (MuseRestoreScope.subscriptions, MuseRestoreStrategy.merge));
-      expect(find.text('新增 1 个订阅'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('restore_ok')));
-      await tester.pumpAndSettle();
-      expect(result?.scope, MuseRestoreScope.subscriptions);
-      expect(result?.settings, isEmpty);
-      expect(tester.takeException(), isNull);
-    });
-
-    testWidgets('覆盖 asks again; cancelling the second question restores nothing', (tester) async {
-      final calls = <(MuseRestoreScope, MuseRestoreStrategy)>[];
-      var result = const MuseRestorePlan(scope: MuseRestoreScope.all, strategy: MuseRestoreStrategy.merge) as MuseRestorePlan?;
-      await openPreview(tester, calls, (p) => result = p);
-      await tester.tap(find.text('覆盖'));
-      await tester.pumpAndSettle();
-      expect(find.textContaining('1 项恢复默认'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('restore_ok')));
-      await tester.pumpAndSettle();
-      expect(find.text('覆盖恢复'), findsOneWidget);
-      expect(find.textContaining('订阅不会被删除'), findsOneWidget);
-      await tester.tap(find.byKey(const ValueKey('restore_overwrite_cancel')));
-      await tester.pumpAndSettle();
-      expect(result, isNull);
-    });
-
-    testWidgets('nothing to restore → 恢复 disabled', (tester) async {
-      await _pump(
-        tester,
-        Builder(
-          builder: (context) => TextButton(
-            key: const ValueKey('open'),
-            onPressed: () => showMuseRestorePreview(
-              context,
-              (s, t) async => museRestorePlan(current: const {'muse_accent': 'blue'}, backup: const {'muse_accent': 'blue'}, settingKeys: _keys, scope: s, strategy: t),
-            ),
-            child: const Text('open'),
-          ),
-        ),
-      );
-      await tester.tap(find.byKey(const ValueKey('open')));
-      await tester.pumpAndSettle();
-      expect(find.text('与当前一致，无需恢复'), findsOneWidget);
-      expect(tester.widget<FilledButton>(find.byKey(const ValueKey('restore_ok'))).onPressed, isNull);
-    });
-
-    // 1.11.0: 备份与同步 page removed; 关于 › 导入配置 still previews before restoring.
-    test('导入配置 previews first (恢复范围 / 恢复策略)', () {
-      final src = File('lib/features/muse/settings/sync_pages.dart').readAsStringSync();
-      final body = src.substring(src.indexOf('Future<void> museRestoreConfigText'));
-      expect(body.indexOf('showMuseRestorePreview'), greaterThan(0));
-      expect(body.indexOf('showMuseRestorePreview'), lessThan(body.indexOf('applyRestore')));
-    });
-  });
 
   group('C10 资源', () {
     test('rule-set names, kinds and the bundled core release', () {
@@ -450,10 +279,8 @@ void main() {
 
     test('the upstream project is named only on 关于 › 开源许可 (1.20.3: was 开源许可与致谢)', () {
       for (final p in [
-        'lib/features/muse/logic/restore_plan.dart',
         'lib/features/muse/logic/resources.dart',
         'lib/features/muse/settings/resources_page.dart',
-        'lib/features/muse/settings/restore_preview.dart',
         'lib/features/muse/settings/theme_preview_page.dart',
       ]) {
         final s = File(p).readAsLinesSync().where((l) => !l.startsWith('import ')).join('\n').toLowerCase();
@@ -471,15 +298,15 @@ void main() {
   group('C10 开发者选项', () {
     // 1.22.0 F2：开发者选项在 设置 › 关于 组里；内核与资源在 设置 › 连接与网络 组里
     testWidgets('设置: hidden by default, shown after it was turned on', (tester) async {
-      await _pump(tester, const MuseAboutGroupPage());
+      // 1.25.0：设置首页直接分组，关于与开发者选项在「帮助与关于」，内核与资源在「连接」
+      await _pump(tester, const SettingsPage());
+      expect(find.byKey(const ValueKey('settings_resources')), findsOneWidget);
+      await tester.scrollUntilVisible(find.byKey(const ValueKey('settings_about')), 300);
       expect(find.byKey(const ValueKey('settings_about')), findsOneWidget);
       expect(find.byKey(const ValueKey('settings_developer')), findsNothing);
       await tester.pumpWidget(const SizedBox());
-      await _pump(tester, const MuseNetGroupPage());
-      expect(find.byKey(const ValueKey('settings_resources')), findsOneWidget);
-      await tester.pumpWidget(const SizedBox());
 
-      await _pump(tester, const MuseAboutGroupPage(), prefs: {'muse_dev_mode': true});
+      await _pump(tester, const SettingsPage(), prefs: {'muse_dev_mode': true});
       await tester.scrollUntilVisible(find.byKey(const ValueKey('settings_developer')), 300);
       expect(find.byKey(const ValueKey('settings_developer')), findsOneWidget);
       expect(tester.takeException(), isNull);
@@ -495,7 +322,6 @@ void main() {
       expect(museSearchSettings('主题预览', android: true, windows: false), isEmpty, reason: '1.9.0 #9: a debug-build 测试页');
       expect(museSearchSettings('主题预览', android: true, windows: false, developer: true).single.page, MuseSettingPage.themePreview);
       expect(museSearchSettings('内核版本', android: true, windows: true).first.page, MuseSettingPage.resources, reason: '1.9.0 #8: 内核与资源');
-      expect(museSearchSettings('仅订阅', android: true, windows: true).single.page, MuseSettingPage.sync);
     });
 
     testWidgets('page: 调试日志, 清除缓存, 消息样式, 崩溃记录测试, 重置引导, 隐藏', (tester) async {
@@ -544,10 +370,6 @@ void main() {
       expect(await museClearTempFiles(dir: Directory('/nonexistent-c10')), 0);
     });
 
-    test('开发者选项 switch is per device (not synced or backed up)', () {
-      expect(museSyncedPrefs.containsKey('muse_dev_mode'), isFalse);
-      expect(museSyncedPrefKeys.contains('muse_dev_mode'), isFalse);
-    });
   });
 
   group('C10 主题预览', () {

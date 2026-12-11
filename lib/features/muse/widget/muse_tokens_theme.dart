@@ -1,5 +1,5 @@
-// 穿云 1.19.0 P5 主题：外观 › 主题 = 默认（按「深浅色」）/ 浅色 / 纯黑 / 终端绿 / 暖纸。
-// 浅色、纯黑复用已有的配色（纯黑即 1.6.0 C7 / 1.16.0 B9 的纯黑背景）；终端绿、暖纸是两套固定的令牌色板，
+// 穿云 1.19.0 P5 主题；1.25.0 只留 浅色 / 纯黑 / 暖纸（终端绿删去，旧值读作纯黑；「默认」只是内部的按深浅色）。
+// 浅色、纯黑复用已有的配色（纯黑即 1.6.0 C7 / 1.16.0 B9 的纯黑背景）；暖纸是一套固定的令牌色板，
 // 正文与次要文字对每一层表面都满足 WCAG 4.5:1（测试 v1190_theme_test 校验）。
 // Part of 穿云 (GPLv3).
 
@@ -10,7 +10,6 @@ enum MuseThemeStyle {
   auto('auto', '默认'),
   light('light', '浅色'),
   black('black', '纯黑'),
-  terminal('terminal', '终端绿'),
   paper('paper', '暖纸');
 
   const MuseThemeStyle(this.key, this.title);
@@ -18,65 +17,26 @@ enum MuseThemeStyle {
   final String key;
   final String title;
 
-  static MuseThemeStyle fromKey(String? key) => values.where((e) => e.key == key).firstOrNull ?? auto;
+  /// 1.25.0：删掉的终端绿读作纯黑（深色系 → 纯黑）。
+  static MuseThemeStyle fromKey(String? key) => key == 'terminal' ? black : (values.where((e) => e.key == key).firstOrNull ?? auto);
 
   /// 这个主题固定的深浅；默认主题为 null（按深浅色设置）。
   ThemeMode? get forcedMode => switch (this) {
     auto => null,
     light || paper => ThemeMode.light,
-    black || terminal => ThemeMode.dark,
+    black => ThemeMode.dark,
   };
 
   /// 自带色板的主题（主题色不生效）。
-  bool get ownPalette => this == terminal || this == paper;
+  bool get ownPalette => this == paper;
 
   String get describe => switch (this) {
     auto => '按「深浅色」设置',
     light => '始终浅色',
     black => '纯黑背景，有机发光屏幕更省电',
-    terminal => '黑底绿字，自带配色',
     paper => '米色纸面、深棕文字，自带配色',
   };
 }
-
-/// 终端绿：近黑的绿底、荧光绿文字。
-const museTerminalScheme = ColorScheme(
-  brightness: Brightness.dark,
-  primary: Color(0xFF39FF7A),
-  onPrimary: Color(0xFF00210C),
-  primaryContainer: Color(0xFF0F3A1E),
-  onPrimaryContainer: Color(0xFF9DFFB8),
-  secondary: Color(0xFF7CE0A0),
-  onSecondary: Color(0xFF00210C),
-  secondaryContainer: Color(0xFF143322),
-  onSecondaryContainer: Color(0xFFB5F5CB),
-  tertiary: Color(0xFFC8F55A),
-  onTertiary: Color(0xFF1C2600),
-  tertiaryContainer: Color(0xFF2D3A0C),
-  onTertiaryContainer: Color(0xFFE2FF9E),
-  error: Color(0xFFFF7A6B),
-  onError: Color(0xFF3B0600),
-  errorContainer: Color(0xFF4A1212),
-  onErrorContainer: Color(0xFFFFD6D6),
-  surface: Color(0xFF050805),
-  onSurface: Color(0xFF6CFF94),
-  onSurfaceVariant: Color(0xFF46C46E),
-  surfaceDim: Color(0xFF050805),
-  surfaceBright: Color(0xFF1A2B1D),
-  surfaceContainerLowest: Color(0xFF020302),
-  surfaceContainerLow: Color(0xFF0A100B),
-  surfaceContainer: Color(0xFF0C130D),
-  surfaceContainerHigh: Color(0xFF132015),
-  surfaceContainerHighest: Color(0xFF1A2B1D),
-  outline: Color(0xFF2E7A47),
-  outlineVariant: Color(0xFF1E3A26),
-  shadow: Color(0xFF000000),
-  scrim: Color(0xFF000000),
-  inverseSurface: Color(0xFFCFF5D9),
-  onInverseSurface: Color(0xFF0C130D),
-  inversePrimary: Color(0xFF00873A),
-  surfaceTint: Color(0xFF39FF7A),
-);
 
 /// 暖纸：米色纸面、深棕文字、赭石强调色。
 const museWarmPaperScheme = ColorScheme(
@@ -117,9 +77,8 @@ const museWarmPaperScheme = ColorScheme(
   surfaceTint: Color(0xFF8B4513),
 );
 
-/// 主题自带的色板（只对终端绿 / 暖纸有）；其余返回 null，用主题色生成的配色。
+/// 主题自带的色板（只有暖纸有）；其余返回 null，用主题色生成的配色。
 ColorScheme? museThemeOwnScheme(MuseThemeStyle style) => switch (style) {
-  MuseThemeStyle.terminal => museTerminalScheme,
   MuseThemeStyle.paper => museWarmPaperScheme,
   _ => null,
 };

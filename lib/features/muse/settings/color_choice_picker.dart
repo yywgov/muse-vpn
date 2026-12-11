@@ -1,9 +1,10 @@
-// 穿云 1.20.3 外观 › 配色：六张小预览（跟随系统 / 浅色 / 深色 / 纯黑 / 终端绿 / 暖纸），和首页风格同一种卡片。
-// 预览按各自配色现画（页面底、一张卡片、两行字、一个主题色按钮），跟随系统左半浅、右半深。
+// 穿云 1.20.3 外观 › 配色；1.25.0 三张小预览（浅色 / 纯黑 / 暖纸），和首页风格同一种卡片。
+// 预览按各自配色现画（页面底、一张卡片、两行字、一个主题色按钮）。
 // 点一下即时生效，切换时沿用 1.19.0 的圆形揭开（只播一次，受动效档位控制）。
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:hiddify/core/theme/theme_preferences.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/color_choice.dart';
@@ -14,17 +15,20 @@ import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-/// 当前配色（由 theme_mode + muse_theme_style 读出）
+/// 当前配色（由 theme_mode + muse_theme_style 读出；旧的「跟随系统」按启动时系统深浅归到纯黑 / 浅色）
 final museColorChoiceProvider = Provider<MuseColorChoice>(
-  (ref) => MuseColorChoice.read(mode: ref.watch(themePreferencesProvider), style: MuseThemeStyle.fromKey(ref.watch(MusePrefs.themeStyle))),
+  (ref) => MuseColorChoice.read(
+    mode: ref.watch(themePreferencesProvider),
+    style: MuseThemeStyle.fromKey(ref.watch(MusePrefs.themeStyle)),
+    platformDark: SchedulerBinding.instance.platformDispatcher.platformBrightness == Brightness.dark,
+  ),
 );
 
-/// 写入一个配色（沿用原来的键）。换到别的配色时「跟随系统时纯黑」一并关掉，免得以后选回跟随系统时意外变黑。
+/// 写入一个配色（沿用原来的键）。
 Future<void> museApplyColorChoice(WidgetRef ref, MuseColorChoice choice) async {
   final (style, mode) = choice.target;
   await ref.read(MusePrefs.themeStyle.notifier).update(style.key);
-  if (mode != null) await ref.read(themePreferencesProvider.notifier).changeThemeMode(mode);
-  if (ref.read(MusePrefs.pureBlackFollowSystem)) await ref.read(MusePrefs.pureBlackFollowSystem.notifier).update(false);
+  await ref.read(themePreferencesProvider.notifier).changeThemeMode(mode);
 }
 
 class MuseColorChoicePicker extends ConsumerWidget {
@@ -36,8 +40,6 @@ class MuseColorChoicePicker extends ConsumerWidget {
   /// 每张最宽
   static const maxWidth = 112.0;
 
-  /// 一行放得下六张（每张至少这么宽）就排一行，否则三张一行
-  static const minWidthForOneRow = 76.0;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -50,7 +52,6 @@ class MuseColorChoicePicker extends ConsumerWidget {
       padding: const EdgeInsets.all(MuseSpace.s16),
       child: MuseChoiceRow(
         maxWidth: maxWidth,
-        columns: (w) => (w - MuseSpace.s12 * 5) / 6 >= minWidthForOneRow ? 6 : 3,
         children: [
           for (final c in MuseColorChoice.values)
             MuseChoiceCard(
@@ -78,11 +79,7 @@ class MuseColorChoicePreview extends StatelessWidget {
   final MuseColorChoice choice;
 
   static ColorScheme schemeOf(MuseColorChoice c, Brightness b) {
-    final own = museThemeOwnScheme(switch (c) {
-      MuseColorChoice.terminal => MuseThemeStyle.terminal,
-      MuseColorChoice.paper => MuseThemeStyle.paper,
-      _ => MuseThemeStyle.auto,
-    });
+    final own = museThemeOwnScheme(c == MuseColorChoice.paper ? MuseThemeStyle.paper : MuseThemeStyle.auto);
     if (own != null) return own;
     return museSeededScheme(
       seed: MusePalette.seed,
@@ -94,12 +91,8 @@ class MuseColorChoicePreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final first = schemeOf(choice, switch (choice) {
-      MuseColorChoice.dark || MuseColorChoice.black => Brightness.dark,
-      _ => Brightness.light,
-    });
-    final second = choice == MuseColorChoice.system ? schemeOf(choice, Brightness.dark) : null;
-    return CustomPaint(painter: MuseColorChoicePainter(first, second));
+    final first = schemeOf(choice, choice == MuseColorChoice.black ? Brightness.dark : Brightness.light);
+    return CustomPaint(painter: MuseColorChoicePainter(first, null));
   }
 }
 

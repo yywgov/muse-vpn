@@ -173,7 +173,11 @@ abstract class ConfigOptions {
 
   static final connectionTestUrl = PreferencesNotifier.create<String, String>(
     "connection-test-url",
-    "http://www.gstatic.com/generate_204", // 穿云: same as Shadowrocket, tiny 204 response
+    // 穿云 1.25.0：默认改走 HTTPS（两个内核都建议测速地址用 HTTPS）。明文 HTTP 的 204 可能被
+    // 线路中途或服务端直接代答，测出的延迟比真实访问快、同一连接上的重复请求也可能失败；HTTPS 必须真的到达
+    // 目标站。内核报的是同一连接上后几次往返的中位数（不含握手），所以多一次 TLS 握手只多花建连时间、不抬高读数。
+    // 自己选过地址的用户不变。
+    "https://www.gstatic.com/generate_204",
     possibleValues: List.of([
       "http://connectivitycheck.gstatic.com/generate_204",
       "http://www.gstatic.com/generate_204",

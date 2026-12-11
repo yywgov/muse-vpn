@@ -178,22 +178,19 @@ void main() {
       expect(c.read(museAppMotionLevelProvider), MuseMotionLevel.standard);
     });
 
-    test('手动选档后不再订阅省电事件', () async {
+    test('1.25.0 动效固定标准档：存的旧档位不再读，仍跟随省电模式', () async {
       final power = StreamController<Object?>.broadcast();
       addTearDown(power.close);
-      final c = await container(power, choice: 'standard');
+      final c = await container(power, choice: 'off');
       final sub = c.listen(museAppMotionLevelProvider, (_, _) {});
       addTearDown(sub.close);
       await Future<void>.delayed(Duration.zero);
-      expect(power.hasListener, isFalse);
+      expect(c.read(museMotionChoiceProvider), MuseMotionChoice.auto);
+      expect(c.read(museAppMotionLevelProvider), MuseMotionLevel.standard, reason: '旧的「关」迁移为标准');
+      expect(power.hasListener, isTrue);
       power.add(true);
       await Future<void>.delayed(Duration.zero);
-      expect(c.read(museAppMotionLevelProvider), MuseMotionLevel.standard);
-      await c.read(MusePrefs.motionLevel.notifier).update('off');
-      expect(c.read(museAppMotionLevelProvider), MuseMotionLevel.off);
-      await c.read(MusePrefs.motionLevel.notifier).update('auto');
-      await Future<void>.delayed(Duration.zero);
-      expect(power.hasListener, isTrue);
+      expect(c.read(museAppMotionLevelProvider), MuseMotionLevel.reduced);
     });
 
     test('Android 省电模式：动态注册广播、不轮询、构造时不碰 Context', () {
@@ -211,12 +208,11 @@ void main() {
       expect(_src('lib/features/muse/data/motion_level.dart'), contains("'com.chuanyun.app/power'"));
     });
 
-    test('外观 › 动效 与设置搜索', () {
+    test('1.25.0：外观里没有动效一行，设置搜索也搜不到；仍按档位包住所有页面', () {
       final page = _src('lib/features/muse/settings/appearance_page.dart');
-      expect(page, contains('MuseMotionTile()')); // 1.20.3: inside a const MuseSection of its own
-      expect(page, contains("ValueKey('appearance_motion')"));
-      expect(page, contains('MusePrefs.motionLevel.notifier'));
-      expect(_src('lib/features/muse/logic/settings_index.dart'), contains("MuseSettingEntry('动效'"));
+      expect(page, isNot(contains('MuseMotionTile')));
+      expect(page, isNot(contains("ValueKey('appearance_motion')")));
+      expect(_src('lib/features/muse/logic/settings_index.dart'), isNot(contains("MuseSettingEntry('动效'")));
       expect(_src('lib/features/app/widget/app.dart'), contains('museWrapMotion(context, motionLevel, child)'));
     });
 

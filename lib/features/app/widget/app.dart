@@ -17,6 +17,7 @@ import 'package:hiddify/features/muse/desktop/launch_control.dart';
 import 'package:hiddify/features/muse/widget/muse_theme_reveal.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
+import 'package:hiddify/features/muse/settings/color_choice_picker.dart' show museColorChoiceProvider;
 import 'package:accessibility_tools/accessibility_tools.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -34,8 +35,6 @@ import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
 import 'package:hiddify/core/theme/app_theme.dart';
-import 'package:hiddify/core/theme/app_theme_mode.dart';
-import 'package:hiddify/core/theme/theme_preferences.dart';
 import 'package:hiddify/features/app_based_routing/overview/app_based_routing_notifier.dart';
 import 'package:hiddify/features/connection/widget/connection_wrapper.dart';
 import 'package:hiddify/features/muse/home/auto_fastest.dart';
@@ -90,24 +89,19 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     MuseGlassEngine.prewarm();
     final router = ref.watch(goRouterNotiferProvider);
     final locale = ref.watch(localePreferencesProvider);
-    final themeMode = ref.watch(themePreferencesProvider);
-    final blackFollow = ref.watch(MusePrefs.pureBlackFollowSystem);
-    // 1.18.0 P6: 动效档位（外观 › 动效 + Android 省电模式）
+    // 1.25.0 外观 › 配色只有 浅色 / 纯黑 / 暖纸：由存的键读出（旧值归到最近的一个），主题自己定深浅
+    final colors = ref.watch(museColorChoiceProvider);
+    final (themeStyle, themeMode) = colors.target;
+    // 1.18.0 P6 / 1.25.0：动效固定标准档，仍跟随系统「移除动画」与 Android 省电模式
     final motionLevel = ref.watch(museAppMotionLevelProvider);
     final glassPowerSave = ref.watch(museGlassPowerSaveProvider).valueOrNull ?? false;
-    museApplyPureBlack(themeMode.trueBlack);
-    // 1.16.0 B9: 跟随系统 + 纯黑
-    if (themeMode == AppThemeMode.system && blackFollow) museApplyPureBlack(true);
+    museApplyPureBlack(themeStyle == MuseThemeStyle.black);
     // 1.4.0: accent colour and text size (设置 › 外观); 1.6.0 C7: custom accent, 纯黑, 文字缩放
     museApplyAccent(ref.watch(MusePrefs.accent));
     // 1.11.0: 配色风格 is fixed to 忠实 and text follows the system font size (a saved 配色风格 /
     // 文字缩放 from an older version is ignored, never applied)
     museApplyColorStyle(museDefaultColorStyle);
-    // 1.19.0 P5: 外观 › 主题（浅色 / 纯黑 / 终端绿 / 暖纸；默认按深浅色）
-    final themeStyle = MuseThemeStyle.fromKey(ref.watch(MusePrefs.themeStyle));
-    if (themeStyle == MuseThemeStyle.black) museApplyPureBlack(true);
-    if (themeStyle == MuseThemeStyle.light) museApplyPureBlack(false);
-    final theme = AppTheme(themeMode, locale.preferredFontFamily, blackWhenSystemDark: blackFollow, style: themeStyle, fontFallback: locale.preferredFontFallback);
+    final theme = AppTheme(themeMode, locale.preferredFontFamily, style: themeStyle, fontFallback: locale.preferredFontFallback);
     final activeBreakpoint = Breakpoint(context).activeBreakpoint;
 
     ref.listen(foregroundProfilesUpdateNotifierProvider, (_, _) {});

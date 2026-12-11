@@ -5,6 +5,15 @@
 import 'package:flutter/material.dart';
 
 abstract final class MuseHomeA {
+  // ---- 1.25.0 航图风格：首页连接卡的航图更高（卡宽 / 1.35，夹在 240–380），状态压在它下沿的渐隐上
+  static const deckMapAspect = 1.35;
+  static const deckMapMin = 240.0;
+  static const deckMapMax = 380.0;
+
+  /// 航图风格：状态区背后的渐隐从卡片底色 0 → 0.94，占状态区上方这么高
+  static const deckScrimLead = 48.0;
+  static const deckScrimAlpha = 0.94;
+
   // ---- 圆角：卡片 / 面板 / 控件
   static const radiusCard = 20.0;
   static const radiusPanel = 12.0;
@@ -138,10 +147,11 @@ abstract final class MuseHomeA {
 /// 1.20.1 外观 › 首页风格。留白 = 1.20.0 的首页（[MuseHomeA]）；细线 = 工具式（1 px 细线分层、高密度、下方卡片
 /// 合成一块细线分格面板）；数字 = 金融式（大号已连接时长、带中文动词的药丸按钮、柔和投影）。三种风格结构相同：
 /// 地图、节点行、卡片内容与顺序一样，只换表面、圆角、密度与字阶。
+/// 1.25.0（用户 2026-12-11）：首页风格只留「细线」，再加一种全新的「航图」（方向说明见 docs/home-directions-1.25.md）。
+/// 删掉的留白 / 数字 / 经典读作细线。
 enum MuseHomeLookKind {
-  airy('airy', '留白', '原来的样子，靠留白和底色分层'),
   line('line', '细线', '细分隔线，信息更密'),
-  number('number', '数字', '大号时长，药丸按钮');
+  deck('deck', '航图', '航图打头，状态压在图上');
 
   const MuseHomeLookKind(this.key, this.title, this.describe);
 
@@ -149,14 +159,13 @@ enum MuseHomeLookKind {
   final String title;
   final String describe;
 
-  static MuseHomeLookKind fromKey(String? key) =>
-      values.firstWhere((e) => e.key == key, orElse: () => MuseHomeLookKind.airy);
+  static MuseHomeLookKind fromKey(String? key) => key == deck.key ? deck : line;
 }
 
-/// 卡片怎么和页面分开：留白只靠底色；细线 1 px 细线；数字柔和投影（深色下投影看不见，靠底色）
+/// 卡片怎么和页面分开：航图只靠底色；细线 1 px 细线（shadow 留给以后的风格，现在没有风格用）
 enum MuseHomeEdge { fill, line, shadow }
 
-/// 连接钮的形状：留白 56 圆形、细线 40 方钮（细线框）、数字 44 高药丸（图标 + 「连接 / 断开」）
+/// 连接钮的形状：航图 56 圆形、细线 40 方钮（细线框）；pill 现在没有风格用（电脑版连接卡等处仍可传入）
 enum MuseHomeButton { circle, square, pill }
 
 @immutable
@@ -274,11 +283,12 @@ class MuseHomeLook {
     BoxShadow(color: Color(0x0F101828), offset: Offset(0, 8), blurRadius: 24, spreadRadius: -4),
   ];
 
-  /// 留白 = 1.20.0 的首页，取值就是 [MuseHomeA]
-  static const airy = MuseHomeLook(
-    kind: MuseHomeLookKind.airy,
-    radiusCard: MuseHomeA.radiusCard,
-    radiusControl: MuseHomeA.radiusControl,
+  /// 1.25.0 航图：航图打头、整卡无线条，状态与连接钮压在航图下沿的渐隐上；圆角 24、内边距 20，
+  /// 状态 28 号、时长 17 号等宽，56 圆钮；下方卡片沿用 1.20.0 的取值（数值 26、格高 124），各自一块、不合并。
+  static const deck = MuseHomeLook(
+    kind: MuseHomeLookKind.deck,
+    radiusCard: 24,
+    radiusControl: 12,
     edge: MuseHomeEdge.fill,
     pad: MuseHomeA.pad,
     padDesk: MuseHomeA.padDesk,
@@ -294,7 +304,7 @@ class MuseHomeLook {
     status: 28,
     statusWeight: FontWeight.w600,
     statusDot: 0,
-    uptime: 15,
+    uptime: 17,
     uptimeWeight: FontWeight.w400,
     uptimeTrack: 0,
     button: MuseHomeButton.circle,
@@ -338,42 +348,9 @@ class MuseHomeLook {
     sparkBars: true,
   );
 
-  /// 数字：圆角 24 / 全圆、内边距 20、40 号已连接时长、44 高药丸按钮、数值 30、格高 132
-  static const number = MuseHomeLook(
-    kind: MuseHomeLookKind.number,
-    radiusCard: 24,
-    radiusControl: 999, // = MuseRadius.full
-    edge: MuseHomeEdge.shadow,
-    pad: 20,
-    padDesk: 24,
-    headTop: 20,
-    tilePadH: 20,
-    tilePadV: 20,
-    value: 30,
-    valueTrack: -0.6,
-    unit: 15,
-    tile: 132,
-    tileDesk: 140,
-    titleWeight: FontWeight.w600,
-    status: 13,
-    statusWeight: FontWeight.w600,
-    statusDot: 6,
-    uptime: 40,
-    uptimeWeight: FontWeight.w400, // 1.23.0 P5：中文只用 400 / 600
-    uptimeTrack: -1,
-    button: MuseHomeButton.pill,
-    buttonSize: 44,
-    buttonGlyph: 20,
-    pill: 32,
-    delay: 20,
-    mergedGrid: false,
-    sparkBars: false,
-  );
-
   static MuseHomeLook of(MuseHomeLookKind kind) => switch (kind) {
-    MuseHomeLookKind.airy => airy,
     MuseHomeLookKind.line => line,
-    MuseHomeLookKind.number => number,
+    MuseHomeLookKind.deck => deck,
   };
 
   static MuseHomeLook fromKey(String? key) => of(MuseHomeLookKind.fromKey(key));

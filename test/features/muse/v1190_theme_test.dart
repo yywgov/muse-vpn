@@ -54,9 +54,9 @@ void main() {
       expect(_scheme(MuseThemeStyle.auto, Brightness.dark), AppTheme(AppThemeMode.dark, '').scheme(Brightness.dark));
     });
 
-    test('固定深浅：浅色/暖纸 → 浅，纯黑/终端绿 → 深，默认按深浅色', () {
+    test('固定深浅：浅色/暖纸 → 浅，纯黑 → 深，默认按深浅色；1.25.0 终端绿读作纯黑', () {
       expect(AppTheme(AppThemeMode.dark, '', style: MuseThemeStyle.paper).themeMode, ThemeMode.light);
-      expect(AppTheme(AppThemeMode.light, '', style: MuseThemeStyle.terminal).themeMode, ThemeMode.dark);
+      expect(MuseThemeStyle.fromKey('terminal'), MuseThemeStyle.black);
       expect(AppTheme(AppThemeMode.light, '', style: MuseThemeStyle.black).themeMode, ThemeMode.dark);
       expect(AppTheme(AppThemeMode.dark, '', style: MuseThemeStyle.light).themeMode, ThemeMode.light);
       expect(AppTheme(AppThemeMode.dark, '').themeMode, ThemeMode.dark);
@@ -70,7 +70,7 @@ void main() {
   });
 
   group('设置', () {
-    test('主题持久化：写入 muse_theme_style，默认 auto，加入同步与设置搜索', () async {
+    test('主题持久化：写入 muse_theme_style，默认 auto，设置搜索', () async {
       SharedPreferences.setMockInitialValues({});
       final sp = await SharedPreferences.getInstance();
       final c = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWith((ref) => sp)]);
@@ -84,10 +84,10 @@ void main() {
       addTearDown(c2.dispose);
       await c2.read(sharedPreferencesProvider.future);
       expect(MuseThemeStyle.fromKey(c2.read(MusePrefs.themeStyle)), MuseThemeStyle.paper);
-      expect(museSyncedPrefKeys, contains('muse_theme_style'));
       final e = museSettingEntries.where((e) => e.title == '主题').single;
       expect(e.page, MuseSettingPage.appearance);
-      expect(e.keywords, containsAll(['浅色', '纯黑', '终端绿', '暖纸']));
+      expect(e.keywords, containsAll(['浅色', '纯黑', '暖纸']));
+      expect(e.keywords, isNot(contains('终端绿')));
       expect(MuseThemeStyle.fromKey('nope'), MuseThemeStyle.auto);
     });
 
@@ -98,7 +98,7 @@ void main() {
       for (final gone in ["ValueKey('appearance_theme_style')", "ValueKey('appearance_theme')", "ValueKey('appearance_pure_black')", "ValueKey('appearance_pure_black_follow')"]) {
         expect(page, isNot(contains(gone)));
       }
-      expect([for (final s in MuseThemeStyle.values) s.title], ['默认', '浅色', '纯黑', '终端绿', '暖纸']);
+      expect([for (final s in MuseThemeStyle.values) s.title], ['默认', '浅色', '纯黑', '暖纸']);
       expect(_src('lib/features/app/widget/app.dart'), contains('MuseThemeReveal(child: child)'));
     });
   });
@@ -108,7 +108,7 @@ void main() {
       valueListenable: dark,
       builder: (context, d, _) => MaterialApp(
         theme: ThemeData(colorScheme: museWarmPaperScheme),
-        darkTheme: ThemeData(colorScheme: museTerminalScheme),
+        darkTheme: ThemeData(colorScheme: AppTheme(AppThemeMode.black, '').scheme(Brightness.dark)),
         themeMode: d ? ThemeMode.dark : ThemeMode.light,
         builder: (context, child) => MuseThemeReveal(child: museWrapMotion(context, level, child!)),
         home: Builder(

@@ -9,7 +9,6 @@ import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/help_content.dart';
 import 'package:hiddify/features/muse/logic/settings_index.dart';
 import 'package:hiddify/features/muse/logic/stats_tools.dart';
-import 'package:hiddify/features/muse/logic/sync_core.dart';
 import 'package:hiddify/features/muse/settings/more_settings.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -39,20 +38,6 @@ void main() {
     });
     test('a clock that went back does not take one at every start', () {
       expect(museWeeklySnapshotDue([DateTime(2026, 12, 1)], now), isFalse);
-    });
-    test('weekly files have their own five and never push out the others', () {
-      String n(String r, int day) => museAutoBackupName(r, DateTime(2026, 10, day, 9));
-      final names = [
-        for (var d = 1; d <= 7; d++) n('weekly', d),
-        n('restore', 1), n('update', 2), n('restore', 3),
-        'notes.txt',
-      ];
-      final prune = museAutoBackupsToPrune(names);
-      expect(prune, [n('weekly', 1), n('weekly', 2)]);
-      expect(museAutoBackupReasonTitle('weekly'), '每周快照');
-      // the old behaviour for the others is unchanged
-      final many = [for (var d = 1; d <= 8; d++) n('restore', d)];
-      expect(museAutoBackupsToPrune(many), [n('restore', 1), n('restore', 2), n('restore', 3)]);
     });
   });
 

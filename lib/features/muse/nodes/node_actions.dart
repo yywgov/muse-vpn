@@ -241,3 +241,24 @@ int museFreshDelay(OutboundInfo proxy, DateTime? since) {
   if (since != null && testedAt != null && testedAt.isBefore(since.subtract(const Duration(seconds: 2)))) return 0;
   return delay;
 }
+
+/// 1.25.0：按延迟排序时，一次测延迟结束、列表按新结果重排后回到顶部——最快的节点就在眼前。只在「测完」这一刻
+/// 一次，不轮询；嵌入的列表（弹层 / 侧栏）不动（[active] 为 false）。
+void _useScrollTopAfterTest(BuildContext context, ScrollController scroll, {required bool testing, required bool active}) {
+  final wasTesting = useRef(false);
+  useEffect(() {
+    final ended = wasTesting.value && !testing;
+    wasTesting.value = testing;
+    if (!ended || !active) return null;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!context.mounted || !scroll.hasClients) return;
+      final d = museMotion(context);
+      if (d == Duration.zero) {
+        scroll.jumpTo(scroll.position.minScrollExtent);
+      } else {
+        scroll.animateTo(scroll.position.minScrollExtent, duration: d, curve: museCurve(context));
+      }
+    });
+    return null;
+  }, [testing]);
+}

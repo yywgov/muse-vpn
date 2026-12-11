@@ -20,7 +20,6 @@ void main() {
         'developer_page.dart',
         'routing_pages.dart',
         'network_page.dart',
-        'sync_pages.dart',
         'stats_page.dart',
       ],
     };

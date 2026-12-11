@@ -251,7 +251,7 @@ void main() {
       // 1.22.0：分流规则搬到 流量 › 规则；订阅相关在 设置 › 订阅与节点
       expect(rows, isNot(contains('分流规则')));
       expect(MuseSettingPage.routing.path, '流量 › 规则');
-      expect(MuseSettingPage.subscriptions.path, '设置 › 订阅与节点 › 订阅列表');
+      expect(MuseSettingPage.subscriptions.path, '设置 › 订阅列表'); // 1.25.0：直接在设置首页「订阅与节点」组
       expect(museSearchSettings('订阅覆写', android: true, windows: false).first.page, MuseSettingPage.overrides);
       expect(museSearchSettings('订阅', android: true, windows: false).map((e) => e.page), contains(MuseSettingPage.subscriptions));
       final settings = _src('lib/features/settings/overview/settings_page.dart');
@@ -325,7 +325,7 @@ void main() {
       await _done(t);
     });
 
-    testWidgets('⋯ 菜单：排序（>1 个）、订阅自动更新、更新后测速新增节点、导入 / 导出配置', (t) async {
+    testWidgets('⋯ 菜单：排序（>1 个）、订阅设置、全部订阅修改；1.25.0 没有导入 / 导出配置', (t) async {
       final c = await _container(t);
       final router = await _pumpApp(t, c);
       router.go('/nodes');
@@ -335,8 +335,11 @@ void main() {
       await t.tap(find.byKey(const ValueKey('subs_more')));
       await _settle(t);
       // 1.20.3：订阅自动更新、更新后测速收进「订阅设置」；+ 全部覆写
-      for (final k in ['subs_more_order', 'subs_more_settings', 'subs_more_overrides', 'subs_more_import', 'subs_more_export']) {
+      for (final k in ['subs_more_order', 'subs_more_settings', 'subs_more_overrides']) {
         expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
+      }
+      for (final k in ['subs_more_import', 'subs_more_export']) {
+        expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
       }
       await t.binding.handlePopRoute();
       await _settle(t);
@@ -523,9 +526,11 @@ void main() {
       expect(find.text('还没有订阅'), findsOneWidget);
       expect(find.byKey(const ValueKey('nodes_empty_add')), findsOneWidget);
       expect(t.getSize(find.byKey(const ValueKey('nodes_empty_add'))).height, greaterThanOrEqualTo(56));
-      for (final k in ['nodes_empty_paste', 'nodes_empty_file', 'nodes_empty_restore']) {
+      for (final k in ['nodes_empty_paste', 'nodes_empty_file']) {
         expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
       }
+      // 1.25.0：备份与恢复已删，空状态没有「从备份恢复」
+      expect(find.byKey(const ValueKey('nodes_empty_restore')), findsNothing);
       // 扫描二维码只在手机上
       expect(find.byKey(const ValueKey('nodes_empty_qr')), PlatformUtils.isDesktop ? findsNothing : findsOneWidget);
       expect(_panel, findsNothing);

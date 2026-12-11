@@ -175,64 +175,8 @@ void main() {
     });
   });
 
-  group('#7 导出备份合一', () {
-    Future<List<MuseExportBackupChoice?>> open(WidgetTester t) async {
-      final got = <MuseExportBackupChoice?>[];
-      await _pump(
-        t,
-        Builder(builder: (c) => Scaffold(body: TextButton(key: const ValueKey('open'), onPressed: () async => got.add(await showMuseExportBackupDialog(c)), child: const Text('open')))),
-      );
-      await t.tap(find.byKey(const ValueKey('open')));
-      await t.pumpAndSettle();
-      return got;
-    }
-
-    testWidgets('plain with password', (t) async {
-      final got = await open(t);
-      await t.enterText(find.byKey(const ValueKey('backup_export_password')), 'pw1');
-      await t.tap(find.byKey(const ValueKey('backup_export_ok')));
-      await t.pumpAndSettle();
-      expect(got.single, (redact: false, password: 'pw1'));
-    });
-
-    testWidgets('脱敏 ticked: password field off and ignored', (t) async {
-      final got = await open(t);
-      await t.enterText(find.byKey(const ValueKey('backup_export_password')), 'pw1');
-      await t.tap(find.byKey(const ValueKey('backup_export_redact')));
-      await t.pump();
-      expect(t.widget<TextField>(find.byKey(const ValueKey('backup_export_password'))).enabled, isFalse);
-      await t.tap(find.byKey(const ValueKey('backup_export_ok')));
-      await t.pumpAndSettle();
-      expect(got.single, (redact: true, password: ''));
-    });
-
-    testWidgets('cancel = null', (t) async {
-      final got = await open(t);
-      await t.tap(find.byKey(const ValueKey('backup_export_cancel')));
-      await t.pumpAndSettle();
-      expect(got.single, isNull);
-    });
-
-    test('one button on the page, file name follows the choice', () {
-      // 1.11.0: the one button is 关于 › 导出配置；1.20.3：设置 › 备份与恢复 › 导出配置
-      final page = _src('lib/features/muse/settings/sync_pages.dart');
-      expect(page, contains("ValueKey('backup_export')"));
-      expect(page, isNot(contains('backup_export_redacted')));
-      expect(page, isNot(contains("'导出脱敏备份'")));
-      expect(museBackupFileName(redact: true), 'chuanyun-backup-redacted.json');
-      expect(museBackupFileName(redact: false), 'chuanyun-backup.json');
-    });
-  });
 
   group('#8 备份与同步 / 内核与资源', () {
-    // 1.11.0: 备份与同步 page (WebDAV, 局域网, 自动备份) removed; 导出 / 导入配置 lives on 关于.
-    test('备份: 导出 / 导入配置 on 关于, no 备份与同步 page', () {
-      // 1.20.3：搬到 设置 › 备份与恢复
-      final sync = File('lib/features/muse/settings/sync_pages.dart').readAsStringSync();
-      expect(sync, contains("ValueKey('backup_import')"));
-      expect(sync, isNot(contains('class MuseSyncPage')));
-      expect(sync, isNot(contains('class MuseWebdavPage')));
-    });
 
     testWidgets('内核与资源: 内核 + 内核版本 + 地理规则库 + 规则集', (t) async {
       final dir = Directory.systemTemp.createTempSync('v190-res');
@@ -263,8 +207,7 @@ void main() {
       // 1.11.0: no 备份与同步 row; 导出 / 导入配置 are on 关于
       expect(s, isNot(contains("title: '备份与同步'")));
       expect(s, isNot(contains("title: '同步与备份'")));
-      expect(MuseSettingPage.sync.path, '设置 › 关于 › 备份与恢复'); // 1.20.3；1.22.0：在「关于」组里
-      expect(MuseSettingPage.resources.path, '设置 › 连接与网络 › 内核与资源'); // 1.22.0
+      expect(MuseSettingPage.resources.path, '设置 › 内核与资源'); // 1.25.0：设置首页直接列出
     });
   });
 
@@ -308,9 +251,6 @@ void main() {
   group('#10 搜索索引：旧名仍能搜到并跳到新位置', () {
     test('old names → the new page, first hit', () {
       const moved = <String, MuseSettingPage>{
-        '同步与备份': MuseSettingPage.sync,
-        '导出脱敏备份': MuseSettingPage.sync,
-        '脱敏': MuseSettingPage.sync,
         '资源': MuseSettingPage.resources,
         '内核': MuseSettingPage.resources,
         '兼容内核': MuseSettingPage.resources,
@@ -343,12 +283,11 @@ void main() {
 
     test('old entry points open the new pages', () {
       final s = _src('lib/features/settings/overview/settings_page.dart');
-      // 1.20.3：备份 → 设置 › 备份与恢复
-      expect(s, contains('case MuseSettingPage.sync:\n          musePushPage(context, const MuseBackupPage());'));
+      expect(s, isNot(contains('MuseBackupPage')));
       expect(s, contains('case MuseSettingPage.resources:\n          musePushPage(context, const MuseResourcesPage());'));
       // the 资源 row (same key) now opens 内核与资源
       expect(s, contains("key: const ValueKey('settings_resources')"));
-      expect(_src('lib/features/muse/activity/dns_view.dart'), contains('设置 › 连接与网络 › 内核与资源'));
+      expect(_src('lib/features/muse/activity/dns_view.dart'), contains('设置 › 内核与资源'));
     });
   });
 }

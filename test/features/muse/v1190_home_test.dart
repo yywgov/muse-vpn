@@ -171,24 +171,18 @@ void main() {
       await _done(tester);
     });
 
-    testWidgets('经典首页：没有路由图，1.18 首页的关键元素都在', (tester) async {
+    testWidgets('1.25.0：经典首页已删，旧的 muse_home_style=classic 照样是有航图的首页', (tester) async {
       await _pumpHome(tester, prefs: {'muse_home_style': 'classic'});
-      expect(find.byKey(const ValueKey('home_hero_map')), findsNothing);
-      expect(find.byType(MuseRouteMap), findsNothing);
+      expect(find.byKey(const ValueKey('home_hero_map')), findsOneWidget);
       _expectClassicCore();
       await _done(tester);
     });
 
-    testWidgets('切换后两种首页都能渲染', (tester) async {
-      // 1.20.0: the map is inside the connect card (key home_hero_map), not a route card of its own
+    testWidgets('1.25.0：改 muse_home_style 不再换首页（经典首页已删）', (tester) async {
       final c = await _pumpHome(tester);
       expect(find.byKey(const ValueKey('home_hero_map')), findsOneWidget);
       await c.read(MusePrefs.homeStyle.notifier).update('classic');
       await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byKey(const ValueKey('home_hero_map')), findsNothing);
-      _expectClassicCore();
-      await c.read(MusePrefs.homeStyle.notifier).update('new');
-      await tester.pump(const Duration(seconds: 3));
       expect(find.byKey(const ValueKey('home_hero_map')), findsOneWidget);
       _expectClassicCore();
       await _done(tester);
@@ -204,14 +198,13 @@ void main() {
     });
 
     // 1.20.3: 「首页样式」一行并入首页风格（第四张「经典」），搜索旧名仍能找到
-    test('外观里能选经典首页，默认新首页，可在设置搜索里找到', () {
+    // 1.25.0：经典已删，首页风格只有细线 / 航图；搜旧名「经典首页」仍落到外观
+    test('外观里没有经典首页了；搜旧名仍打开外观', () {
       final picker = _src('lib/features/muse/settings/home_look_picker.dart');
-      expect(picker, contains("classic('classic', '经典')"));
-      expect(picker, contains("classic => ('classic', MuseHomeLookKind.airy.key)"));
-      expect(_src('lib/features/muse/data/muse_prefs.dart'), contains('"muse_home_style", "new"'));
+      expect(picker, isNot(contains("classic('classic', '经典')")));
       final e = museSettingEntries.where((e) => e.title == '首页样式').single;
       expect(e.page, MuseSettingPage.appearance);
-      expect(e.keywords, containsAll(['新首页', '经典首页']));
+      expect(e.keywords, contains('经典首页'));
     });
   });
 
@@ -378,7 +371,7 @@ void main() {
       expect(MuseStackedBarsPainter.split(10, const []), [10]);
     });
 
-    testWidgets('新首页有分类数据时网速按路由颜色堆叠；无数据退回单色折线；经典首页不变', (tester) async {
+    testWidgets('新首页有分类数据时网速按路由颜色堆叠；无数据退回单色折线', (tester) async {
       final h = [for (var i = 0; i < 12; i++) 2048 + i * 100];
       final c = await _pumpHome(tester, history: h);
       expect(find.byKey(const ValueKey('tile_speed')), findsOneWidget);
@@ -386,9 +379,6 @@ void main() {
       c.read(museRouteShareProvider.notifier).frame([_conn('a', 'api.x.ai', 700), _conn('b', 'www.x.com', 300)]);
       await tester.pump(const Duration(milliseconds: 100));
       expect(find.byKey(const ValueKey('speed_stacked_bars')), findsOneWidget);
-      await c.read(MusePrefs.homeStyle.notifier).update('classic');
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.byKey(const ValueKey('speed_stacked_bars')), findsNothing);
       expect(tester.takeException(), isNull);
       await _done(tester);
     });

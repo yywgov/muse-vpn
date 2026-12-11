@@ -274,7 +274,8 @@ void main() {
       expect(tester.takeException(), isNull);
       _expectCentred(tester, find.byKey(adblock), 3);
       final tile = tester.getRect(find.byKey(const ValueKey('tile_adblock')));
-      expect(tester.getRect(find.byKey(adblock)).bottom, lessThanOrEqualTo(tile.bottom - MuseSpace.s16 + 0.5));
+      // 1.25.0：默认细线风格的卡片上下内边距是 12（航图 / 旧留白是 16）
+      expect(tester.getRect(find.byKey(adblock)).bottom, lessThanOrEqualTo(tile.bottom - MuseSpace.s12 + 0.5));
       await _shot(tester, 'small-2x-$label-adblock');
       await _done(tester);
     });

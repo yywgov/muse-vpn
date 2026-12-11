@@ -78,8 +78,8 @@ class _MuseAskTextDialogState extends State<_MuseAskTextDialog> {
   );
 }
 
-/// 1.5.0 #24: 下载测速 (5 MB through the node in use) inside the node detail sheet; closing the
-/// sheet stops it.
+/// 1.5.0 #24: 下载测速 (through the node in use) inside the node detail sheet; closing the sheet stops it.
+/// 1.25.0: 4 条连接、只算稳定段、读数稳定就停（最多约 10 秒），结果后面带首包时间。
 class MuseDownloadTestRow extends StatefulWidget {
   const MuseDownloadTestRow({super.key, required this.port});
 
@@ -102,9 +102,9 @@ class _MuseDownloadTestRowState extends State<MuseDownloadTestRow> {
       _failed = false;
     });
     try {
-      final bps = await test.run();
+      final r = await test.measure();
       if (!mounted) return;
-      setState(() => _result = museSpeedText(bps));
+      setState(() => _result = '${museSpeedText(r.bytesPerSecond)} · 首包 ${r.firstByte.inMilliseconds} ms');
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -131,7 +131,7 @@ class _MuseDownloadTestRowState extends State<MuseDownloadTestRow> {
       children: [
         Expanded(
           child: Text(
-            running ? '正在下载 5 MB…' : (_result ?? '测网速（下载约 5 MB）'),
+            running ? '正在测下载速度…' : (_result ?? '测网速（约 10 秒，最多用 40 MB 流量）'),
             style: MuseType.body(context).copyWith(
               color: _failed ? MusePalette.red : (_result == null || running ? mt.text2 : null),
               fontFeatures: MuseType.tabular,

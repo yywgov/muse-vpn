@@ -240,3 +240,9 @@ List<MuseCrash> museParseCrashes(String raw) {
 }
 
 String museCrashesToRaw(List<MuseCrash> l) => jsonEncode([for (final c in l) c.toJson()]);
+
+/// 10-24 17:05（1.25.0：从已删的备份代码 sync_core.dart 搬来，内核与资源页用）
+String museShortDateTime(DateTime t) {
+  String two(int v) => v.toString().padLeft(2, '0');
+  return '${two(t.month)}-${two(t.day)} ${two(t.hour)}:${two(t.minute)}';
+}

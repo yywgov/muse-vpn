@@ -136,43 +136,44 @@ Future<void> _done(WidgetTester tester) async {
 
 void main() {
   group('B 首页风格：令牌', () {
-    test('三种风格，默认留白；留白的取值就是 1.20.0 的 MuseHomeA', () {
-      expect(MuseHomeLookKind.values.map((e) => e.title), ['留白', '细线', '数字']);
-      expect(MuseHomeLook.fromKey(null), same(MuseHomeLook.airy));
-      expect(MuseHomeLook.fromKey('奇怪的值'), same(MuseHomeLook.airy));
-      expect(MuseHomeLook.fromKey('line'), same(MuseHomeLook.line));
-      expect(MuseHomeLook.fromKey('number'), same(MuseHomeLook.number));
-      const a = MuseHomeLook.airy;
-      expect(a.radiusCard, MuseHomeA.radiusCard);
+    test('1.25.0 两种风格（细线 / 航图），默认细线；航图的卡片取值沿用 1.20.0 的 MuseHomeA', () {
+      expect(MuseHomeLookKind.values.map((e) => e.title), ['细线', '航图']);
+      for (final k in [null, '奇怪的值', 'airy', 'number', 'line']) {
+        expect(MuseHomeLook.fromKey(k), same(MuseHomeLook.line), reason: '$k');
+      }
+      expect(MuseHomeLook.fromKey('deck'), same(MuseHomeLook.deck));
+      const a = MuseHomeLook.deck;
       expect(a.pad, MuseHomeA.pad);
       expect(a.value, MuseHomeA.value);
       expect(a.tile, MuseHomeA.tile);
       expect(a.buttonSize, MuseHomeA.button);
       expect(a.button, MuseHomeButton.circle);
+      expect(a.edge, MuseHomeEdge.fill);
+      expect(a.mergedGrid, isFalse);
       expect(MuseHomeLook.line.mergedGrid, isTrue);
       expect(MuseHomeLook.line.edge, MuseHomeEdge.line);
-      expect(MuseHomeLook.number.uptime, 40);
-      expect(MuseHomeLook.number.button, MuseHomeButton.pill);
+      // 航图打头：比细线的连接卡地图高
+      expect(museHeroMapHeight(380, deck: true), greaterThan(museHeroMapHeight(380, dock: true)));
+      expect(museHeroMapHeight(1000, deck: true), MuseHomeA.deckMapMax);
+      expect(museHeroMapHeight(100, deck: true), MuseHomeA.deckMapMin);
       // 4 / 8 网格
-      for (final l in [MuseHomeLook.airy, MuseHomeLook.line, MuseHomeLook.number]) {
+      for (final l in [MuseHomeLook.line, MuseHomeLook.deck]) {
         for (final v in [l.pad, l.padDesk, l.tilePadH, l.tilePadV, l.headTop, l.gap]) {
           expect(v % 4, 0, reason: '${l.kind} $v');
         }
       }
     });
 
-    test('持久化：muse_home_look 默认 airy，随设置同步；外观里第一项；设置搜索能找到', () {
+    test('持久化：muse_home_look 默认 line；外观里第一项；设置搜索能找到', () {
       final prefs = _src('lib/features/muse/data/muse_prefs.dart');
-      expect(prefs, contains('"muse_home_look", "airy"'));
-      expect(prefs, contains("  'muse_home_look',"));
+      expect(prefs, contains('"muse_home_look", "line"'));
       final page = _src('lib/features/muse/settings/appearance_page.dart');
       final first = page.indexOf('MuseSection(');
       expect(page.indexOf('MuseHomeLookPicker()'), greaterThan(first));
-      // 1.20.3: 「深浅色」一行没有了，首页风格在「配色」之前
       expect(page.indexOf('MuseHomeLookPicker()'), lessThan(page.indexOf('MuseColorChoicePicker()')));
       final e = museSettingEntries.where((e) => e.title == '首页风格').single;
       expect(e.page, MuseSettingPage.appearance);
-      expect(e.keywords, containsAll(['留白', '细线', '数字']));
+      expect(e.keywords, containsAll(['细线', '航图']));
     });
 
     test('无循环动画：首页风格相关源码没有 repeat / Timer.periodic', () {
@@ -185,15 +186,26 @@ void main() {
   });
 
   group('B 首页风格：首页', () {
-    testWidgets('默认留白：56 连接钮（1.21.0：已连接为圆角方形）、没有状态小圆点、下方卡片各自分开', (tester) async {
-      await _pump(tester);
+    testWidgets('航图：航图打头、状态压在图下沿的渐隐上、56 连接钮、没有状态小圆点、下方卡片各自分开', (tester) async {
+      await _pump(tester, look: 'deck');
       final shape = tester.widget<DecoratedBox>(find.byKey(const ValueKey('home_connect_shape')));
       expect((shape.decoration as ShapeDecoration).shape, isA<RoundedSuperellipseBorder>());
       expect(tester.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(MuseHomeA.button));
       expect(find.byKey(const ValueKey('home_status_dot')), findsNothing);
       expect(find.byKey(const ValueKey('home_tiles_rule_1')), findsNothing);
       final hero = tester.widget<DecoratedBox>(find.byKey(const ValueKey('home_hero_card')));
-      expect((hero.decoration as BoxDecoration).borderRadius, MuseHomeA.cardAll);
+      expect((hero.decoration as BoxDecoration).borderRadius, MuseHomeLook.deck.cardAll);
+      final deck = tester.getRect(find.byKey(const ValueKey('home_deck_hero')));
+      final map = tester.getRect(find.byKey(const ValueKey('home_hero_map')));
+      final status = tester.getRect(find.byKey(const ValueKey('home_status_block')));
+      final scrim = tester.getRect(find.byKey(const ValueKey('home_deck_scrim')));
+      expect(map.top, deck.top, reason: '航图在卡片最上面');
+      expect(status.top, greaterThan(map.top + map.height / 3), reason: '状态在航图下沿');
+      expect(status.bottom, lessThanOrEqualTo(deck.bottom));
+      expect(scrim.bottom, deck.bottom);
+      final g = (tester.widget<DecoratedBox>(find.byKey(const ValueKey('home_deck_scrim'))).decoration as BoxDecoration).gradient! as LinearGradient;
+      expect(g.colors.first.a, 0);
+      expect(g.colors.last.a, closeTo(MuseHomeA.deckScrimAlpha, 0.01));
       await _done(tester);
     });
 
@@ -225,43 +237,29 @@ void main() {
       await _done(tester);
     });
 
-    testWidgets('数字：40 号已连接时长、药丸按钮写「断开」；未连接时「连接」是实心主色、时长位次要色 00:00:00', (tester) async {
-      await _pump(tester, look: 'number');
-      final timer = tester.widget<Text>(find.byKey(const ValueKey('home_timer')));
-      expect(timer.style!.fontSize, 40);
-      expect(timer.style!.fontFeatures, contains(const FontFeature.tabularFigures()));
-      expect(find.byKey(const ValueKey('home_connect_label')), findsOneWidget);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('home_connect_label'))).data, '断开');
-      expect(tester.getSize(find.byKey(const ValueKey('home_connect_shape'))).height, greaterThanOrEqualTo(44));
-      await _done(tester);
 
-      await _pump(tester, look: 'number', connected: false);
-      expect(tester.widget<Text>(find.byKey(const ValueKey('home_connect_label'))).data, '连接');
-      final ctx = tester.element(find.byKey(const ValueKey('home_connect_shape')));
-      final scheme = Theme.of(ctx).colorScheme;
-      final shape = tester.widget<DecoratedBox>(find.byKey(const ValueKey('home_connect_shape')));
-      expect((shape.decoration as ShapeDecoration).color, scheme.primary);
-      expect(find.byKey(const ValueKey('home_timer_idle')), findsOneWidget);
-      await _done(tester);
-    });
 
     testWidgets('切换即时生效：改设置后首页立刻换风格，无需重启，切换后没有常驻动画帧', (tester) async {
       final c = await _pump(tester);
+      expect(find.byKey(const ValueKey('home_status_dot')), findsOneWidget); // 默认细线
+      expect(find.byKey(const ValueKey('home_deck_hero')), findsNothing);
+      await c.read(MusePrefs.homeLook.notifier).update('deck');
+      await tester.pump();
       expect(find.byKey(const ValueKey('home_status_dot')), findsNothing);
+      expect(find.byKey(const ValueKey('home_deck_hero')), findsOneWidget);
       await c.read(MusePrefs.homeLook.notifier).update('line');
       await tester.pump();
-      expect(find.byKey(const ValueKey('home_status_dot')), findsOneWidget);
       expect(find.byKey(const ValueKey('home_tiles_rule_1')), findsOneWidget);
-      await c.read(MusePrefs.homeLook.notifier).update('number');
-      await tester.pump();
-      expect(find.byKey(const ValueKey('home_connect_label')), findsOneWidget);
-      await tester.pump(const Duration(seconds: 2));
+      // 1.25.0：切回细线时航图重建、连接三拍（≤1.24s）重播一次；之后不再出帧
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+      }
       // only the once-a-second uptime ticks; no animation is left scheduling frames
       expect(tester.binding.transientCallbackCount, 0);
       await _done(tester);
     });
 
-    for (final look in ['airy', 'line', 'number']) {
+    for (final look in ['line', 'deck']) {
       testWidgets('$look：手机 320 / 412 × 1 / 1.3 / 2 倍字号 × 深浅色、电脑 800 / 880 / 1280 都不溢出', (tester) async {
         for (final dark in [false, true]) {
           for (final scale in [1.0, 1.3, 2.0]) {
@@ -293,18 +291,16 @@ void main() {
       });
     }
 
-    testWidgets('各色主题 × 深浅色：状态字、时长对卡片 ≥ 4.5:1，已连接色 ≥ 3:1，数字风格「连接」按钮文字 ≥ 4.5:1', (tester) async {
+    testWidgets('各色主题 × 深浅色：状态字、时长对卡片 ≥ 4.5:1，已连接色 ≥ 3:1（航图的渐隐底 = 卡片底色）', (tester) async {
       for (final accent in MuseAccent.values) {
         for (final dark in [false, true]) {
-          await _pump(tester, look: 'number', dark: dark, accent: accent.key, connected: false);
+          await _pump(tester, look: 'deck', dark: dark, accent: accent.key, connected: false);
           final ctx = tester.element(find.byKey(const ValueKey('home_connect_shape')));
           final mt = MuseTheme.of(ctx);
           final scheme = Theme.of(ctx).colorScheme;
           expect(museContrast(mt.text1, mt.card), greaterThanOrEqualTo(4.5), reason: '${accent.key} $dark');
           expect(museContrast(mt.text2, mt.card), greaterThanOrEqualTo(4.5), reason: '${accent.key} $dark');
           expect(museContrast(museLinkedColor(scheme, mt.card), mt.card), greaterThanOrEqualTo(3), reason: '${accent.key} $dark');
-          final label = tester.widget<Text>(find.byKey(const ValueKey('home_connect_label')));
-          expect(museContrast(label.style!.color!, scheme.primary), greaterThanOrEqualTo(4.5), reason: '${accent.key} $dark');
           await _done(tester);
         }
       }
@@ -312,24 +308,24 @@ void main() {
   });
 
   group('B 首页风格：设置', () {
-    // 1.20.3: 四张（+ 经典），没有说明句；首页风格之后是「配色」
-    testWidgets('外观第一块「首页风格」四张预览，点一下立即保存并生效；读屏有名字与选中状态', (tester) async {
+    // 1.25.0: 两张（细线 / 航图），没有说明句；首页风格之后是「配色」
+    testWidgets('外观第一块「首页风格」两张预览，点一下立即保存并生效；读屏有名字与选中状态', (tester) async {
       final c = await _pump(tester, page: const MuseAppearancePage(android: false, windows: false), size: const Size(412, 1200));
       expect(find.byType(MuseHomeLookPicker), findsOneWidget);
-      expect(find.byType(MuseHomeLookPreview), findsNWidgets(4));
+      expect(find.byType(MuseHomeLookPreview), findsNWidgets(2));
       final picker = tester.getRect(find.byKey(const ValueKey('appearance_home_look')));
       final theme = tester.getRect(find.byKey(const ValueKey('appearance_color_choice')));
       expect(picker.bottom, lessThan(theme.top));
       final sem = tester.widget<Semantics>(
-        find.ancestor(of: find.byKey(const ValueKey('home_look_airy')), matching: find.byType(Semantics)).first,
+        find.ancestor(of: find.byKey(const ValueKey('home_look_line')), matching: find.byType(Semantics)).first,
       );
-      expect(sem.properties.label, '首页风格 留白');
+      expect(sem.properties.label, '首页风格 细线');
       expect(sem.properties.selected, isTrue);
       expect(sem.properties.button, isTrue);
-      await tester.tap(find.byKey(const ValueKey('home_look_number')));
+      await tester.tap(find.byKey(const ValueKey('home_look_deck')));
       await tester.pump();
-      expect(c.read(MusePrefs.homeLook), 'number');
-      expect(c.read(museHomeLookProvider), same(MuseHomeLook.number));
+      expect(c.read(MusePrefs.homeLook), 'deck');
+      expect(c.read(museHomeLookProvider), same(MuseHomeLook.deck));
       expect(find.byKey(const ValueKey('home_look_describe')), findsNothing); // 1.20.3: 说明句去掉
       await _done(tester);
     });

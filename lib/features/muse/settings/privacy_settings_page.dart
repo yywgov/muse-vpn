@@ -35,7 +35,7 @@ class MusePrivacyPage extends ConsumerWidget {
                   key: const ValueKey('appearance_secure_sensitive'),
                   leading: const Icon(Icons.screenshot_monitor_outlined),
                   title: '敏感页禁止截屏',
-                  subtitle: '节点详情、订阅详情、二维码、导出配置打开时禁止截屏和录屏',
+                  subtitle: '节点详情、订阅详情、二维码打开时禁止截屏和录屏',
                   value: ref.watch(MusePrefs.secureSensitive),
                   onChanged: (v) => ref.read(MusePrefs.secureSensitive.notifier).update(v),
                 ),

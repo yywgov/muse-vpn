@@ -19,7 +19,7 @@ import 'package:hiddify/features/muse/logic/node_order.dart';
 import 'package:hiddify/features/muse/logic/profile_tools.dart';
 import 'package:hiddify/features/muse/logic/subscription_bar.dart';
 import 'package:hiddify/features/muse/config/rules_page.dart' show museOpenRules, MuseRulesTab;
-import 'package:hiddify/features/muse/settings/more_settings.dart' show musePushPage, museExportConfig, museImportConfig, museExportConfigTitle, museImportConfigTitle, MuseSubSettingsPage, museSubSettingsTitle;
+import 'package:hiddify/features/muse/settings/more_settings.dart' show musePushPage, MuseSubSettingsPage, museSubSettingsTitle;
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_home.dart';
@@ -217,10 +217,6 @@ class MuseSubsPanel extends ConsumerWidget {
         // 1.20.3：所有订阅的覆写一览（原来只能靠设置搜索打开）
         case 'overrides':
           await museOpenRules(context, tab: MuseRulesTab.overrides);
-        case 'export':
-          await museExportConfig(context, ref);
-        case 'import':
-          await museImportConfig(context, ref);
       }
     }
 
@@ -246,9 +242,6 @@ class MuseSubsPanel extends ConsumerWidget {
               if (profiles.length > 1) const PopupMenuItem(key: ValueKey('subs_more_order'), value: 'order', child: Text('排序')),
               const PopupMenuItem(key: ValueKey('subs_more_settings'), value: 'sub_settings', child: Text(museSubSettingsTitle)),
               if (profiles.isNotEmpty) const PopupMenuItem(key: ValueKey('subs_more_overrides'), value: 'overrides', child: Text('全部订阅修改')),
-              const PopupMenuDivider(),
-              const PopupMenuItem(key: ValueKey('subs_more_import'), value: 'import', child: Text(museImportConfigTitle)),
-              const PopupMenuItem(key: ValueKey('subs_more_export'), value: 'export', child: Text(museExportConfigTitle)),
             ],
           ),
           const SizedBox(width: MuseSpace.s4),
@@ -495,7 +488,6 @@ class MuseNodesEmpty extends HookConsumerWidget {
                       way('paste', Icons.content_paste_outlined, '粘贴链接', () => museAddFromClipboard(context, ref)),
                       if (!PlatformUtils.isDesktop) way('qr', Icons.qr_code_scanner_outlined, '扫描二维码', () => museAddByQr(ref)),
                       way('file', Icons.insert_drive_file_outlined, '从文件导入', () => museAddFromFile(ref)),
-                      way('restore', Icons.settings_backup_restore_outlined, '从备份恢复', () => museImportConfig(context, ref)),
                     ],
                   ),
                 ],

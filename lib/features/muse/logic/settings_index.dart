@@ -3,7 +3,8 @@
 
 import 'package:flutter/foundation.dart' show kDebugMode;
 
-/// The page a setting lives on. 1.22.0：设置一级 6 组（连接与网络、订阅与节点、外观、自动化、诊断、关于），
+/// The page a setting lives on. 1.25.0：设置首页直接列出各页（四组：连接、订阅与节点、外观与隐私、帮助与关于），
+/// 备份与恢复、动效设置项已删（搜不到）。1.22.0：设置一级 6 组（连接与网络、订阅与节点、外观、自动化、诊断、关于），
 /// 活动与分流规则在底栏「流量」。1.20.3：设置一级 外观、启动与断线、分流规则、网络、隐私与通知、活动、诊断、内核与资源、
 /// 备份与恢复、关于（+ 开发者选项）；旧名都留着能搜到。1.10.0: the 设置 home page has 8 rows (外观, 自动连接, 分应用代理,
 /// 网络, 活动, 备份与同步, 内核与资源, 关于); rows that moved elsewhere keep their old names here so
@@ -11,35 +12,30 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 /// 隐藏桌面图标, 局域网同步, WebDAV 同步, 每周本地快照, 连接质量提醒, 导出 CSV) are gone from search too.
 enum MuseSettingPage {
   // 1.22.0 F2：网络、内核与资源、隐私与通知 收进「连接与网络」
-  advanced('设置 › 连接与网络 › 网络 › 高级'),
+  advanced('设置 › 网络 › 高级'),
   appearance('设置 › 外观'),
   // 1.20.3：隐私 → 隐私与通知（+ Android 通知栏断开按钮、隐藏通知、在最近任务中隐藏）
-  privacy('设置 › 连接与网络 › 隐私与通知'),
+  privacy('设置 › 隐私与通知'),
   // 1.20.3：节点设置只留显示相关
   // 1.22.0：设置 › 订阅与节点 里也有（节点 › ⋯ › 节点设置 不变）
-  nodes('设置 › 订阅与节点 › 节点设置'),
+  nodes('设置 › 节点设置'),
   // 1.20.2：订阅页并入节点页；1.20.3：分流规则排在网络前面
   // 1.22.0 F1-A：分流规则成了底栏「流量」的「规则」段
   routing('流量 › 规则'),
   // 1.20.3：自定义规则列表（原 Hiddify「路由」页）挂回 /settings，页标题「我的规则」
   myRules('流量 › 规则 › 我的规则'),
-  network('设置 › 连接与网络 › 网络'),
-  // 1.22.0 F2：一级分组
-  netGroup('设置 › 连接与网络'),
-  subsGroup('设置 › 订阅与节点'),
-  // 1.20.3：导出 / 导入配置从关于页搬到设置一级「备份与恢复」
-  // 1.22.0 F2：备份与恢复、开发者选项 收进「关于」
-  sync('设置 › 关于 › 备份与恢复'),
+  network('设置 › 网络'),
+  // 1.25.0：一级中转页（连接与网络 / 订阅与节点 / 关于）去掉，各行直接在设置首页；备份与恢复已删
   stats('流量 › 连接 › 统计'),
-  developer('设置 › 关于 › 开发者选项'),
+  developer('设置 › 开发者选项'),
   // 1.20.3：分应用代理进了分流规则页（路由 /settings/per-app 不变）
   perApp('流量 › 规则 › 分应用代理'),
   // 1.20.3：诊断升为设置一级（原 活动 › 诊断）
   diagnose('设置 › 诊断'),
-  about('设置 › 关于'),
+  about('设置 › 关于穿云'),
   // 1.6.0 C10
-  resources('设置 › 连接与网络 › 内核与资源'),
-  themePreview('设置 › 关于 › 开发者选项 › 主题预览'),
+  resources('设置 › 内核与资源'),
+  themePreview('设置 › 开发者选项 › 主题预览'),
   // 1.8.0
   // 1.22.0 F1-A：活动成了「流量 › 连接」
   activity('流量 › 连接'),
@@ -50,15 +46,15 @@ enum MuseSettingPage {
   wifiRules('设置 › 自动化 › Wi‑Fi 规则'),
   // 1.9.0 #17；1.20.3：订阅弹层 ⋯ › 全部覆写（单个订阅在 订阅名 ▾ › ⋮ › 订阅覆写）
   // 1.22.0 F20：覆写 → 订阅修改；设置 › 订阅与节点 里也有
-  overrides('设置 › 订阅与节点 › 订阅修改'),
+  overrides('设置 › 订阅修改'),
   // 1.20.2：订阅弹层（节点页标题「订阅名 ▾」）
-  subscriptions('设置 › 订阅与节点 › 订阅列表'),
+  subscriptions('设置 › 订阅列表'),
   // 1.20.3：订阅自动更新、更新后测速、更新方式、订阅 UA
-  subSettings('设置 › 订阅与节点 › 订阅设置'),
+  subSettings('设置 › 订阅设置'),
   // 1.20.3：开源许可与致谢 → 开源许可（致谢分组已删）
-  openSource('设置 › 关于 › 关于穿云 › 开源许可'),
+  openSource('设置 › 关于穿云 › 开源许可'),
   // 1.11.0；1.20.3：节点设置不再有「高级」，重复判断在「隐藏重复节点」下面（保留给旧条目）
-  nodesAdvanced('设置 › 订阅与节点 › 节点设置'),
+  nodesAdvanced('设置 › 节点设置'),
   windowAdvanced('设置 › 外观 › 窗口 › 高级');
 
   const MuseSettingPage(this.path);
@@ -82,17 +78,16 @@ class MuseSettingEntry {
 const museSettingEntries = <MuseSettingEntry>[
   // 1.20.3：深浅色 / 纯黑 / 主题 / 外观 四条并成一条靠关键词命中（旧名都在关键词里）
   MuseSettingEntry('外观', MuseSettingPage.appearance, keywords: ['主题', '深色', '浅色', '夜间', '深浅色', '纯黑', '配色']),
-  MuseSettingEntry('深浅色', MuseSettingPage.appearance, keywords: ['深色模式', '浅色模式', '跟随系统', '配色']),
+  MuseSettingEntry('深浅色', MuseSettingPage.appearance, keywords: ['深色模式', '浅色模式', '配色']),
   MuseSettingEntry('纯黑', MuseSettingPage.appearance, keywords: ['黑色', 'OLED', '省电', '深色模式', 'AMOLED', '配色']),
   // 1.18.0 P6
   // 1.19.0 P5
-  MuseSettingEntry('主题', MuseSettingPage.appearance, keywords: ['浅色', '纯黑', '终端绿', '暖纸', '配色', '皮肤', '黑底绿字', '米色', '纸']),
+  MuseSettingEntry('主题', MuseSettingPage.appearance, keywords: ['浅色', '纯黑', '暖纸', '配色', '皮肤', '米色', '纸']),
   // 1.20.3：深浅色、纯黑、主题合成「配色」一组；旧名字的条目放在前面，搜旧名先出旧名
-  MuseSettingEntry('配色', MuseSettingPage.appearance, keywords: ['深浅色', '深色模式', '浅色模式', '跟随系统', '纯黑', '黑色', 'OLED', '省电', 'AMOLED', '主题', '终端绿', '暖纸', '皮肤', '黑底绿字', '米色', '纸']),
+  MuseSettingEntry('配色', MuseSettingPage.appearance, keywords: ['深浅色', '深色模式', '浅色模式', '纯黑', '黑色', 'OLED', '省电', 'AMOLED', '主题', '暖纸', '皮肤', '米色', '纸']),
   // 1.20.3：首页样式（新首页 / 经典首页）并入首页风格，「经典」是第四张
-  MuseSettingEntry('首页风格', MuseSettingPage.appearance, keywords: ['留白', '细线', '数字', '经典', '风格', '首页外观', '密度', '大字时长', '首页样式', '经典首页', '旧首页']),
+  MuseSettingEntry('首页风格', MuseSettingPage.appearance, keywords: ['细线', '航图', '地图', '留白', '数字', '经典', '风格', '首页外观', '密度', '大字时长', '首页样式', '经典首页', '旧首页']),
   MuseSettingEntry('首页样式', MuseSettingPage.appearance, keywords: ['新首页', '经典首页', '旧首页', '路由图', '弧线图', '地图', '首页', '首页风格']),
-  MuseSettingEntry('动效', MuseSettingPage.appearance, keywords: ['动画', '移除动画', '减少动画', '省电模式', '精简']),
   MuseSettingEntry('主题色', MuseSettingPage.appearance, keywords: ['颜色', '强调色', '中国传统色', '传统色', '景泰蓝', '宝蓝', '竹青', '松花', '胭脂', '枣红', '藤黄', '青碧', '丁香', '赭石', '蓝', '绿', '紫', '青', '红', '黄', '灰', '棕']),
   MuseSettingEntry('自定义主题色', MuseSettingPage.appearance, keywords: ['十六进制', 'hex', '#', '自定义颜色', '取色']),
   // 1.20.3：编辑首页卡片（首页标题栏 ✎ 或长按卡片；外观里的入口交给外观原型）
@@ -153,10 +148,6 @@ const museSettingEntries = <MuseSettingEntry>[
   MuseSettingEntry('远程 DNS', MuseSettingPage.network, keywords: ['DNS', '解析']),
   // 1.20.3：关键词去掉「网络」（搜「网络」不再先出它）
   MuseSettingEntry('每天定时连接 / 断开', MuseSettingPage.autoConnect, keywords: ['定时', '计划']),
-  MuseSettingEntry('导出 / 导入配置', MuseSettingPage.sync, keywords: ['导出配置', '导入配置', '备份', '恢复', '导出 / 恢复备份', '脱敏', '导出脱敏备份', '加密', '同步与备份']),
-  // 1.20.3：设置一级「备份与恢复」；备份与同步、同步与备份是旧名
-  MuseSettingEntry('备份与恢复', MuseSettingPage.sync, keywords: ['备份与同步', '同步与备份', '同步', '备份', '导出配置', '导入配置']),
-  MuseSettingEntry('备份与同步', MuseSettingPage.sync, keywords: ['同步与备份', '同步', '备份']),
   // 1.20.3：统计 / 流量统计 合一条
   MuseSettingEntry('流量统计', MuseSettingPage.stats, keywords: ['统计', '流量', '用量', '图表', '月报']),
   MuseSettingEntry('统计', MuseSettingPage.stats, keywords: ['流量', '用量']),
@@ -212,8 +203,8 @@ const museSettingEntries = <MuseSettingEntry>[
   MuseSettingEntry('在最近任务中隐藏', MuseSettingPage.privacy, keywords: ['最近任务', '多任务', '后台列表', '隐藏', '不在最近任务显示'], androidOnly: true),
   MuseSettingEntry('检查更新', MuseSettingPage.about, keywords: ['版本', '更新内容']),
   // 1.22.0 F2：一级分组本身
-  MuseSettingEntry('连接与网络', MuseSettingPage.netGroup, keywords: ['网络', '内核', '隐私', '通知', '接管方式']),
-  MuseSettingEntry('订阅与节点', MuseSettingPage.subsGroup, keywords: ['订阅', '节点', '订阅修改', '订阅设置', '节点设置']),
+  MuseSettingEntry('连接与网络', MuseSettingPage.network, keywords: ['网络', '内核', '隐私', '通知', '接管方式']),
+  MuseSettingEntry('订阅与节点', MuseSettingPage.subscriptions, keywords: ['订阅', '节点', '订阅修改', '订阅设置', '节点设置']),
   MuseSettingEntry('关于穿云', MuseSettingPage.about, keywords: ['关于', '版本', '检查更新', '开源许可']),
   // 1.6.0 C10；1.20.3：内核 / 内核与资源 / 内核版本 三条留着（旧名），关键词互相覆盖
   MuseSettingEntry('内核与资源', MuseSettingPage.resources, keywords: ['资源', '内核', '规则集', '规则文件', '更新规则', '数据库', '切换内核', '内核版本']),
@@ -225,7 +216,6 @@ const museSettingEntries = <MuseSettingEntry>[
   MuseSettingEntry('版本与构建号', MuseSettingPage.about, keywords: ['构建号', '版本号']),
   // 1.10.0: license, source and the credits on one page under 关于
   MuseSettingEntry('开源许可', MuseSettingPage.openSource, keywords: ['开源许可', '源代码', 'GPL', '许可证']),
-  MuseSettingEntry('恢复范围 / 恢复策略', MuseSettingPage.sync, keywords: ['仅订阅', '仅设置', '合并', '覆盖', '预览', '恢复']),
   MuseSettingEntry('调试日志', MuseSettingPage.developer, keywords: ['debug', '日志级别']),
   MuseSettingEntry('清除缓存', MuseSettingPage.developer, keywords: ['缓存', '临时文件']),
   MuseSettingEntry('消息样式测试', MuseSettingPage.developer, keywords: ['提示', 'toast'], debugOnly: true),

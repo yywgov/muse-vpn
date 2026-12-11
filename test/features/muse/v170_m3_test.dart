@@ -11,7 +11,6 @@ import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
-import 'package:hiddify/features/muse/data/sync_service.dart';
 import 'package:hiddify/features/muse/logic/core_kind.dart';
 import 'package:hiddify/features/muse/logic/resources.dart';
 import 'package:hiddify/features/muse/logic/settings_index.dart';
@@ -136,10 +135,6 @@ void main() {
       expect(museCoreRestartPending(saved: x, running: s, desktop: false), isFalse);
     });
 
-    test('the choice stays on this device: not synced, not backed up', () {
-      expect(museSyncedPrefKeys, isNot(contains(museCoreKindPrefKey)));
-      expect(museSyncedPrefs.keys, isNot(contains(museCoreKindPrefKey)));
-    });
 
     test('preference default is 标准内核', () async {
       SharedPreferences.setMockInitialValues({});

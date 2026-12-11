@@ -15,8 +15,6 @@ void main() {
       expect(dns.first.title, '远程 DNS');
       final ad = museSearchSettings('广告', android: true, windows: false);
       expect(ad.map((e) => e.title), contains('去广告'));
-      final backup = museSearchSettings('备份', android: false, windows: true);
-      expect(backup.first.page, MuseSettingPage.sync);
       // every word must match
       // 1.20.3：自定义 hosts 挪到 网络 › DNS
       expect(museSearchSettings('网络 hosts', android: true, windows: false).single.title, '自定义 hosts');
@@ -54,7 +52,7 @@ void main() {
     await tester.enterText(find.byKey(const ValueKey('settings_search_field')), 'quic');
     await tester.pump();
     expect(find.text('屏蔽 QUIC'), findsOneWidget);
-    expect(find.text('设置 › 连接与网络 › 网络'), findsWidgets); // 1.11.0: 屏蔽 QUIC is on 网络 itself; 1.22.0：网络在「连接与网络」里
+    expect(find.text('设置 › 网络'), findsWidgets); // 1.11.0: 屏蔽 QUIC is on 网络 itself; 1.25.0：网络直接在设置首页
     await tester.tap(find.byKey(const ValueKey('settings_hit_0')));
     await tester.pumpAndSettle();
     expect(picked?.title, '屏蔽 QUIC');

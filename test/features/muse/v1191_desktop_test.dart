@@ -267,13 +267,15 @@ void main() {
     });
 
     // 1.20.0 方向 A（断言随改）：手机上地图在连接卡里，高 = 卡宽 / 2.6（148–220）；连接钮 56 圆钮；没有图注行
-    testWidgets('手机 390 宽：单栏，地图在连接卡里、高度按卡宽，56 圆钮', (t) async {
+    // 1.25.0：默认首页风格改为细线（40 方钮、点击区 48）；56 圆钮是「航图」风格的
+    testWidgets('手机 390 宽：单栏，地图在连接卡里、高度按卡宽，细线 40 方钮（点击区 48）', (t) async {
       await _pumpHome(t, const Size(390, 844));
       expect(find.byKey(const ValueKey('home_desk_columns')), findsNothing);
       expect(find.byKey(const ValueKey('home_status_desk')), findsNothing);
       final w = t.getSize(find.byKey(const ValueKey('muse_route_arc'))).width;
       expect(_mapHeight(t), closeTo(museHeroMapHeight(w, dock: true), 0.5));
-      expect(t.getSize(find.byKey(const ValueKey('home_connect_press'))).width, MuseHomeA.button);
+      expect(t.getSize(find.byKey(const ValueKey('home_connect_press'))).width, 48);
+      expect(t.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(40));
       expect(find.byKey(const ValueKey('muse_route_caption')), findsNothing);
       await _done(t);
     });
@@ -281,8 +283,9 @@ void main() {
 
   group('A5 桌面连接卡', () {
     // 1.20.0 方向 A（断言随改）：电脑与手机同一张卡——状态 28 与时长 / 模式两行在左、56 圆钮在右并与这块垂直居中
+    // 1.25.0：56 圆钮属于「航图」风格（默认细线是 40 方钮）
     testWidgets('按钮与状态块同一行（按钮居中于状态块，差 < 8）、按钮 56；节点名 ≥ 16 号', (t) async {
-      await _pumpHome(t, const Size(1000, 700));
+      await _pumpHome(t, const Size(1000, 700), prefs: {'muse_home_look': 'deck'});
       final button = t.getCenter(find.byKey(const ValueKey('home_connect_press')));
       final block = t.getCenter(find.byKey(const ValueKey('home_status_block')));
       expect((button.dy - block.dy).abs(), lessThan(8));

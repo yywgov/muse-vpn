@@ -15,7 +15,7 @@ import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/node_order.dart' show museBytes;
 import 'package:hiddify/features/muse/logic/resources.dart';
 import 'package:hiddify/features/muse/logic/rules_tools.dart';
-import 'package:hiddify/features/muse/logic/sync_core.dart' show museShortDateTime;
+import 'package:hiddify/features/muse/logic/stats_tools.dart' show museShortDateTime;
 import 'package:hiddify/features/muse/settings/core_kind_section.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/utils/platform_utils.dart';

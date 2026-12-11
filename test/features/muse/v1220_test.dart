@@ -19,7 +19,6 @@ import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/traffic/traffic_page.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/settings/overview/settings_page.dart';
-import 'package:hiddify/singbox/model/singbox_config_enum.dart' show ServiceMode;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -34,7 +33,6 @@ const _titles121 = <(String, String)>[
   ('配色', ''),
   ('首页风格', ''),
   ('首页样式', ''),
-  ('动效', ''),
   ('主题色', ''),
   ('自定义主题色', ''),
   ('编辑首页卡片', ''),
@@ -78,9 +76,6 @@ const _titles121 = <(String, String)>[
   ('导入 / 导出 / 粘贴规则', ''),
   ('远程 DNS', ''),
   ('每天定时连接 / 断开', ''),
-  ('导出 / 导入配置', ''),
-  ('备份与恢复', ''),
-  ('备份与同步', ''),
   ('流量统计', ''),
   ('统计', ''),
   ('高级', ''),
@@ -128,7 +123,6 @@ const _titles121 = <(String, String)>[
   ('内核版本', ''),
   ('版本与构建号', ''),
   ('开源许可', ''),
-  ('恢复范围 / 恢复策略', ''),
   ('调试日志', 'v'),
   ('清除缓存', 'v'),
   ('消息样式测试', 'd'),
@@ -242,18 +236,20 @@ void main() {
     });
   });
 
-  group('F2 设置 6 组', () {
-    test('一级 6 行，开发者选项进了「关于」组', () {
-      const rows = ['连接与网络', '订阅与节点', '外观', '自动化', '诊断', '关于'];
-      expect(museSettingsHomeRows(android: true, developer: false), rows);
-      expect(museSettingsHomeRows(android: false, developer: true), rows);
+  group('F2 设置（1.25.0 四组）', () {
+    test('1.25.0 设置首页四组直接列出（中转页去掉），开发者选项在「帮助与关于」末尾', () {
+      expect(museSettingsHomeGroups(developer: false).map((g) => g.$1), ['连接', '订阅与节点', '外观与隐私', '帮助与关于']);
+      expect(museSettingsHomeRows(android: false, developer: true).last, '开发者选项');
       expect(museStartupTitle, '自动化');
       final page = _src('lib/features/settings/overview/settings_page.dart');
-      for (final k in ['settings_search', 'settings_group_net', 'settings_group_subs', 'theme_mode', 'settings_auto_connect', 'settings_diagnose', 'settings_group_about']) {
+      for (final gone in ['MuseNetGroupPage', 'MuseSubsGroupPage', 'MuseAboutGroupPage', 'settings_backup']) {
+        expect(page, isNot(contains(gone)), reason: gone);
+      }
+      for (final k in ['settings_search', 'theme_mode', 'settings_auto_connect', 'settings_diagnose']) {
         expect(page, contains("ValueKey('$k')"), reason: k);
       }
       // 二级：原来的入口都还在
-      for (final k in ['settings_network', 'settings_resources', 'settings_privacy_home', 'settings_about', 'settings_backup', 'settings_developer', 'settings_subs_list', 'settings_sub_settings', 'settings_node_settings', 'settings_overrides']) {
+      for (final k in ['settings_network', 'settings_resources', 'settings_privacy_home', 'settings_about', 'settings_developer', 'settings_subs_list', 'settings_sub_settings', 'settings_node_settings', 'settings_overrides']) {
         expect(page, contains("ValueKey('$k')"), reason: k);
       }
       // 搜索框常驻，不再是右上角放大镜
@@ -261,11 +257,6 @@ void main() {
     });
 
     test('每行副标题是当前状态', () {
-      expect(museSubsGroupSummary(null), '还没有订阅');
-      expect(museSubsGroupSummary(' '), '还没有订阅');
-      expect(museSubsGroupSummary('机场'), '当前订阅：机场');
-      expect(museNetGroupSummary(core: '标准内核', takeover: museTakeoverTitle(ServiceMode.tun)), '标准内核 · TUN');
-      expect(museNetGroupSummary(), '网络、内核与资源、隐私与通知');
       expect(museAutomationSummary('关'), '自动连接：关');
       expect(museAutomationSummary('按需、定时'), '按需、定时');
     });
@@ -280,8 +271,8 @@ void main() {
     test('新名字搜得到，路径是新位置', () {
       for (final (q, page) in [
         ('流量', MuseSettingPage.activity),
-        ('连接与网络', MuseSettingPage.netGroup),
-        ('订阅与节点', MuseSettingPage.subsGroup),
+        ('连接与网络', MuseSettingPage.network),
+        ('订阅与节点', MuseSettingPage.subscriptions),
         ('自动化', MuseSettingPage.autoConnect),
         ('分流模式', MuseSettingPage.routing),
         ('订阅修改', MuseSettingPage.overrides),
@@ -292,8 +283,7 @@ void main() {
       expect(museSearchSettings('接管方式', android: false, windows: true).first.title, '接管方式');
       expect(MuseSettingPage.routing.path, '流量 › 规则');
       expect(MuseSettingPage.activity.path, '流量 › 连接');
-      expect(MuseSettingPage.network.path, '设置 › 连接与网络 › 网络');
-      expect(MuseSettingPage.sync.path, '设置 › 关于 › 备份与恢复');
+      expect(MuseSettingPage.network.path, '设置 › 网络');
       expect(MuseSettingPage.autoConnect.path, '设置 › 自动化');
       for (final p in MuseSettingPage.values) {
         expect(p.path, isNot(contains('设置 › 活动')), reason: p.name);
@@ -326,7 +316,7 @@ void main() {
       expect(_src('lib/features/muse/nodes/node_list.dart'), contains("Text('测延迟'),"));
       expect(_src('lib/features/muse/home/muse_home_page.dart'), contains("'测延迟'"));
       expect(_src('lib/features/system_tray/notifier/system_tray_notifier.dart'), contains("MuseTrayItem('urltest', '测延迟')"));
-      expect(_src('lib/features/muse/nodes/node_dialogs.dart'), contains('测网速（下载约 5 MB）'));
+      expect(_src('lib/features/muse/nodes/node_dialogs.dart'), contains('测网速（约 10 秒，最多用 40 MB 流量）')); // 1.25.0 多连接测速
       expect(museLatencyTestTitle, '测延迟');
       expect(museSpeedTestTitle, '测网速');
     });

@@ -149,10 +149,6 @@ void main() {
       expect(museSettingEntries.where((e) => e.title == '配色风格'), isEmpty);
     });
 
-    test('the style is no longer backed up (1.11.0); old backups with it still import', () {
-      final src = File('lib/features/muse/data/sync_service.dart').readAsStringSync();
-      expect(src, isNot(contains("'muse_color_style':")));
-    });
   });
 
   group('1.6.1 省电 / 性能', () {

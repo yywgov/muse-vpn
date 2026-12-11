@@ -74,7 +74,8 @@ Future<ProviderContainer> _pumpHome(
   double textScale = 1,
   bool dark = false,
 }) async {
-  SharedPreferences.setMockInitialValues(prefs);
+  // 1.25.0：这些断言写的是 1.20.0 的大卡片（56 圆钮、数值 26），现在属于「航图」风格；默认风格改成了细线
+  SharedPreferences.setMockInitialValues({'muse_home_look': 'deck', ...prefs});
   final sp = await SharedPreferences.getInstance();
   final container = ProviderContainer(
     overrides: [
@@ -342,8 +343,9 @@ void main() {
   });
 
   group('连接卡', () {
+    // 1.25.0：「状态之下」是细线的排法；航图风格是地图打头、状态压在地图下沿（v1201_look_test）
     testWidgets('新首页：地图在连接卡里（状态之下、节点行之上），没有单独的路由卡', (tester) async {
-      await _pumpHome(tester);
+      await _pumpHome(tester, prefs: {'muse_home_look': 'line'});
       final card = find.byKey(const ValueKey('home_connect_section'));
       expect(find.descendant(of: card, matching: find.byType(MuseRouteMap)), findsOneWidget);
       expect(find.byKey(const ValueKey('home_route_card')), findsNothing);
@@ -359,16 +361,12 @@ void main() {
       await _done(tester);
     });
 
-    testWidgets('未连接：整幅世界、无弧线、▶；经典首页：连接卡没有地图', (tester) async {
+    testWidgets('未连接：整幅世界、无弧线、▶（1.25.0 经典首页已删）', (tester) async {
       await _pumpHome(tester, connected: false);
       final s = tester.state<MuseRouteMapState>(find.byType(MuseRouteMap));
       expect(s.view!.span, 360);
       expect(find.widgetWithText(MuseSweep, '未连接'), findsOneWidget);
       expect(find.byIcon(Icons.play_arrow_outlined), findsOneWidget);
-      await _done(tester);
-      await _pumpHome(tester, prefs: {'muse_home_style': 'classic'});
-      expect(find.byType(MuseRouteMap), findsNothing);
-      expect(find.byKey(const ValueKey('home_connect_switch')), findsOneWidget);
       await _done(tester);
     });
 
@@ -378,7 +376,7 @@ void main() {
       final mt = MuseTheme.of(ctx);
       final hero = tester.widget<DecoratedBox>(find.byKey(const ValueKey('home_hero_card')));
       expect((hero.decoration as BoxDecoration).color, mt.card);
-      expect((hero.decoration as BoxDecoration).borderRadius, MuseHomeA.cardAll);
+      expect((hero.decoration as BoxDecoration).borderRadius, MuseHomeLook.deck.cardAll); // 1.25.0 航图圆角 24
       expect(tester.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(MuseHomeA.button));
       final shape = tester.widget<DecoratedBox>(find.byKey(const ValueKey('home_connect_shape')));
       // 1.21.0 M3：已连接是圆角方形（未连接是圆）

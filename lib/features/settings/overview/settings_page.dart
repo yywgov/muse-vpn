@@ -10,6 +10,8 @@
 // 1.11.0: 备份与同步 is gone (导出 / 导入配置 on 关于); seven rows.
 // 1.20.3：一级结构改为 外观、启动与断线、分流规则、网络、隐私与通知、活动、诊断、内核与资源、备份与恢复、关于（+ 开发者选项）。
 // 1.22.0 F2：一级 6 组（连接与网络、订阅与节点、外观、自动化、诊断、关于），每行副标题是当前状态；搜索框常驻顶部。
+// 1.25.0（用户 2026-12-11「设置里有些地方乱」）：去掉三个只有一两行的中转页（连接与网络 / 订阅与节点 / 关于），
+// 所有入口直接排在设置首页的四组里——连接、订阅与节点、外观与隐私、帮助与关于；备份与恢复已删。
 // Old names still find their new place through search (logic/settings_index.dart); every
 // preference keeps its storage key.
 
@@ -29,6 +31,7 @@ import 'package:hiddify/features/muse/logic/settings_index.dart';
 import 'package:hiddify/features/muse/logic/terms.dart';
 import 'package:hiddify/features/muse/settings/auto_connect_page.dart';
 import 'package:hiddify/features/muse/settings/color_choice_picker.dart';
+import 'package:hiddify/features/muse/settings/home_look_picker.dart' show museHomeChoiceTitle;
 import 'package:hiddify/features/muse/settings/more_settings.dart';
 import 'package:hiddify/features/muse/settings/resources_page.dart';
 import 'package:hiddify/features/muse/settings/settings_search.dart';
@@ -44,37 +47,27 @@ import 'package:hiddify/features/profile/overview/profiles_notifier.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-/// 1.10.0: the rows of the 设置 home page, in order (pure, for tests). 1.20.3：按审查清单的一级结构。
-/// 1.22.0 F2：一级收成 6 组——连接与网络、订阅与节点、外观、自动化、诊断、关于。分流规则和活动搬到底栏「流量」，
-/// 网络 / 内核与资源 / 隐私与通知 在「连接与网络」里，备份与恢复 / 开发者选项（打开后）在「关于」里。旧名字都还能搜到。
-/// [android] / [developer] 不再改变一级行，参数留给旧调用方。
-List<String> museSettingsHomeRows({required bool android, required bool developer}) => const [
-  museNetGroupTitle,
-  museSubsGroupTitle,
-  '外观',
-  museStartupTitle,
-  '诊断',
-  '关于',
+/// 1.25.0：设置首页的分组与行（按顺序；纯数据，测试用）。[android] / [developer]：开发者选项打开后才有那一行。
+List<(String, List<String>)> museSettingsHomeGroups({required bool developer}) => [
+  (museSettingsGroupConnect, const ['网络', museStartupTitle, '内核与资源']),
+  (museSubsGroupTitle, const ['订阅列表', '订阅设置', '节点设置', museOverrideTitle]),
+  (museSettingsGroupLook, const ['外观', musePrivacyTitle]),
+  (museSettingsGroupHelp, ['诊断', museAboutRowTitle, if (developer) '开发者选项']),
 ];
 
-/// 1.22.0 F2：一级分组名。
-const museNetGroupTitle = '连接与网络';
+/// 设置首页的所有行（按顺序）。
+List<String> museSettingsHomeRows({required bool android, required bool developer}) => [
+  for (final (_, rows) in museSettingsHomeGroups(developer: developer)) ...rows,
+];
+
+/// 1.25.0 分组名。
+const museSettingsGroupConnect = '连接';
 const museSubsGroupTitle = '订阅与节点';
+const museSettingsGroupLook = '外观与隐私';
+const museSettingsGroupHelp = '帮助与关于';
 
-/// 1.22.0：「关于」组里打开关于页的那一行。
+/// 「关于穿云」一行。
 const museAboutRowTitle = '关于穿云';
-
-/// 1.22.0 F2：「订阅与节点」一行的状态（当前订阅；数量在二级页「订阅列表」一行）。
-String museSubsGroupSummary(String? active) {
-  final name = active?.trim() ?? '';
-  return name.isEmpty ? '还没有订阅' : '当前订阅：$name';
-}
-
-/// 1.22.0 F2：「连接与网络」一行的状态（内核 · 接管方式）；什么都不用显示时写这组有什么。
-String museNetGroupSummary({String? core, String? takeover}) {
-  final parts = [?core, ?takeover];
-  return parts.isEmpty ? '网络、内核与资源、隐私与通知' : parts.join(' · ');
-}
 
 /// 1.22.0 F2：「自动化」一行的状态。
 String museAutomationSummary(String auto) => auto == '关' ? '自动连接：关' : auto;
@@ -94,11 +87,6 @@ class SettingsPage extends HookConsumerWidget {
       schedule: MuseSchedule.parse(ref.watch(MusePrefs.schedule)),
       autoStart: windows && (ref.watch(autoStartNotifierProvider).valueOrNull ?? false),
     );
-    final netSummary = museNetGroupSummary(
-      core: (windows || android) ? MuseCoreKind.fromKey(ref.watch(MusePrefs.coreKind)).title : null,
-      takeover: windows ? museTakeoverTitle(ref.watch(ConfigOptions.serviceMode)) : null,
-    );
-    final subsSummary = museSubsGroupSummary(ref.watch(museActiveProfileNameProvider));
     final version = ref.watch(appInfoProvider).valueOrNull?.version;
 
     // 1.5.0 #101: jump to a setting found by search (1.10.0 / 1.20.3 / 1.22.0: at its new place)
@@ -112,10 +100,6 @@ class SettingsPage extends HookConsumerWidget {
           musePushPage(context, const MuseNetworkPage(advancedOpen: true));
         case MuseSettingPage.network:
           musePushPage(context, const MuseNetworkPage());
-        case MuseSettingPage.netGroup:
-          musePushPage(context, const MuseNetGroupPage());
-        case MuseSettingPage.subsGroup:
-          musePushPage(context, const MuseSubsGroupPage());
         case MuseSettingPage.appearance:
           musePushPage(context, const MuseAppearancePage());
         case MuseSettingPage.privacy:
@@ -146,8 +130,6 @@ class SettingsPage extends HookConsumerWidget {
           musePushPage(context, const MuseThemePreviewPage());
         case MuseSettingPage.perApp:
           context.goNamed('perAppProxy');
-        case MuseSettingPage.sync:
-          musePushPage(context, const MuseBackupPage());
         case MuseSettingPage.about:
           context.goNamed('about');
         case MuseSettingPage.openSource:
@@ -162,48 +144,34 @@ class SettingsPage extends HookConsumerWidget {
       if (picked != null && context.mounted) openEntry(picked);
     }
 
+    final devMode = ref.watch(MusePrefs.devMode);
+    final profiles = ref.watch(profilesNotifierProvider).valueOrNull ?? const <ProfileEntity>[];
+    final activeSub = ref.watch(museActiveProfileNameProvider)?.trim() ?? '';
+    final core = (windows || android) ? MuseCoreKind.fromKey(ref.watch(MusePrefs.coreKind)).title : null;
+
     return MuseScaffold(
       large: true,
       title: '设置',
       body: MuseGroupedBody(
         children: [
-          // 1.22.0 F2：搜索框常驻列表顶部（原来是右上角的放大镜）；点一下打开搜索，搜到的条目跳到它所在的页面
+          // 1.22.0 F2：搜索框常驻列表顶部；点一下打开搜索，搜到的条目跳到它所在的页面
           Padding(
             padding: EdgeInsets.fromLTRB(MuseSpace.page(context), MuseSpace.s4, MuseSpace.page(context), MuseSpace.s8),
             child: MuseSettingsSearchBar(key: const ValueKey('settings_search'), onTap: search),
           ),
+          // 1.25.0：连接——网络、自动化、内核与资源（原「连接与网络」中转页与「自动化」合在一组）
           MuseSection(
+            key: const ValueKey('settings_section_connect'),
+            header: museSettingsGroupConnect,
             children: [
               MuseTile(
-                key: const ValueKey('settings_group_net'),
+                key: const ValueKey('settings_network'),
                 leading: const Icon(Icons.lan_outlined),
-                title: museNetGroupTitle,
-                subtitle: netSummary,
+                title: '网络',
+                subtitle: windows ? '接管方式：${museTakeoverTitle(ref.watch(ConfigOptions.serviceMode))}' : 'DNS、TLS 分片、IPv6',
                 subtitleMaxLines: 1,
                 chevron: true,
-                onTap: () => musePushPage(context, const MuseNetGroupPage()),
-              ),
-              MuseTile(
-                key: const ValueKey('settings_group_subs'),
-                leading: const Icon(Icons.layers_outlined),
-                title: museSubsGroupTitle,
-                subtitle: subsSummary,
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseSubsGroupPage()),
-              ),
-            ],
-          ),
-          MuseSection(
-            children: [
-              MuseTile(
-                key: const ValueKey('theme_mode'),
-                leading: const Icon(Icons.palette_outlined),
-                title: '外观',
-                subtitle: colors.title,
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseAppearancePage()),
+                onTap: () => musePushPage(context, const MuseNetworkPage()),
               ),
               // 1.9.0 #5 自动连接；1.20.3「启动与断线」；1.22.0 F2：「自动化」（开机自启、断线处理、Wi‑Fi 规则、定时）
               MuseTile(
@@ -215,9 +183,91 @@ class SettingsPage extends HookConsumerWidget {
                 chevron: true,
                 onTap: () => musePushPage(context, const MuseAutoConnectPage()),
               ),
+              // 1.6.0 C10; 1.9.0 #8: 内核 (Windows / Android) + 资源 on one page
+              MuseTile(
+                key: const ValueKey('settings_resources'),
+                leading: const Icon(Icons.memory_outlined),
+                title: '内核与资源',
+                subtitle: core == null ? '规则集与数据库' : '当前：$core',
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => musePushPage(context, const MuseResourcesPage()),
+              ),
+            ],
+          ),
+          // 订阅与节点（这些在节点页也都能打开）
+          MuseSection(
+            key: const ValueKey('settings_section_subs'),
+            header: museSubsGroupTitle,
+            children: [
+              MuseTile(
+                key: const ValueKey('settings_subs_list'),
+                leading: const Icon(Icons.layers_outlined),
+                title: '订阅列表',
+                subtitle: activeSub.isEmpty ? '还没有订阅' : '当前：$activeSub',
+                subtitleMaxLines: 1,
+                trailing: profiles.isEmpty ? null : Text('${profiles.length} 个'),
+                chevron: true,
+                onTap: () => museOpenSubscriptions(context, ref),
+              ),
+              MuseTile(
+                key: const ValueKey('settings_sub_settings'),
+                leading: const Icon(Icons.update_outlined),
+                title: '订阅设置',
+                subtitle: '自动更新、更新方式、订阅 UA',
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => musePushPage(context, const MuseSubSettingsPage()),
+              ),
+              MuseTile(
+                key: const ValueKey('settings_node_settings'),
+                leading: const Icon(Icons.language_outlined),
+                title: '节点设置',
+                subtitle: '节点名美化、隐藏重复、筛选',
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => musePushPage(context, const MuseNodeSettingsPage()),
+              ),
+              MuseTile(
+                key: const ValueKey('settings_overrides'),
+                leading: const Icon(Icons.edit_note_outlined),
+                title: museOverrideTitle,
+                subtitle: '追加节点组、改规则，不改订阅原文',
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => museOpenRules(context, tab: MuseRulesTab.overrides),
+              ),
             ],
           ),
           MuseSection(
+            key: const ValueKey('settings_section_look'),
+            header: museSettingsGroupLook,
+            children: [
+              MuseTile(
+                key: const ValueKey('theme_mode'),
+                leading: const Icon(Icons.palette_outlined),
+                title: '外观',
+                // 1.25.0 打磨：与其他行一样写成「名称：值」
+                subtitle: '配色：${colors.title} · 首页：${museHomeChoiceTitle(ref)}',
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => musePushPage(context, const MuseAppearancePage()),
+              ),
+              // 1.20.3：隐私 + Android 通知
+              MuseTile(
+                key: const ValueKey('settings_privacy_home'),
+                leading: const Icon(Icons.shield_outlined),
+                title: musePrivacyTitle,
+                subtitle: '隐私模式、截屏保护、通知',
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => musePushPage(context, const MusePrivacyPage()),
+              ),
+            ],
+          ),
+          MuseSection(
+            key: const ValueKey('settings_section_help'),
+            header: museSettingsGroupHelp,
             children: [
               // 1.20.3：唯一的诊断入口
               MuseTile(
@@ -230,14 +280,26 @@ class SettingsPage extends HookConsumerWidget {
                 onTap: () => context.go(museDiagnosePath),
               ),
               MuseTile(
-                key: const ValueKey('settings_group_about'),
+                key: const ValueKey('settings_about'),
                 leading: const Icon(Icons.info_outlined),
-                title: '关于',
-                subtitle: version == null ? '版本、备份与恢复' : '版本 $version',
+                title: museAboutRowTitle,
+                subtitle: version == null ? '版本、检查更新、开源许可' : '版本 $version',
                 subtitleMaxLines: 1,
                 chevron: true,
-                onTap: () => musePushPage(context, const MuseAboutGroupPage()),
+                onTap: () => context.goNamed('about'),
               ),
+              // 1.6.0 C10 (#127): only after 关于's icon was tapped 7 times
+              if (devMode)
+                MuseTile(
+                  key: const ValueKey('settings_developer'),
+                  leading: const Icon(Icons.developer_mode_outlined),
+                  title: '开发者选项',
+                  // 1.25.0 打磨：和同组其他行一样带一行说明
+                  subtitle: '调试日志、测速参数',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => musePushPage(context, const MuseDeveloperPage()),
+                ),
             ],
           ),
         ],
@@ -275,7 +337,7 @@ class MuseSettingsSearchBar extends StatelessWidget {
                   const SizedBox(width: MuseSpace.s8),
                   Expanded(
                     child: Text(
-                      '搜索设置，如 DNS、去广告、备份',
+                      '搜索设置，如 DNS、去广告、主题',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: MuseType.body(context).copyWith(color: mt.text2),
@@ -286,152 +348,6 @@ class MuseSettingsSearchBar extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// 1.22.0 F2：「连接与网络」——网络、内核与资源、隐私与通知。
-class MuseNetGroupPage extends ConsumerWidget {
-  const MuseNetGroupPage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final android = PlatformUtils.isAndroid;
-    final windows = PlatformUtils.isWindows;
-    return MuseScaffold(
-      key: const ValueKey('settings_group_net_page'),
-      title: museNetGroupTitle,
-      body: MuseGroupedBody(
-        children: [
-          MuseSection(
-            children: [
-              MuseTile(
-                key: const ValueKey('settings_network'),
-                leading: const Icon(Icons.lan_outlined),
-                title: '网络',
-                subtitle: windows ? '接管方式：${museTakeoverTitle(ref.watch(ConfigOptions.serviceMode))}' : 'DNS、TLS 分片、IPv6',
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseNetworkPage()),
-              ),
-              // 1.6.0 C10; 1.9.0 #8: 内核 (Windows / Android) + 资源 on one page
-              MuseTile(
-                key: const ValueKey('settings_resources'),
-                leading: const Icon(Icons.memory_outlined),
-                title: '内核与资源',
-                trailing: (windows || android) ? Text(MuseCoreKind.fromKey(ref.watch(MusePrefs.coreKind)).title) : null,
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseResourcesPage()),
-              ),
-              // 1.20.3：隐私 + Android 通知
-              MuseTile(
-                key: const ValueKey('settings_privacy_home'),
-                leading: const Icon(Icons.shield_outlined),
-                title: musePrivacyTitle,
-                chevron: true,
-                onTap: () => musePushPage(context, const MusePrivacyPage()),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 1.22.0 F2：「订阅与节点」——订阅列表、订阅设置、节点设置、订阅修改（这些在节点页也都能打开）。
-class MuseSubsGroupPage extends ConsumerWidget {
-  const MuseSubsGroupPage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profiles = ref.watch(profilesNotifierProvider).valueOrNull ?? const <ProfileEntity>[];
-    return MuseScaffold(
-      key: const ValueKey('settings_group_subs_page'),
-      title: museSubsGroupTitle,
-      body: MuseGroupedBody(
-        children: [
-          MuseSection(
-            children: [
-              MuseTile(
-                key: const ValueKey('settings_subs_list'),
-                leading: const Icon(Icons.layers_outlined),
-                title: '订阅列表',
-                trailing: Text(profiles.isEmpty ? '无' : '${profiles.length} 个'),
-                chevron: true,
-                onTap: () => museOpenSubscriptions(context, ref),
-              ),
-              MuseTile(
-                key: const ValueKey('settings_sub_settings'),
-                leading: const Icon(Icons.update_outlined),
-                title: '订阅设置',
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseSubSettingsPage()),
-              ),
-              MuseTile(
-                key: const ValueKey('settings_node_settings'),
-                leading: const Icon(Icons.language_outlined),
-                title: '节点设置',
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseNodeSettingsPage()),
-              ),
-              MuseTile(
-                key: const ValueKey('settings_overrides'),
-                leading: const Icon(Icons.edit_note_outlined),
-                title: museOverrideTitle,
-                chevron: true,
-                onTap: () => museOpenRules(context, tab: MuseRulesTab.overrides),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// 1.22.0 F2：「关于」——关于穿云（版本、检查更新、开源许可）、备份与恢复、开发者选项（打开后）。
-class MuseAboutGroupPage extends ConsumerWidget {
-  const MuseAboutGroupPage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final devMode = ref.watch(MusePrefs.devMode);
-    return MuseScaffold(
-      key: const ValueKey('settings_group_about_page'),
-      title: '关于',
-      body: MuseGroupedBody(
-        children: [
-          MuseSection(
-            children: [
-              MuseTile(
-                key: const ValueKey('settings_about'),
-                leading: const Icon(Icons.info_outlined),
-                title: museAboutRowTitle,
-                chevron: true,
-                onTap: () => context.goNamed('about'),
-              ),
-              // 1.20.3：导出 / 导入配置（原在关于页底部）
-              MuseTile(
-                key: const ValueKey('settings_backup'),
-                leading: const Icon(Icons.settings_backup_restore_outlined),
-                title: '备份与恢复',
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseBackupPage()),
-              ),
-              // 1.6.0 C10 (#127): only after 关于's icon was tapped 7 times
-              if (devMode)
-                MuseTile(
-                  key: const ValueKey('settings_developer'),
-                  leading: const Icon(Icons.developer_mode_outlined),
-                  title: '开发者选项',
-                  chevron: true,
-                  onTap: () => musePushPage(context, const MuseDeveloperPage()),
-                ),
-            ],
-          ),
-        ],
       ),
     );
   }

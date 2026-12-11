@@ -12,7 +12,6 @@ import 'package:hiddify/core/theme/app_theme_mode.dart';
 import 'package:hiddify/core/theme/theme_preferences.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/data/muse_prefs_migration.dart';
-import 'package:hiddify/features/muse/data/sync_service.dart';
 import 'package:hiddify/features/muse/logic/settings_index.dart';
 import 'package:hiddify/features/muse/settings/more_settings.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
@@ -128,7 +127,8 @@ void main() {
     });
     // 1.20.3: 纯黑 is a card of 外观 › 配色 (the switch under 深色 is gone); same stored value (theme_mode = black)
     testWidgets('配色 › 纯黑 card stores the black theme mode (1.20.3)', (tester) async {
-      final c = await _pump(tester, {'theme_mode': 'dark'});
+      // 1.25.0：旧的「深色」已读作纯黑（选中态），从浅色点过去才有写入
+      final c = await _pump(tester, {'theme_mode': 'light'});
       expect(find.byKey(const ValueKey('appearance_pure_black')), findsNothing);
       await tester.ensureVisible(find.byKey(const ValueKey('color_choice_black')));
       await tester.pump();
@@ -179,11 +179,9 @@ void main() {
     });
     test('synced and wired into the app', () {
       // 1.11.0: 文字缩放 removed (follows the system font size); old backups with it still import
-      expect(museSyncedPrefs.keys, containsAll(['muse_custom_accents', 'muse_accent']));
-      expect(museSyncedPrefs.keys, isNot(contains('muse_text_scale_on')));
       final app = File('lib/features/app/widget/app.dart').readAsStringSync();
       expect(app, isNot(contains('MusePrefs.textScaleOn')));
-      expect(app, contains('museApplyPureBlack(themeMode.trueBlack)'));
+      expect(app, contains('museApplyPureBlack(themeStyle == MuseThemeStyle.black)')); // 1.25.0：纯黑由配色决定
       expect(app, isNot(contains('MusePrefs.textSize')));
     });
     testWidgets('1.11.0: no 文字缩放 row on 外观', (tester) async {

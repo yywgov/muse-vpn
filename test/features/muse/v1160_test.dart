@@ -88,13 +88,12 @@ void main() {
 
     // 1.20.3: the 纯黑 switch is gone from 外观 (配色 has one 纯黑 card); a saved 跟随系统 + 纯黑 keeps
     // working (read as 跟随系统) until another 配色 is picked
-    test('跟随系统 + 纯黑 still applies; 外观 no longer has the switch (1.20.3)', () {
+    test('1.25.0：跟随系统已删，旧的「跟随系统 + 纯黑」按启动时系统深浅读作纯黑 / 浅色，开关不再读', () {
       final page = _src('lib/features/muse/settings/appearance_page.dart');
       expect(page, isNot(contains("ValueKey('appearance_pure_black_follow')")));
-      expect(_src('lib/features/muse/settings/color_choice_picker.dart'), contains('pureBlackFollowSystem.notifier).update(false)'));
       final app = _src('lib/features/app/widget/app.dart');
-      expect(app, contains('blackWhenSystemDark: blackFollow'));
-      expect(_src('lib/features/muse/data/muse_prefs.dart'), contains('"muse_pure_black_follow", false'));
+      expect(app, isNot(contains('pureBlackFollowSystem')));
+      expect(app, contains('ref.watch(museColorChoiceProvider)'));
     });
   });
 
@@ -303,7 +302,6 @@ void main() {
     test('the four sensitive places are wrapped; Android sets FLAG_SECURE on the window', () {
       expect(_src('lib/features/muse/nodes/node_details.dart'), contains('museSecureFor(context, () => _showMuseNodeDetails('));
       expect(_src('lib/features/muse/widget/qr_view.dart'), contains('await museSecureFor(context, () => showMuseDialog<void>('));
-      expect(_src('lib/features/muse/settings/sync_pages.dart'), contains('museSecureFor(context, () => _museExportConfig(context, ref))'));
       expect(_src('lib/features/profile/details/profile_details_page.dart'), contains('return MuseSecureScope(child: Scaffold('));
       final kt = _src('android/app/src/main/kotlin/com/hiddify/hiddify/ChuanyunHandler.kt');
       expect(kt, contains('"set_secure_screen"'));
@@ -440,7 +438,6 @@ void main() {
       final page = _src('lib/features/muse/settings/stats_page.dart');
       expect(page, contains('ref.watch(museAppTrafficOnOpenProvider);'));
       expect(page, contains("header: '按应用流量'"));
-      expect(_src('lib/features/muse/data/sync_service.dart'), isNot(contains('muse_app_traffic')));
     });
   });
 

@@ -230,6 +230,7 @@ class MuseNodeList extends HookConsumerWidget {
       }
     }
 
+    _useScrollTopAfterTest(context, scroll, testing: testing, active: !embedded && sortMode == MuseNodeSort.delay); // 1.25.0
     // 1.10.0: the 节点 page opens at the node in use (the row is highlighted).
     // 1.10.2: every time the page comes into view (the tab stays alive in the shell, so this follows
     // TickerMode, no polling) and only when the node in use changed since the last time, e.g. after

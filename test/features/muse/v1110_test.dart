@@ -6,7 +6,6 @@ import 'package:hiddify/core/preferences/general_preferences.dart' show museDefa
 import 'package:hiddify/features/muse/data/bundled_rule_sets.dart';
 import 'package:hiddify/features/muse/data/changelog.dart';
 import 'package:hiddify/features/muse/data/muse_prefs_migration.dart';
-import 'package:hiddify/features/muse/data/sync_service.dart' show museSyncedPrefs;
 import 'package:hiddify/features/muse/home/muse_home_page.dart';
 import 'package:hiddify/features/muse/home/node_failover.dart';
 import 'package:hiddify/features/muse/home/node_label.dart' show museRegionCode;
@@ -32,7 +31,6 @@ import 'package:hiddify/core/model/environment.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/theme/app_theme.dart';
 import 'package:hiddify/core/theme/app_theme_mode.dart';
-import 'package:hiddify/features/about/widget/about_page.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/muse/desktop/hotkeys.dart';
@@ -338,12 +336,9 @@ void main() {
 
   // ------------------------------------------------------------------ 精简
   group('精简：设置', () {
-    test('设置首页 has seven rows (备份与同步 gone)', () {
-      // 1.20.2：「网络」下面加「分流规则」
-      // 1.20.3：+ 隐私
-      // 1.20.3：十项（启动与断线、隐私与通知、诊断、备份与恢复）
-      // 1.22.0：6 组
-      expect(museSettingsHomeRows(android: true, developer: false), ['连接与网络', '订阅与节点', '外观', '自动化', '诊断', '关于']);
+    test('设置首页的行（1.25.0：四组直接列出，备份与恢复已删）', () {
+      expect(museSettingsHomeRows(android: true, developer: false), ['网络', '自动化', '内核与资源', '订阅列表', '订阅设置', '节点设置', '订阅修改', '外观', '隐私与通知', '诊断', '关于穿云']);
+      expect(museSettingsHomeRows(android: true, developer: true).last, '开发者选项');
     });
 
     test('removed settings are not found by search; moved ones point at 高级', () {
@@ -357,10 +352,10 @@ void main() {
       expect(museSearchSettings('TLS 分片', android: true, windows: false).first.page, MuseSettingPage.network);
       expect(museSearchSettings('窗口置顶', android: false, windows: true).first.page, MuseSettingPage.windowAdvanced);
       expect(museSearchSettings('快捷键', android: false, windows: true).first.page, MuseSettingPage.windowAdvanced);
-      expect(museSearchSettings('导出配置', android: true, windows: false).first.page, MuseSettingPage.sync);
-      expect(MuseSettingPage.sync.path, '设置 › 关于 › 备份与恢复'); // 1.20.3；1.22.0：在「关于」组里
-      // old names still lead to the new place
-      expect(museSearchSettings('备份与同步', android: true, windows: false).first.page, MuseSettingPage.sync);
+      // 1.25.0：备份与恢复已删，搜不到
+      for (final q in ['导出配置', '导入配置', '备份与恢复', '备份与同步']) {
+        expect(museSearchSettings(q, android: true, windows: false).map((e) => e.title), isNot(contains(q)), reason: q);
+      }
       // 1.20.5：「打开即连接」（旧名自动运行）已取消，搜不到这一项
       expect(museSearchSettings('打开即连接', android: true, windows: false).map((e) => e.title), isNot(contains('打开即连接')));
       expect(museSearchSettings('节点失效', android: true, windows: false).first.page, MuseSettingPage.autoConnect); // 1.20.3：启动与断线 › 断线处理
@@ -380,25 +375,19 @@ void main() {
       expect(museDefaultHiddenTiles.split(','), contains('lanip'));
     });
 
-    test('配色风格 fixed to 忠实, text follows the system; old backups still import', () {
+    test('配色风格 fixed to 忠实, text follows the system', () {
       final app = _src('lib/features/app/widget/app.dart');
       expect(app, contains('museApplyColorStyle(museDefaultColorStyle);'));
       expect(app, isNot(contains('MusePrefs.textScaleOn')));
       expect(app, isNot(contains('MusePrefs.colorStyle')));
-      for (final k in ['muse_color_style', 'muse_text_size', 'muse_text_scale_on', 'muse_text_scale_pct']) {
-        expect(museSyncedPrefs.containsKey(k), isFalse, reason: k);
-      }
-      expect(museSyncedPrefs.containsKey('muse_accent'), isTrue);
-      // apply() skips keys it does not know: an old backup with them imports the rest
-      expect(_src('lib/features/muse/data/sync_service.dart'), contains('if (provider == null) continue;'));
     });
 
     test('WebDAV / 局域网同步 / 自动备份 / 每周快照 / 连接质量提醒 / 隐藏桌面图标 code is gone', () {
       expect(File('lib/features/muse/data/lan_sync_service.dart').existsSync(), isFalse);
       expect(File('lib/features/muse/logic/lan_sync.dart').existsSync(), isFalse);
-      final sync = _src('lib/features/muse/data/sync_service.dart');
-      for (final s in ['syncNow', 'autoBackup(', 'weeklySnapshotIfDue', 'MusePrefs.webdav', 'Dio(']) {
-        expect(sync, isNot(contains(s)), reason: s);
+      // 1.25.0：备份与恢复整个删掉
+      for (final f in ['data/sync_service.dart', 'logic/sync_core.dart', 'logic/restore_plan.dart', 'settings/sync_pages.dart', 'settings/restore_preview.dart']) {
+        expect(File('lib/features/muse/$f').existsSync(), isFalse, reason: f);
       }
       expect(_src('lib/features/muse/home/net_watch.dart'), isNot(contains('museQualityAlertProvider')));
       expect(_src('lib/features/muse/settings/android_settings.dart'), isNot(contains('settings_hide_icon')));
@@ -484,23 +473,6 @@ void main() {
       await _done(t);
     });
 
-    // 1.20.3：导出 / 导入配置搬到 设置 › 备份与恢复；关于底部只剩开源许可
-    testWidgets('关于: 导出配置 / 导入配置 / 开源许可 at the bottom (1.20.3: renamed)', (t) async {
-      await _pump(t, _screens[0], Brightness.light, 3, const AboutPage());
-      expect(find.text('导出配置'), findsNothing);
-      expect(find.byKey(const ValueKey('about_open_source')), findsOneWidget);
-      expect(find.text('开源许可'), findsOneWidget); // 1.20.3
-      await _done(t);
-      await _pump(t, _screens[0], Brightness.light, 3, const MuseBackupPage());
-      expect(find.text('导出配置'), findsOneWidget);
-      expect(find.text('导入配置'), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('backup_export')));
-      await t.pump();
-      expect(find.byType(MuseExportBackupDialog), findsOneWidget);
-      await t.tap(find.byKey(const ValueKey('backup_export_cancel')));
-      await t.pump();
-      await _done(t);
-    });
   });
 
   // ------------------------------------------------------------------ 节点页 A

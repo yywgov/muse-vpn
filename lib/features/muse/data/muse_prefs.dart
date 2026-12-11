@@ -48,7 +48,7 @@ abstract final class MusePrefs {
   /// 1.19.0 外观 › 首页样式：new（新首页：路由弧线图）/ classic（经典首页，即 1.18 的首页）
   static final homeStyle = PreferencesNotifier.create<String, String>("muse_home_style", "new");
   /// 1.20.1 外观 › 首页风格：airy（留白，1.20.0 的首页）/ line（细线）/ number（数字）
-  static final homeLook = PreferencesNotifier.create<String, String>("muse_home_look", "airy");
+  static final homeLook = PreferencesNotifier.create<String, String>("muse_home_look", "line");
   /// 1.19.0 P5 外观 › 主题：auto（默认，按深浅色）/ light / black / terminal / paper
   static final themeStyle = PreferencesNotifier.create<String, String>("muse_theme_style", "auto");
   static final privacyMask = PreferencesNotifier.create<bool, bool>("muse_privacy_mask", false);
@@ -318,45 +318,3 @@ int? museLegacyTextSizePct(Object? key) => switch (key) {
 /// "1.10×"
 String museTextScaleLabel(int pct) => '${(museClampTextScalePct(pct) / 100).toStringAsFixed(2)}×';
 
-/// Preference keys that go into 同步 / 备份 (settings that make sense on another device).
-const museSyncedPrefKeys = [
-  'muse_accent',
-  'muse_color_style',
-  'muse_text_size',
-  'muse_text_scale_on',
-  'muse_text_scale_pct',
-  'muse_custom_accents',
-  'muse_privacy_mask',
-  'muse_holiday_clouds',
-  'muse_node_meta',
-  'muse_beautify_names',
-  'muse_node_include',
-  'muse_node_exclude',
-  'muse_hide_duplicates',
-  'muse_node_rules',
-  'muse_sub_user_agent',
-  'muse_rule_presets',
-  'muse_hosts',
-  'muse_remote_rule_sets',
-  'muse_global_bypass_cn',
-  'muse_udp_enabled',
-  'muse_dns_preset',
-  'muse_quality_alert',
-  'muse_test_workers',
-  'muse_test_timeout_sec',
-  'muse_favorite_nodes',
-  'muse_node_sort',
-  'muse_ad_block_level',
-  'muse_keep_alive',
-  'muse_auto_update_hours',
-  'muse_home_tile_order',
-  'muse_home_tiles_hidden',
-  'muse_route_mode',
-  'muse_sub_fetch',
-  'muse_dock_style',
-  'muse_blocked_hosts',
-  'muse_tab_animation',
-  'muse_home_style',
-  'muse_home_look',
-  'muse_theme_style',
-];

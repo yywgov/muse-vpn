@@ -1,4 +1,5 @@
-// 穿云 - 设置 › 外观. 1.20.3 整理：首页风格（四张预览，含经典）→ 配色（六张预览，取代「深浅色 + 纯黑开关」
+// 穿云 - 设置 › 外观. 1.25.0：首页风格（细线 / 新首页风格）→ 配色（浅色 / 纯黑 / 暖纸）→ 主题色；动效设置项删去（固定标准档）。
+// 1.20.3 整理：首页风格（四张预览，含经典）→ 配色（六张预览，取代「深浅色 + 纯黑开关」
 // 与「主题」两行，映射见 logic/color_choice.dart）→ 主题色（自带配色的终端绿 / 暖纸时隐藏）→ 动效；
 // 去掉所有 ⓘ；隐私模式、敏感页禁止截屏、导入后清空剪贴板搬到 设置 › 隐私（privacy_settings_page.dart，键不变）。
 // 1.11.0: 配色风格 (fixed to 忠实) and 文字缩放 (follows the system font size) are gone; 1.10.0: Android 通知与图标,
@@ -40,54 +41,15 @@ class MuseAppearancePage extends HookConsumerWidget {
         children: [
           // 1.20.1 首页风格; 1.20.3: + 经典（原「首页样式」一行），无说明句、无勾
           const MuseSection(header: '首页风格', children: [MuseHomeLookPicker()]),
-          // 1.20.3 配色：跟随系统 / 浅色 / 深色 / 纯黑 / 终端绿 / 暖纸
+          // 1.25.0 配色：浅色 / 纯黑 / 暖纸
           const MuseSection(header: '配色', children: [MuseColorChoicePicker()]),
-          // 主题色紧跟配色；终端绿、暖纸用自带配色，主题色不生效，整块不显示
+          // 主题色紧跟配色；暖纸用自带配色，主题色不生效，整块不显示
           if (!colors.ownPalette) const MuseSection(key: ValueKey('appearance_accent'), header: '主题色', children: [MuseAccentPicker()]),
-          // 1.18.0 P6: 动效三档；跟随系统 = 移除动画 → 关闭，省电模式 → 精简
-          const MuseSection(children: [MuseMotionTile()]),
           // 1.10.0: the platform rows that used to be groups on the 设置 home page
           // 1.20.3：Android「通知与图标」搬到 设置 › 隐私与通知
           if (windows ?? PlatformUtils.isWindows) MuseWindowsWindowSection(advancedOpen: windowAdvancedOpen),
         ],
       ),
-    );
-  }
-}
-
-/// 1.18.0 P6 外观 › 动效：跟随系统 / 标准 / 精简 / 关闭。
-class MuseMotionTile extends ConsumerWidget {
-  const MuseMotionTile({super.key});
-
-  static String describe(MuseMotionLevel level) => switch (level) {
-    MuseMotionLevel.standard => '完整动效',
-    MuseMotionLevel.reduced => '缩短动画，去掉扫光等效果',
-    MuseMotionLevel.off => '不播放动画，直接显示结果',
-  };
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final choice = ref.watch(museMotionChoiceProvider);
-    final level = museMotionLevel(context);
-    final why = choice != MuseMotionChoice.auto
-        ? ''
-        : (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
-        ? '（系统已移除动画）'
-        : level == MuseMotionLevel.reduced
-        ? '（省电模式中）'
-        : '';
-    return MuseTile(
-      key: const ValueKey('appearance_motion'),
-      leading: const Icon(Icons.animation_outlined),
-      title: '动效',
-      subtitle: '${describe(level)}$why',
-      trailing: Text(choice.title),
-      chevron: true,
-      onTap: () async {
-        final picked = await musePick<MuseMotionChoice>(context, '动效', [for (final c in MuseMotionChoice.values) (c, c.title)], choice);
-        if (picked == null || picked == choice) return;
-        await ref.read(MusePrefs.motionLevel.notifier).update(picked.key);
-      },
     );
   }
 }

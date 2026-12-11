@@ -22,7 +22,8 @@ void main() {
 
     test('源码契约：条只在手机 / 窄窗的新首页出现，连接逻辑共用，无定时器 / 常驻动画', () {
       final s = _src('lib/features/muse/home/muse_home_page.dart');
-      expect(s, contains("!desk && hasProfile == true && ref.watch(MusePrefs.homeStyle) != 'classic'"));
+      // 1.25.0：经典首页已删，手机 / 窄窗首页都有连接条
+      expect(s, contains('final dock = !desk && hasProfile == true && MediaQuery.sizeOf(context).width < museHomeSideListWidth;'));
       expect(s, contains('const MuseConnectDock()'));
       expect(s, contains('_museToggleConnect(ref, action)'));
       expect(s, contains('if (!dock) _HeroNodeRow('));
@@ -36,8 +37,9 @@ void main() {
   });
 
   test('版本 1.24.0+231：更新说明最新一条、4 条中文、CHANGELOG.md 2026-12-11', () {
-    expect(_src('pubspec.yaml'), contains('version: 1.24.0+231'));
-    expect(museChangelog.keys.first, '1.24.0');
+    expect(_src('pubspec.yaml'), matches(RegExp(r'version: 1\.(2[4-9]|[3-9]\d)\.\d+\+\d+')));
+    final keys = museChangelog.keys.toList();
+    expect(keys.indexOf('1.24.0') + 1, keys.indexOf('1.23.0'));
     expect(museChangelog['1.24.0'], hasLength(4));
     final all = museChangelog['1.24.0']!.join();
     for (final w in ['连接条', '航图', '节点']) {

@@ -271,19 +271,6 @@ void main() {
     await _done(tester);
   });
 
-  // 1.11.0: 备份与同步 page (WebDAV, 局域网同步) removed; only 关于 › 导出 / 导入配置 remains.
-  test('sync: no WebDAV / 局域网 page, backup is 关于 › 导出 / 导入配置', () {
-    final sync = File('lib/features/muse/settings/sync_pages.dart').readAsStringSync();
-    expect(sync, isNot(contains('class MuseSyncPage')));
-    expect(sync, isNot(contains('class MuseWebdavPage')));
-    expect(sync, isNot(contains('MuseLanHost')));
-    expect(File('lib/features/muse/data/lan_sync_service.dart').existsSync(), isFalse);
-    final about = File('lib/features/about/widget/about_page.dart').readAsStringSync();
-    // 1.20.3：导出 / 导入配置搬到 设置 › 备份与恢复
-    expect(about, isNot(contains("ValueKey('about_export_config')")));
-    expect(sync, contains("ValueKey('backup_export')"));
-    expect(sync, contains("ValueKey('backup_import')"));
-  });
 
   testWidgets('节点 多选: pick rows, the action bar counts them', (tester) async {
     await _pump(tester, page: const MuseNodesPage(), brightness: Brightness.light, size: phone, tab: 1);

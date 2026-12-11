@@ -3,8 +3,6 @@
 // Network-affecting options start off; nothing here changes the default connection path.
 // Part of 穿云 (GPLv3).
 
-import 'package:hiddify/features/muse/data/motion_level.dart';
-import 'package:hiddify/features/muse/data/secure_screen.dart';
 import 'package:hiddify/features/muse/data/app_traffic_recorder.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/logic/app_traffic.dart';
@@ -14,6 +12,7 @@ import 'package:hiddify/features/muse/logic/quick_rules.dart';
 import 'package:hiddify/features/muse/local_api/local_api_providers.dart' show museParseBlockedHosts, museBlockedHostsToRaw;
 import 'package:hiddify/features/muse/model/route_mode.dart';
 import 'package:hiddify/features/muse/widget/muse_sheet.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -33,7 +32,6 @@ import 'package:hiddify/features/log/model/log_level.dart' as log;
 import 'package:hiddify/features/muse/data/crash_recorder.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/data/per_app_bypass.dart';
-import 'package:hiddify/features/muse/data/sync_service.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/logic/latency_cache.dart';
 import 'package:hiddify/features/muse/logic/net_tools.dart';
@@ -43,17 +41,14 @@ import 'package:hiddify/features/muse/logic/node_tools.dart';
 import 'package:hiddify/features/muse/logic/rules_tools.dart';
 import 'package:hiddify/features/muse/logic/stats_tools.dart';
 import 'package:hiddify/features/muse/logic/sub_tools.dart';
-import 'package:hiddify/features/muse/logic/sync_core.dart' show MuseSnapshot, museIsEncrypted;
 import 'package:hiddify/features/muse/nodes/node_list.dart' show museAskText, museNodeName;
 import 'package:hiddify/features/muse/settings/android_settings.dart';
 import 'package:hiddify/features/muse/settings/color_choice_picker.dart';
 import 'package:hiddify/features/muse/settings/home_look_picker.dart';
-import 'package:hiddify/features/muse/settings/restore_preview.dart';
 import 'package:hiddify/features/muse/settings/theme_preview_page.dart';
 import 'package:hiddify/features/muse/settings/windows_settings.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_segmented.dart';
-import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/route_rules/notifier/rules_notifier.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/features/profile/notifier/profiles_update_notifier.dart' show museAutoUpdateChoices, museAutoUpdateLabel;
@@ -70,7 +65,6 @@ part 'node_settings_page.dart';
 part 'developer_page.dart';
 part 'routing_pages.dart';
 part 'network_page.dart';
-part 'sync_pages.dart';
 part 'stats_page.dart';
 
 /// Opens a settings sub-page.
@@ -149,3 +143,32 @@ Future<String?> museOpenTextFile() async {
     return null;
   }
 }
+
+// ======================================================================= 确认弹窗
+// 1.25.0：备份与恢复删去后，确认弹窗留在这里（开发者选项等处用）。
+/// A yes / no question; false when dismissed.
+/// 1.23.0 P24：[destructive] = 危险操作，确认按钮危险色实底、「取消」中性。
+Future<bool> museConfirm(BuildContext context, {required String title, required String message, String okText = '确定', bool destructive = false}) async =>
+    await showMuseDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(title),
+        content: Text(message),
+        actions: [
+          TextButton(
+            key: const ValueKey('confirm_cancel'),
+            style: destructive ? museNeutralTextStyle(Theme.of(c).colorScheme) : null,
+            onPressed: () => Navigator.of(c).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            key: ValueKey(destructive ? 'confirm_danger' : 'confirm_ok'),
+            style: destructive ? museDangerFilledStyle() : null,
+            onPressed: () => Navigator.of(c).pop(true),
+            child: Text(okText),
+          ),
+        ],
+      ),
+    ) ??
+    false;
+

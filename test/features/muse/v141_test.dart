@@ -15,7 +15,6 @@ import 'package:hiddify/features/muse/logic/net_tools.dart';
 import 'package:hiddify/features/muse/logic/rules_tools.dart';
 import 'package:hiddify/features/muse/logic/stats_tools.dart';
 import 'package:hiddify/features/muse/logic/sub_tools.dart';
-import 'package:hiddify/features/muse/logic/sync_core.dart';
 import 'package:hiddify/features/muse/update/muse_updater.dart';
 import 'package:hiddify/hiddifycore/generated/v2/config/route_rule.pb.dart';
 
@@ -47,40 +46,8 @@ void main() {
       expect(museScheduleDue(const MuseSchedule(), day1, lastFired: -1, running: false), MuseWifiAction.none);
     });
 
-    test('sync: a device that never synced takes the existing values', () {
-      final remote = MuseSnapshot({'muse_accent': const MuseSyncEntry('purple', 1000)});
-      final fresh = museStampLocal(
-        current: {'muse_accent': 'blue', 'muse_hosts': '1.1.1.1 a.com'},
-        lastSynced: MuseSnapshot.empty,
-        now: 5000,
-        remoteKeys: remote.entries.keys.toSet(),
-      );
-      final merged = museMergeSnapshots(fresh, remote);
-      expect(merged.entries['muse_accent']!.value, 'purple');
-      expect(merged.entries['muse_hosts']!.value, '1.1.1.1 a.com'); // only here: kept
-    });
 
-    test('sync: a subscription deleted elsewhere is not brought back', () {
-      // last merge says the other device deleted it; this device still has it (never deletes)
-      final last = MuseSnapshot({'sub:https://a/sub': const MuseSyncEntry(null, 2000)});
-      final local = museStampLocal(current: {'sub:https://a/sub': 'A'}, lastSynced: last, now: 9000);
-      expect(local.entries['sub:https://a/sub']!.value, isNull);
-      expect(local.entries['sub:https://a/sub']!.at, 2000);
-      // a setting re-set after a deletion does come back
-      final last2 = MuseSnapshot({'muse_hosts': const MuseSyncEntry(null, 2000)});
-      expect(museStampLocal(current: {'muse_hosts': 'x'}, lastSynced: last2, now: 9000).entries['muse_hosts']!.at, 9000);
-    });
 
-    test('decrypt: the iteration count read from a file is bounded', () {
-      final env = jsonDecode(museEncrypt('hi', 'pw', iterations: 2000)) as Map<String, dynamic>;
-      expect(museDecrypt(jsonEncode(env), 'pw'), 'hi');
-      // a crafted file asking for a billion rounds is clamped
-      expect(museClampIterations(1000000000), museMaxIterations);
-      expect(museClampIterations(1), museMinIterations);
-      expect(museClampIterations(60000), 60000);
-      env['iter'] = 1; // too few: clamped up, so the key differs → refused, never silently weak
-      expect(() => museDecrypt(jsonEncode(env), 'pw'), throwsA(isA<MuseCryptoException>()));
-    });
   });
 
   // 1.11.0: 局域网同步 removed (its tests went with it).

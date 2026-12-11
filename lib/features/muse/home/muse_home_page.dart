@@ -142,8 +142,8 @@ class MuseHomePage extends HookConsumerWidget {
     // window or phone (the side bar's brand row and the window's title bar already say it) — the top
     // is one 48 high tool row (subscription · nodes, and 编辑首页) in its place.
     final desk = museDeskWide(context) && hasProfile == true;
-    // 1.24.0：手机 / 窄窗的新首页 = 航图 + 底部连接条（经典首页、电脑双栏不变）
-    final dock = !desk && hasProfile == true && ref.watch(MusePrefs.homeStyle) != 'classic' && MediaQuery.sizeOf(context).width < museHomeSideListWidth;
+    // 1.24.0：手机 / 窄窗的首页 = 航图 + 底部连接条（电脑双栏不变）；1.25.0 经典首页已删
+    final dock = !desk && hasProfile == true && MediaQuery.sizeOf(context).width < museHomeSideListWidth;
     final Widget body;
     if (desk) {
       body = const MuseDeskHome();
@@ -530,8 +530,7 @@ class MuseHeroCard extends HookConsumerWidget {
     final fg2 = mt.text2;
     final switchEnabled = action != MuseConnectAction.ignore;
     final desk = museDeskWide(context);
-    final classic = ref.watch(MusePrefs.homeStyle) == 'classic';
-    // 1.20.1 三种首页风格：同一张卡、同样的内容，按 [MuseHomeLook] 换表面、圆角、字阶与连接钮
+    // 1.20.1 首页风格（1.25.0：细线 / 航图）：同一张卡、同样的内容，按 [MuseHomeLook] 换表面、圆角、字阶与连接钮
     final look = ref.watch(museHomeLookProvider);
     final kind = look.kind;
     final pad = desk ? look.padDesk : look.pad;
@@ -573,11 +572,12 @@ class MuseHeroCard extends HookConsumerWidget {
             height: look.statusDot,
             decoration: BoxDecoration(color: failed ? MusePalette.red : (connected ? linked : mt.text3), shape: BoxShape.circle),
           );
-    final statusStyle = kind == MuseHomeLookKind.airy
+    final deck = kind == MuseHomeLookKind.deck;
+    final statusStyle = deck
         ? MuseTextLevel.pageTitle.style(context, color: fg, weight: look.statusWeight)
-        : TextStyle(fontSize: look.status, height: MuseHomeA.statusLine, fontWeight: look.statusWeight, color: kind == MuseHomeLookKind.number ? fg2 : fg);
+        : TextStyle(fontSize: look.status, height: MuseHomeA.statusLine, fontWeight: look.statusWeight, color: fg);
     final statusRow = Row(
-      mainAxisSize: kind == MuseHomeLookKind.airy ? MainAxisSize.max : MainAxisSize.min,
+      mainAxisSize: deck ? MainAxisSize.max : MainAxisSize.min,
       children: [
         if (statusDot != null) ...[statusDot, const SizedBox(width: MuseSpace.s8)],
         Flexible(child: labelText(statusStyle)),
@@ -596,10 +596,10 @@ class MuseHeroCard extends HookConsumerWidget {
         .merge(numberFace)
         .copyWith(
           fontSize: look.uptime,
-          height: kind == MuseHomeLookKind.number ? MuseHomeA.valueLine : second.height,
+          height: second.height,
           fontWeight: look.uptimeWeight,
           letterSpacing: look.uptimeTrack,
-          color: kind == MuseHomeLookKind.number ? fg : fg2,
+          color: deck ? fg : fg2,
         );
     final uptime = since == null ? null : MuseUptimeText(since: since, style: uptimeStyle);
     final testingNote = stage == MuseConnectStage.testing && connected
@@ -628,7 +628,8 @@ class MuseHeroCard extends HookConsumerWidget {
 
     final Widget headBody;
     switch (kind) {
-      case MuseHomeLookKind.airy:
+      case MuseHomeLookKind.deck:
+        // 1.25.0 航图：状态（28 号）+ 时长 / 模式在左，56 圆钮在右，整块压在航图下沿的渐隐上
         headBody = Row(
           children: [
             Expanded(
@@ -668,39 +669,6 @@ class MuseHeroCard extends HookConsumerWidget {
             startButton,
           ],
         );
-      case MuseHomeLookKind.number:
-        // 小字状态 + 模式在上，大号时长与药丸按钮在下；未连接时长位显示次要色 00:00:00，连接中显示阶段
-        final big =
-            stageText ??
-            uptime ??
-            Text(
-              '00:00:00',
-              key: const ValueKey('home_timer_idle'),
-              maxLines: 1,
-              style: uptimeStyle.copyWith(color: fg2),
-            );
-        headBody = Column(
-          key: const ValueKey('home_status_block'),
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: MuseSpace.s12,
-              runSpacing: MuseSpace.s4,
-              children: [statusRow, ?modePill, ?testingNote],
-            ),
-            const SizedBox(height: MuseSpace.s8),
-            Row(
-              children: [
-                Expanded(
-                  child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: big),
-                ),
-                const SizedBox(width: MuseSpace.s12),
-                startButton,
-              ],
-            ),
-          ],
-        );
     }
 
     final header = Material(
@@ -711,9 +679,9 @@ class MuseHeroCard extends HookConsumerWidget {
         child: Padding(
           padding: EdgeInsets.fromLTRB(
             pad,
-            kind == MuseHomeLookKind.line ? look.headTop : pad,
-            kind == MuseHomeLookKind.number ? pad : pad - MuseHomeA.padEndTrim,
-            classic ? (kind == MuseHomeLookKind.line ? look.headTop : pad) : (kind == MuseHomeLookKind.line ? MuseSpace.s4 : 0),
+            deck ? MuseSpace.s8 : look.headTop,
+            pad - MuseHomeA.padEndTrim,
+            deck ? MuseSpace.s12 : MuseSpace.s4,
           ),
           child: headBody,
         ),
@@ -729,9 +697,33 @@ class MuseHeroCard extends HookConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            header,
-            // 1.20.0: the map is the card's middle (经典首页 keeps the 1.18 card without it)
-            if (!classic) ...[MuseHeroMap(surface: mt.card, dock: dock), MuseHeroRouteNotes(padding: pad)],
+            // 1.25.0 航图：航图打头，状态区压在它下沿——背后一段卡片底色的渐隐（0 → 0.94），字永远落在近乎实色上
+            if (deck)
+              Stack(
+                key: const ValueKey('home_deck_hero'),
+                children: [
+                  MuseHeroMap(surface: mt.card, dock: dock, deck: true),
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    child: DecoratedBox(
+                      key: const ValueKey('home_deck_scrim'),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [mt.card.withValues(alpha: 0), mt.card.withValues(alpha: MuseHomeA.deckScrimAlpha), mt.card.withValues(alpha: MuseHomeA.deckScrimAlpha)],
+                          stops: const [0, 0.42, 1],
+                        ),
+                      ),
+                      child: Padding(padding: const EdgeInsets.only(top: MuseHomeA.deckScrimLead), child: header),
+                    ),
+                  ),
+                ],
+              )
+            else ...[header, MuseHeroMap(surface: mt.card, dock: dock)],
+            MuseHeroRouteNotes(padding: pad),
             if (!dock) _HeroNodeRow(large: desk, pad: pad, look: look),
           ],
         ),
@@ -760,8 +752,7 @@ class MuseConnectDock extends ConsumerWidget {
     final busy = link == MuseLinkState.connecting || link == MuseLinkState.disconnecting;
     final action = museConnectActionFor(link);
     final look = ref.watch(museHomeLookProvider);
-    // 数字风格的药丸钮在 360 以下的窄屏放不下，条里改用圆钮
-    final dockLook = look.kind == MuseHomeLookKind.number && MediaQuery.sizeOf(context).width < 360 ? MuseHomeLook.airy : look;
+    final dockLook = look;
     final margin = MuseSpace.page(context);
     return Positioned(
       left: margin,
@@ -847,7 +838,7 @@ class MuseUptimeText extends HookWidget {
 }
 
 class _ModePill extends ConsumerWidget {
-  const _ModePill({required this.mode, this.look = MuseHomeLook.airy});
+  const _ModePill({required this.mode, this.look = MuseHomeLook.deck});
 
   final MuseRouteMode mode;
 
@@ -910,7 +901,7 @@ class _ModePill extends ConsumerWidget {
 /// 底色 / 字色随同一进度过渡（数字风格药丸「连接」实心主色 ↔ 「断开」中性底不再瞬切）；
 /// 一次性，精简档 ×0.6、关闭档直接终态。
 class MuseStartButton extends StatefulWidget {
-  const MuseStartButton({super.key, required this.on, required this.onTap, required this.semanticLabel, this.size, this.look = MuseHomeLook.airy});
+  const MuseStartButton({super.key, required this.on, required this.onTap, required this.semanticLabel, this.size, this.look = MuseHomeLook.deck});
 
   /// null = [MuseHomeLook.buttonSize]
   final double? size;
@@ -1091,7 +1082,7 @@ const museSwitchSweepTimeout = Duration(seconds: 10);
 /// Bottom row of the hero card: flag | current node | latency ›  (opens the node picker).
 /// 1.20.0 方向 A: name 16 / w600 over 「地区 · 协议」 13, a status dot + the delay 15 with 「ms」 13 apart.
 class _HeroNodeRow extends ConsumerWidget {
-  const _HeroNodeRow({this.large = false, required this.pad, this.look = MuseHomeLook.airy});
+  const _HeroNodeRow({this.large = false, required this.pad, this.look = MuseHomeLook.deck});
 
   /// 1.20.1：细线 = 顶上一条细线、方形旗帜框、协议做成名字后的小细线标签；数字 = 延迟 20 号
   final MuseHomeLook look;
@@ -1258,7 +1249,7 @@ class _HeroNodeRow extends ConsumerWidget {
                             MuseOdometer(
                               value: delay,
                               style: (large ? MuseTextLevel.headline : MuseTextLevel.secondary)
-                                  .style(context, color: fg, weight: look.kind == MuseHomeLookKind.number ? FontWeight.w600 : FontWeight.w500)
+                                  .style(context, color: fg, weight: FontWeight.w500)
                                   .merge(digits)
                                   .copyWith(fontSize: large ? math.max(look.delay, MuseTextLevel.headline.size) : look.delay, fontFeatures: MuseType.tabular),
                             ),
@@ -1392,7 +1383,7 @@ class MuseTileGrid extends ConsumerWidget {
 /// 1.20.0 方向 A: padding 20, the title a footnote (13 / 18), the number 26 / 1.15 — the row grows with
 /// the system font size (1.3×, 2×) instead of a fixed height.
 /// 1.20.1: per 首页风格 (padding and number size of [look]).
-double museTileHeightFor(TextScaler scaler, {double bottom = MuseSize.tileBottom, MuseHomeLook look = MuseHomeLook.airy}) =>
+double museTileHeightFor(TextScaler scaler, {double bottom = MuseSize.tileBottom, MuseHomeLook look = MuseHomeLook.deck}) =>
     look.tilePadV * 2 + scaler.scale(MuseHomeA.titleBox + look.valueBox + bottom) + MuseSpace.s8;
 
 /// 1.20.0 方向 A: 「↓ 2.0 KB/s」 → (lead 「↓」, number 「2.0」, unit 「KB/s」); 「28 天」 → (null, 「28」, 「天」);
@@ -1419,14 +1410,14 @@ double museTileHeightFor(TextScaler scaler, {double bottom = MuseSize.tileBottom
 
 /// 1.20.0 方向 A: a tile's number — digits 26 / w600 tabular, the unit 14 in the secondary colour
 /// after a no-break space, an arrow lead in the secondary colour; text values (「已用完」) 21 / w600.
-Widget museTileValue(BuildContext context, String value, {Color? color, Key? key, MuseHomeLook look = MuseHomeLook.airy}) {
+Widget museTileValue(BuildContext context, String value, {Color? color, Key? key, MuseHomeLook look = MuseHomeLook.deck}) {
   final mt = MuseTheme.of(context);
   final (lead, number, unit) = museSplitValue(value);
   final digits = RegExp('[0-9]').hasMatch(number);
   final base = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, height: MuseHomeA.valueLine, fontFeatures: MuseType.tabular);
   final big = base.copyWith(
     // text values (「已用完」) at 0.8 of the number size (留白: 21 → title3 20)
-    fontSize: digits ? look.value : (look.kind == MuseHomeLookKind.airy ? MuseTextLevel.title.size : look.value * 0.8),
+    fontSize: digits ? look.value : (look.kind == MuseHomeLookKind.deck ? MuseTextLevel.title.size : look.value * 0.8),
     fontWeight: FontWeight.w600,
     letterSpacing: digits ? look.valueTrack : 0,
     color: color ?? mt.text1,
@@ -1714,9 +1705,8 @@ class _FlowTile extends ConsumerWidget {
 Widget museSpeedChart(BuildContext context, WidgetRef ref, List<int> history) {
   final hairline = MuseTheme.of(context).hairline;
   final brand = museBrandOf(context);
-  final classic = ref.watch(MusePrefs.homeStyle) == 'classic';
   ref.watch(museRouteShareProvider.select((s) => s.signature));
-  final shares = classic ? const <(MuseRouteKind, double)>[] : ref.read(museRouteShareProvider).shares();
+  final shares = ref.read(museRouteShareProvider).shares();
   if (shares.isEmpty) {
     // 1.20.1 细线：没有分类数据时也画细柱（一根柱 = 一次读数）
     if (ref.watch(museHomeLookProvider).sparkBars) {

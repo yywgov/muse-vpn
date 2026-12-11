@@ -3,8 +3,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
-import 'package:hiddify/features/muse/data/muse_prefs.dart';
-import 'package:hiddify/features/muse/data/sync_service.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/logic/node_style.dart';
 import 'package:hiddify/features/muse/nodes/node_list.dart';
@@ -91,10 +89,6 @@ void main() {
       double two(double v) => v * 2;
       expect(museNodeCardExtent(MuseNodeDensity.standard, two), greaterThan(museNodeCardExtent(MuseNodeDensity.standard, one)));
       expect(museNodeCardExtent(MuseNodeDensity.loose, one), greaterThan(museNodeCardExtent(MuseNodeDensity.compact, one)));
-    });
-    test('style settings sync', () {
-      expect(museSyncedPrefs.keys, containsAll(['muse_node_layout', 'muse_node_density']));
-      expect(MusePrefs.nodeLayout, isNotNull);
     });
   });
 

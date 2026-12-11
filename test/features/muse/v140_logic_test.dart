@@ -1,7 +1,6 @@
 // 穿云 1.4.0: node tools, subscription tools, 分流 presets / tester, sync merge + encryption,
 // statistics, network helpers.
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/features/muse/logic/net_tools.dart';
@@ -9,7 +8,6 @@ import 'package:hiddify/features/muse/logic/node_tools.dart';
 import 'package:hiddify/features/muse/logic/rules_tools.dart';
 import 'package:hiddify/features/muse/logic/stats_tools.dart';
 import 'package:hiddify/features/muse/logic/sub_tools.dart';
-import 'package:hiddify/features/muse/logic/sync_core.dart';
 import 'package:hiddify/hiddifycore/generated/v2/config/route_rule.pb.dart';
 
 void main() {
@@ -207,49 +205,6 @@ void main() {
     });
   });
 
-  group('同步 / 备份', () {
-    test('stamp, merge field by field, latest wins, deletions', () {
-      final last = MuseSnapshot({'a': const MuseSyncEntry(1, 100), 'b': const MuseSyncEntry('x', 100), 'gone': const MuseSyncEntry(true, 100)});
-      final local = museStampLocal(current: {'a': 1, 'b': 'y', 'new': 5}, lastSynced: last, now: 200);
-      expect(local.entries['a'], const MuseSyncEntry(1, 100));
-      expect(local.entries['b'], const MuseSyncEntry('y', 200));
-      expect(local.entries['new'], const MuseSyncEntry(5, 200));
-      expect(local.entries['gone'], const MuseSyncEntry(null, 200));
-      final remote = MuseSnapshot({'a': const MuseSyncEntry(2, 150), 'b': const MuseSyncEntry('z', 150), 'r': const MuseSyncEntry(9, 120)});
-      final merged = museMergeSnapshots(local, remote);
-      expect(merged.entries['a']!.value, 2);
-      expect(merged.entries['b']!.value, 'y');
-      expect(merged.entries['r']!.value, 9);
-      expect(merged.values.containsKey('gone'), isFalse);
-      expect(museSyncChanges({'a': 1, 'b': 'y', 'new': 5, 'gone': true}, merged), {'a': 2, 'r': 9, 'gone': null});
-      final back = MuseSnapshot.fromJson(jsonDecode(jsonEncode(merged.toJson())) as Map<String, dynamic>);
-      expect(back.entries, merged.entries);
-    });
-    test('same time: the local value stays', () {
-      final l = MuseSnapshot({'k': const MuseSyncEntry('l', 5)});
-      final r = MuseSnapshot({'k': const MuseSyncEntry('r', 5)});
-      expect(museMergeSnapshots(l, r).entries['k']!.value, 'l');
-    });
-    test('redaction drops links and passwords', () {
-      final s = MuseSnapshot({'sub:1': const MuseSyncEntry('https://x', 1), 'webdav_user': const MuseSyncEntry('u', 1), 'pref:muse_accent': const MuseSyncEntry('blue', 1)});
-      expect(museRedactSnapshot(s).entries.keys, ['pref:muse_accent']);
-    });
-    test('AES-GCM round trip, wrong password, tamper', () {
-      final enc = museEncrypt('你好 sync', 'pw', iterations: 1000, random: Random(1));
-      expect(museIsEncrypted(enc), isTrue);
-      expect(museIsEncrypted('{"a":1}'), isFalse);
-      expect(museDecrypt(enc, 'pw'), '你好 sync');
-      expect(() => museDecrypt(enc, 'nope'), throwsA(isA<MuseCryptoException>()));
-      final j = jsonDecode(enc) as Map<String, dynamic>;
-      final data = base64.decode(j['data'] as String);
-      data[0] ^= 1;
-      j['data'] = base64.encode(data);
-      expect(() => museDecrypt(jsonEncode(j), 'pw'), throwsA(isA<MuseCryptoException>()));
-      expect(() => museEncrypt('x', ''), throwsA(isA<MuseCryptoException>()));
-      // a new salt / nonce each time
-      expect(museEncrypt('x', 'pw', iterations: 1000), isNot(museEncrypt('x', 'pw', iterations: 1000)));
-    });
-  });
 
   group('统计', () {
     test('traffic per day, months, report', () {

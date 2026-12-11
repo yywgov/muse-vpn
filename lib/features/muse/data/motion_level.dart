@@ -1,10 +1,9 @@
-// 穿云 1.18.0 P6 - 动效三档：外观 › 动效（跟随系统 / 标准 / 精简 / 关闭）+ Android 省电模式。
+// 穿云 1.18.0 P6 - 动效档位（1.25.0 固定标准档、删去设置项，仍跟随系统「移除动画」与 Android 省电模式）。
 // 省电模式由 Kotlin ChuanyunPowerWatch 推送（动态注册 ACTION_POWER_SAVE_MODE_CHANGED，只在订阅时注册，
 // 不轮询）；只有选「跟随系统」时才订阅。系统「移除动画」在界面里读（museMotionLevel）。
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/services.dart';
-import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:hiddify/utils/platform_utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -17,7 +16,9 @@ final musePowerSaveEventsProvider = Provider<Stream<Object?>>((ref) {
   return const EventChannel(musePowerChannel).receiveBroadcastStream();
 });
 
-final museMotionChoiceProvider = Provider<MuseMotionChoice>((ref) => MuseMotionChoice.fromKey(ref.watch(MusePrefs.motionLevel)));
+/// 1.25.0：动效固定「标准」档，设置项已删（用户 2026-12-11）；仍跟随系统「移除动画」（→ 关闭）与 Android
+/// 省电模式（→ 精简），即原来的「跟随系统」。旧版本存下的档位（muse_motion_level）不再读，等于迁移成标准。
+final museMotionChoiceProvider = Provider<MuseMotionChoice>((ref) => MuseMotionChoice.auto);
 
 /// 省电模式是否开启；手动选了档位时不订阅（系统广播接收器也随之注销）。
 final musePowerSaveProvider = StreamProvider<bool>((ref) {

@@ -162,7 +162,6 @@ void main() {
     expect(museParseOverrides(enc).keys, ['a']);
     expect(museParseOverrides(enc)['a']!.rules.single.value, 'example.com');
     expect(museParseOverrides('not json'), isEmpty);
-    expect(File('lib/features/muse/data/sync_service.dart').readAsStringSync(), contains("'muse_sub_overrides': MusePrefs.subOverrides"));
   });
 
   test('no script engine, no polling, no upstream name in the new files', () {

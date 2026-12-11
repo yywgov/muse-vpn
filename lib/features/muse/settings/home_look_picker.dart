@@ -1,4 +1,4 @@
-// 穿云 1.20.1 外观 › 首页风格：留白 / 细线 / 数字，三张小预览图并排（1.20.3：加「经典」共四张，
+// 穿云 1.25.0 外观 › 首页风格：细线 / 航图 两张（留白、数字、经典已删）。1.20.1 起：三张小预览图并排（1.20.3：加「经典」共四张，
 // 去掉说明长句和勾，选中只换边框；卡片 [MuseChoiceCard] 也用于「配色」），点一下即时生效（首页直接换，
 // 不重启、无动画循环）。预览图按当前主题的颜色与各风格的令牌（[MuseHomeLook]）现画，不是截图。
 // Part of 穿云 (GPLv3).
@@ -12,40 +12,34 @@ import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-/// 1.20.3 首页风格的四个选项：留白 / 细线 / 数字 = 新首页（muse_home_style = new）+ 对应 muse_home_look；
-/// 经典 = 1.18 的首页（muse_home_style = classic），原来单独一行「首页样式」并到这里。
+/// 1.25.0 首页风格只有两个：细线（原有）与航图（新）。旧键（muse_home_style = classic，muse_home_look =
+/// airy / number）都读作细线；选中后 muse_home_style 一律写 new。
 enum MuseHomeChoice {
-  airy('airy', '留白'),
   line('line', '细线'),
-  number('number', '数字'),
-  classic('classic', '经典');
+  deck('deck', '航图');
 
   const MuseHomeChoice(this.key, this.title);
 
   final String key;
   final String title;
 
-  /// 从两个旧键读出当前选项（经典优先）
+  /// 从两个旧键读出当前选项（经典 / 留白 / 数字 → 细线）
   static MuseHomeChoice read({required String homeStyle, required String homeLook}) {
-    if (homeStyle == 'classic') return classic;
-    return switch (MuseHomeLookKind.fromKey(homeLook)) {
-      MuseHomeLookKind.airy => airy,
-      MuseHomeLookKind.line => line,
-      MuseHomeLookKind.number => number,
-    };
+    if (homeStyle == 'classic') return line;
+    return MuseHomeLookKind.fromKey(homeLook) == MuseHomeLookKind.deck ? deck : line;
   }
 
-  /// 选中后写的值：（muse_home_style, muse_home_look）。经典的风格令牌是留白（1.18 的首页本来就是留白的样子），
-  /// 所以经典也写 airy，预览和首页一致。
-  (String homeStyle, String homeLook) get target => switch (this) {
-    airy || line || number => ('new', key),
-    classic => ('classic', MuseHomeLookKind.airy.key),
-  };
+  /// 选中后写的值：（muse_home_style, muse_home_look）
+  (String homeStyle, String homeLook) get target => ('new', key);
 
-  MuseHomeLook get look => MuseHomeLook.of(this == classic ? MuseHomeLookKind.airy : MuseHomeLookKind.fromKey(key));
+  MuseHomeLook get look => MuseHomeLook.of(MuseHomeLookKind.fromKey(key));
 }
 
-/// 外观页最上面的「首页风格」：四张预览并排（每张最宽 [MuseHomeLookPreview.maxWidth]），点一下即时生效。
+/// 设置首页「外观」一行的副标题里用：当前首页风格的名字。
+String museHomeChoiceTitle(WidgetRef ref) =>
+    MuseHomeChoice.read(homeStyle: ref.watch(MusePrefs.homeStyle), homeLook: ref.watch(MusePrefs.homeLook)).title;
+
+/// 外观页最上面的「首页风格」：两张预览并排（每张最宽 [MuseHomeLookPreview.maxWidth]），点一下即时生效。
 class MuseHomeLookPicker extends ConsumerWidget {
   const MuseHomeLookPicker({super.key});
 
@@ -74,7 +68,7 @@ class MuseHomeLookPicker extends ConsumerWidget {
               selected: c == current,
               aspect: MuseHomeLookPreview.aspect,
               onTap: (_) => pick(c),
-              child: MuseHomeLookPreview(look: c.look, map: c != MuseHomeChoice.classic),
+              child: MuseHomeLookPreview(look: c.look),
             ),
         ],
       ),
@@ -270,7 +264,7 @@ class MuseHomeLookPainter extends CustomPainter {
     const m = 10.0;
     final r = look.radiusCard * 0.5;
     final lined = look.edge == MuseHomeEdge.line;
-    final number = look.kind == MuseHomeLookKind.number;
+    final deck = look.kind == MuseHomeLookKind.deck;
 
     void surface(Rect rect, double radius) {
       final rr = RRect.fromRectAndRadius(rect, Radius.circular(radius));
@@ -298,7 +292,7 @@ class MuseHomeLookPainter extends CustomPainter {
         canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromLTWH(x, y, w, hh), Radius.circular(hh / 2)), Paint()..color = c);
 
     // ---- 连接卡
-    final heroH = !map ? 66.0 : (number ? 124.0 : (lined ? 104.0 : 116.0));
+    final heroH = !map ? 66.0 : (deck ? 132.0 : 104.0);
     final hero = Rect.fromLTWH(m, m, unitsWide - m * 2, heroH);
     surface(hero, r);
     final p = look.pad * 0.5;
@@ -308,13 +302,9 @@ class MuseHomeLookPainter extends CustomPainter {
     final ink2 = text2.withValues(alpha: 0.55);
     double mapTop;
     switch (look.kind) {
-      case MuseHomeLookKind.airy:
-        bar(x0, hero.top + p, 48, 10, ink1); // 已连接
-        bar(x0, hero.top + p + 16, 26, 5, ink2); // 时长
-        bar(x0 + 31, hero.top + p + 14.5, 26, 8, inner); // 模式
-        canvas.drawCircle(Offset(x1 - 12, hero.top + p + 12), 12, Paint()..color = inner);
-        _pause(canvas, Offset(x1 - 12, hero.top + p + 12), 5, ink1);
-        mapTop = hero.top + p + 30;
+      case MuseHomeLookKind.deck:
+        // 航图打头，状态压在下沿：已连接（大）+ 时长，右边圆钮
+        mapTop = hero.top + 4;
       case MuseHomeLookKind.line:
         final cy = hero.top + 6 + 8;
         canvas.drawCircle(Offset(x0 + 2.5, cy), 2.5, Paint()..color = linked);
@@ -338,24 +328,36 @@ class MuseHomeLookPainter extends CustomPainter {
         );
         _pause(canvas, btn.center, 4, ink1);
         mapTop = cy + 12;
-      case MuseHomeLookKind.number:
-        canvas.drawCircle(Offset(x0 + 2, hero.top + p + 3), 2, Paint()..color = linked);
-        bar(x0 + 7, hero.top + p, 22, 6, ink2);
-        bar(x0 + 33, hero.top + p - 1, 26, 8, inner);
-        bar(x0, hero.top + p + 14, 80, 18, ink1); // 大号时长
-        bar(x1 - 36, hero.top + p + 14, 36, 18, inner); // 药丸「断开」
-        _pause(canvas, Offset(x1 - 26, hero.top + p + 23), 4, ink1);
-        bar(x1 - 19, hero.top + p + 20.5, 13, 5, ink2);
-        mapTop = hero.top + p + 40;
     }
     // 点阵地图（中间一块节点国家用已连接色）+ 一条弧线；经典首页没有
-    if (map) _map(canvas, hero, mapTop, lined);
-    _rest(canvas, size, k, h, m, r, hero, x0, x1, ink1, ink2, lined, number, surface, bar);
+    if (map) _map(canvas, hero, mapTop, deck ? hero.bottom - mapTop - 30 : hero.bottom - mapTop - 22);
+    if (deck) {
+      // 下沿渐隐 + 状态
+      final scrim = Rect.fromLTWH(hero.left, hero.bottom - 44, hero.width, 44);
+      canvas.save();
+      canvas.clipRRect(RRect.fromRectAndRadius(hero, Radius.circular(r)));
+      canvas.drawRect(
+        scrim,
+        Paint()
+          ..shader = LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [card.withValues(alpha: 0), card.withValues(alpha: 0.94), card.withValues(alpha: 0.94)],
+            stops: const [0, 0.42, 1],
+          ).createShader(scrim),
+      );
+      canvas.restore();
+      bar(x0, hero.bottom - 28, 50, 11, ink1); // 已连接
+      bar(x0, hero.bottom - 13, 28, 5, ink2); // 时长
+      bar(x0 + 33, hero.bottom - 14.5, 24, 8, inner); // 模式
+      canvas.drawCircle(Offset(x1 - 12, hero.bottom - 20), 12, Paint()..color = inner);
+      _pause(canvas, Offset(x1 - 12, hero.bottom - 20), 5, ink1);
+    }
+    _rest(canvas, size, k, h, m, r, hero, x0, x1, ink1, ink2, lined, deck, surface, bar);
     canvas.restore();
   }
 
-  void _map(Canvas canvas, Rect hero, double mapTop, bool lined) {
-    final mapH = hero.bottom - mapTop - (lined ? 22 : 26);
+  void _map(Canvas canvas, Rect hero, double mapTop, double mapH) {
     final dot = Paint()..color = text1.withValues(alpha: dark ? 0.22 : 0.2);
     final hi = Paint()..color = linked;
     const step = 5.0;
@@ -381,7 +383,7 @@ class MuseHomeLookPainter extends CustomPainter {
       Paint()
         ..color = linked
         ..style = PaintingStyle.stroke
-        ..strokeWidth = look.kind == MuseHomeLookKind.line ? 1.0 : 1.4,
+        ..strokeWidth = look.kind == MuseHomeLookKind.line ? 1.0 : 1.6,
     );
   }
 
@@ -398,20 +400,18 @@ class MuseHomeLookPainter extends CustomPainter {
     Color ink1,
     Color ink2,
     bool lined,
-    bool number,
+    bool deck,
     void Function(Rect, double) surface,
     void Function(double, double, double, double, Color) bar,
   ) {
-    // 节点行
-    final rowY = hero.bottom - (lined ? 11 : 13);
-    if (lined) {
+    // 节点行（细线；航图的节点在底部连接条里，卡里不画）
+    if (!deck) {
+      final rowY = hero.bottom - 11;
       canvas.drawLine(Offset(hero.left, rowY - 10), Offset(hero.right, rowY - 10), Paint()..color = line..strokeWidth = 1 / k);
       canvas.drawRRect(RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(x0 + 6, rowY), width: 12, height: 9), const Radius.circular(_flagR)), Paint()..color = inner);
-    } else {
-      canvas.drawCircle(Offset(x0 + 7, rowY), 7, Paint()..color = inner);
+      bar(x0 + 18, rowY - 3.5, 56, 7, ink1);
+      bar(x1 - 20, rowY - 3, 16, 6, ink2);
     }
-    bar(x0 + 18, rowY - 3.5, 56, 7, ink1);
-    bar(x1 - (number ? 26 : 20), rowY - (number ? 4.5 : 3), number ? 22 : 16, number ? 9 : 6, ink2);
 
     // ---- 下方 2 × 2 卡片
     final top = hero.bottom + (lined ? 6 : 8);

@@ -23,7 +23,7 @@ import 'package:hiddify/features/muse/settings/diagnose_sheet.dart' show museDia
 import 'package:hiddify/features/muse/settings/more_settings.dart';
 import 'package:hiddify/features/muse/settings/wifi_mode_page.dart' show museWifiRulesTitle;
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
-import 'package:hiddify/features/settings/overview/settings_page.dart' show museSettingsHomeRows;
+import 'package:hiddify/features/settings/overview/settings_page.dart' show museSettingsHomeRows, museSettingsHomeGroups;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -52,18 +52,18 @@ Future<ProviderContainer> _pump(WidgetTester tester, Widget page, Map<String, Ob
 
 /// 1.20.2 / 1.20.3 外观原型时索引里的全部标题（及平台）；整理后每个都还要能按原名搜到。
 const _oldTitles = <(String, String)>[
-  ('外观', ''), ('深浅色', ''), ('纯黑', ''), ('主题', ''), ('配色', ''), ('首页风格', ''), ('首页样式', ''), ('动效', ''), ('主题色', ''),
+  ('外观', ''), ('深浅色', ''), ('纯黑', ''), ('主题', ''), ('配色', ''), ('首页风格', ''), ('首页样式', ''), ('主题色', ''),
   ('自定义主题色', ''), ('隐私', ''), ('隐私模式', ''), ('敏感页禁止截屏', 'a'), ('智能保持连接', ''), ('节点失效自动切换', ''),
   ('隐藏通知', 'a'), ('去广告', ''), ('订阅自动更新', ''), ('订阅列表', ''), ('分应用代理', 'a'), ('节点', ''), ('节点名美化', ''),
   ('隐藏重复节点', ''), ('重复判断', ''), ('只显示 / 排除', ''), ('订阅 UA', ''), ('订阅更新方式', ''), ('清除测速记录', ''),
   ('订阅覆写', ''), ('分流规则', ''), ('分流预设', ''), ('指定节点', ''), ('远程规则集', ''), ('规则测试', ''), ('自定义 hosts', ''),
-  ('导入 / 导出 / 粘贴规则', ''), ('远程 DNS', ''), ('每天定时连接 / 断开', ''), ('导出 / 导入配置', ''), ('备份与同步', ''), ('统计', ''),
+  ('导入 / 导出 / 粘贴规则', ''), ('远程 DNS', ''), ('每天定时连接 / 断开', ''), ('统计', ''),
   ('流量统计', ''), ('高级', ''), ('负载均衡策略', ''), ('TLS 分片', ''), ('IPv6', ''), ('Fake-IP', ''), ('屏蔽 QUIC', ''), ('活动', ''),
   ('连接', ''), ('日志', ''), ('DNS 查询', ''), ('切换节点时关闭旧连接', ''), ('导入后清空剪贴板', ''), ('导出为 sing-box 格式', ''),
   ('恢复推荐 DNS', ''), ('诊断', ''), ('运行模式', 'w'), ('开机自启', 'w'), ('静默启动', 'w'), ('关闭窗口时', 'w'), ('开机自启时静默', 'w'),
   ('穿云标题栏', 'w'), ('窗口置顶', 'w'), ('按需运行', ''), ('快捷键', 'w'), ('自动连接', ''), ('通知栏断开按钮', 'a'),
   ('在最近任务中隐藏', 'a'), ('检查更新', ''), ('内核', ''), ('内核与资源', ''), ('地理规则库', ''), ('规则集', ''), ('内核版本', ''),
-  ('版本与构建号', ''), ('开源许可', ''), ('恢复范围 / 恢复策略', ''),
+  ('版本与构建号', ''), ('开源许可', ''),
 ];
 
 List<MuseSettingEntry> _search(String q, {bool android = true, bool windows = false}) => museSearchSettings(q, android: android, windows: windows);
@@ -71,16 +71,17 @@ List<MuseSettingEntry> _search(String q, {bool android = true, bool windows = fa
 void main() {
   group('设置一级结构', () {
     test('按审查清单的建议排', () {
-      // 1.22.0 F2：6 组；开发者选项在「关于」组里
-      expect(museSettingsHomeRows(android: true, developer: false), ['连接与网络', '订阅与节点', '外观', '自动化', '诊断', '关于']);
-      expect(museSettingsHomeRows(android: false, developer: true), isNot(contains('开发者选项')));
+      // 1.25.0：设置首页直接四组（去掉一级中转页）；开发者选项打开后在「帮助与关于」末尾
+      expect(museSettingsHomeRows(android: true, developer: false), ['网络', '自动化', '内核与资源', '订阅列表', '订阅设置', '节点设置', '订阅修改', '外观', '隐私与通知', '诊断', '关于穿云']);
+      expect(museSettingsHomeGroups(developer: false).map((g) => g.$1), ['连接', '订阅与节点', '外观与隐私', '帮助与关于']);
+      expect(museSettingsHomeRows(android: false, developer: true).last, '开发者选项');
       expect(museSettingsHomeRows(android: true, developer: false), isNot(contains('分应用代理'))); // 进了分流规则页
     });
 
     test('设置首页每一行都有入口（key 不变的沿用，新的三行新加）', () {
       final page = _src('lib/features/settings/overview/settings_page.dart');
       // 1.22.0：分流规则、活动搬到底栏「流量」；其余在一级或二级
-      for (final k in ['theme_mode', 'settings_auto_connect', 'settings_network', 'settings_privacy_home', 'settings_diagnose', 'settings_resources', 'settings_backup', 'settings_about']) {
+      for (final k in ['theme_mode', 'settings_auto_connect', 'settings_network', 'settings_privacy_home', 'settings_diagnose', 'settings_resources', 'settings_about']) {
         expect(page, contains("ValueKey('$k')"), reason: k);
       }
       expect(page, isNot(contains("ValueKey('settings_per_app')")));
@@ -89,6 +90,12 @@ void main() {
   });
 
   group('搜索：旧名都还在，漏的补上', () {
+    test('1.25.0：备份与恢复、动效设置项已删，搜不到', () {
+      for (final q in ['导出 / 导入配置', '备份与同步', '恢复范围 / 恢复策略', '备份与恢复', '动效']) { // 动效设置项也删了
+        expect(_search(q).map((e) => e.title), isNot(contains(q)), reason: q);
+      }
+    });
+
     test('旧索引里的每个标题仍能按原名搜到（标题完全一致的一条）', () {
       for (final (t, p) in _oldTitles) {
         final hits = _search(t, android: p != 'w', windows: p == 'w');
@@ -111,7 +118,6 @@ void main() {
         ('一键诊断', '一键诊断', MuseSettingPage.diagnose),
         ('我的规则', '我的规则', MuseSettingPage.myRules),
         ('隐私与通知', '隐私与通知', MuseSettingPage.privacy),
-        ('备份与恢复', '备份与恢复', MuseSettingPage.sync),
         ('启动与断线', '启动与断线', MuseSettingPage.autoConnect),
       ]) {
         final hit = _search(q).first;

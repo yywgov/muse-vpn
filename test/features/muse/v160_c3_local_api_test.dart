@@ -177,7 +177,6 @@ void main() {
     addTearDown(c2.dispose);
     await c2.read(sharedPreferencesProvider.future);
     expect(c2.read(museWebSecretProvider), a);
-    expect(museSyncedPrefKeys.contains(museWebSecretKey), isFalse);
   });
 
   test('streams stop 5 s after the last listener leaves, not before', () {

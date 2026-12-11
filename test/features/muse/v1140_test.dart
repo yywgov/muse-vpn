@@ -14,7 +14,6 @@ import 'dart:convert';
 import 'package:hiddify/features/muse/logic/redact.dart';
 import 'package:hiddify/features/muse/logic/sub_headers.dart';
 import 'package:hiddify/features/muse/settings/sub_headers_dialog.dart';
-import 'package:hiddify/features/muse/data/sync_service.dart';
 import 'package:hiddify/features/muse/logic/sub_guard.dart';
 import 'package:hiddify/features/profile/model/profile_failure.dart';
 import 'package:hiddify/features/muse/widget/qr_view.dart';
@@ -207,7 +206,6 @@ void main() {
       expect(log, isNot(contains('eyJhbGci')));
       expect(log, isNot(contains('abcdef123')));
       expect(log, isNot(contains('sid=42')));
-      expect(museSyncedPrefs.keys, isNot(contains('muse_sub_headers')));
       expect(_src('lib/features/muse/data/muse_prefs.dart'), contains('"muse_sub_headers"'));
     });
 
