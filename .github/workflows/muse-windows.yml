@@ -168,6 +168,21 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # 穿云 1.25.2: flutter-action's setup.sh unzips the SDK on a cache miss, and the windows-2025
+      # runner image (20261207) has no unzip on PATH (v1.25.1 tag CI: `unzip: command not found`,
+      # exit 127). Git for Windows ships one in usr\bin; choco is the fallback.
+      - name: Ensure unzip (flutter-action)
+        shell: pwsh
+        run: |
+          "C:\Program Files\Git\usr\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+          $env:PATH = "C:\Program Files\Git\usr\bin;$env:PATH"
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) { choco install unzip -y --no-progress }
+          (Get-Command unzip).Source
+          unzip -v | Select-Object -First 1
+          # setup.sh runs under Git bash: make sure that shell sees it too
+          & "C:\Program Files\Git\bin\bash.exe" --noprofile --norc -c 'command -v unzip && unzip -v | head -1'
+          if ($LASTEXITCODE -ne 0) { Write-Error "unzip not visible to Git bash"; exit 1 }
+
       - uses: subosito/flutter-action@v2.21.0
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

@@ -8,12 +8,12 @@ import 'package:hiddify/features/muse/data/changelog.dart';
 String _src(String p) => File(p).readAsStringSync();
 
 void main() {
-  test('版本 1.25.1+233：更新说明最新一条写图标黑底修复；CHANGELOG.md 2026-12-12', () {
-    expect(_src('pubspec.yaml'), contains('version: 1.25.1+233'));
+  // 1.25.2 起放宽：1.25.1 未公开发布，版本号交给 v1252_release_test，图标黑底那条合进 1.25.2
+  test('图标黑底修复的更新说明仍在（1.25.2 名下）；CHANGELOG.md 留 1.25.1 一节', () {
     final keys = museChangelog.keys.toList();
-    expect(keys.first, '1.25.1');
-    expect(keys[1], '1.25.0');
-    final all = museChangelog['1.25.1']!.join();
+    expect(keys.contains('1.25.1'), isFalse);
+    expect(keys.indexOf('1.25.0'), keys.indexOf('1.25.2') + 1);
+    final all = museChangelog['1.25.2']!.join();
     expect(all, contains('修复安卓桌面图标出现黑色底板'));
     for (final w in ['Clash', 'FlClash', 'Hiddify', 'hiddify', 'mihomo', 'sing-box', 'v2ray']) {
       expect(all.contains(w), isFalse, reason: w);

@@ -4,7 +4,13 @@
 
 穿云各版本的改动（新在前）。完整说明见 [Releases](https://github.com/yywgov/muse-vpn/releases)。
 
-### 1.25.1 - 2026-12-12
+### 1.25.2 - 2026-12-12
+
+- 发布 1.25.1 的安卓桌面图标黑底修复（1.25.1 因 Windows 构建机缺 `unzip`、Flutter SDK 缓存未命中时安装失败而未发布；更新说明合并到 1.25.2）
+- Windows CI：`subosito/flutter-action` 之前加「Ensure unzip」一步（`C:\Program Files\Git\usr\bin` 加入 `GITHUB_PATH`，找不到再 `choco install unzip`，并在 Git bash 里确认可用）；已在分支上强制不走缓存验证
+- 版本 1.25.2+234
+
+### 1.25.1 - 2026-12-12（未发布）
 
 - 修复安卓桌面图标出现黑色底板：删除 `mipmap-anydpi-v26` 自适应图标（透明背景在小米 HyperOS 等桌面会被渲染成黑底）及不再引用的 `ic_launcher_foreground` / `ic_launcher_background` / `ic_launcher_monochrome`，启动图标直接用各密度透明 webp；强制统一形状的桌面仍会自己加底；主题图标（单色）随之不再提供
 - 版本 1.25.1+233

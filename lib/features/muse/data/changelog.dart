@@ -3,7 +3,8 @@
 
 /// version → what changed, newest first. Keep each line short.
 const museChangelog = <String, List<String>>{
-  '1.25.1': [
+  // 1.25.1 未公开发布（Windows 构建机问题），它的修复合进 1.25.2 这一条
+  '1.25.2': [
     '修复安卓桌面图标出现黑色底板：不再使用自适应图标，无边框图标的桌面（如小米 HyperOS）按字形轮廓透明显示；会把所有图标统一套成圆形或方形的桌面仍会自己加一层底',
   ],
   '1.25.0': [
