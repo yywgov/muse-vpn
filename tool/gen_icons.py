@@ -1,5 +1,8 @@
 # 穿云: renders launcher/splash PNGs from the icon design (design/chuanyun/app_icon.svg).
-# 1.25.0: launcher mipmaps are the transparent, irregular glyph (no plate); adaptive layers are vectors in res/drawable.
+# 1.25.0: launcher mipmaps are the transparent, irregular glyph (no plate).
+# 1.25.1: NO adaptive icon (no mipmap-anydpi-v26 / ic_launcher_foreground etc.): many launchers (e.g. HyperOS)
+#         render an adaptive icon's transparent background as black. The transparent webp mipmaps are used as-is.
+#         Do not add adaptive_icon_* config (flutter_launcher_icons) or anydpi XMLs back.
 # Usage: python3 tool/gen_icons.py  (run from repo root; needs Pillow)
 from PIL import Image, ImageDraw
 import os

@@ -4,6 +4,11 @@
 
 穿云各版本的改动（新在前）。完整说明见 [Releases](https://github.com/yywgov/muse-vpn/releases)。
 
+### 1.25.1 - 2026-12-12
+
+- 修复安卓桌面图标出现黑色底板：删除 `mipmap-anydpi-v26` 自适应图标（透明背景在小米 HyperOS 等桌面会被渲染成黑底）及不再引用的 `ic_launcher_foreground` / `ic_launcher_background` / `ic_launcher_monochrome`，启动图标直接用各密度透明 webp；强制统一形状的桌面仍会自己加底；主题图标（单色）随之不再提供
+- 版本 1.25.1+233
+
 ### 1.25.0 - 2026-12-11
 
 - 配色只留浅色 / 纯黑 / 暖纸（`MuseColorChoice` 三选一，`MuseThemeStyle` 去掉终端绿）；旧值迁移：深色 / 终端绿 → 纯黑，跟随系统按启动时系统深浅 → 浅色或纯黑；存储键不变

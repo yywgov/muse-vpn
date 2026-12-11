@@ -8,11 +8,11 @@ import 'package:hiddify/features/muse/data/changelog.dart';
 String _src(String p) => File(p).readAsStringSync();
 
 void main() {
-  test('版本 1.25.0+232：更新说明最新一条、7 条中文、写看得见的变化；CHANGELOG.md 2026-12-11', () {
-    expect(_src('pubspec.yaml'), contains('version: 1.25.0+232'));
+  // 1.25.1 起放宽：版本号与最新一条交给更新的发布测试，这里只检查 1.25.0 那一条还在且在 1.24.0 之前
+  test('1.25.0 的更新说明：7 条中文、写看得见的变化；CHANGELOG.md 2026-12-11', () {
     final keys = museChangelog.keys.toList();
-    expect(keys.first, '1.25.0');
-    expect(keys[1], '1.24.0');
+    expect(keys.indexOf('1.25.0'), greaterThanOrEqualTo(0));
+    expect(keys.indexOf('1.24.0'), keys.indexOf('1.25.0') + 1);
     final lines = museChangelog['1.25.0']!;
     expect(lines, hasLength(7));
     final all = lines.join();

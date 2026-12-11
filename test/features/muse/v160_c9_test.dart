@@ -472,20 +472,18 @@ void main() {
     });
 
     // 1.25.0：图标恢复 1.21.0 的「山 + 云」字形，并改成透明底的不规则图标（用户 2026-12-11）
-    test('1.25.0 launcher icon: 1.21 glyph, transparent irregular mipmaps, adaptive layers without a plate', () {
+    // 1.25.1：不再用自适应图标——透明背景在 HyperOS 等桌面会被渲染成黑底，直接用透明 webp
+    test('launcher icon: 1.21 glyph, transparent irregular mipmaps, no adaptive icon (1.25.1)', () {
       const res = 'android/app/src/main/res';
-      for (final f in ['ic_launcher', 'ic_launcher_round']) {
-        final xml = File('$res/mipmap-anydpi-v26/$f.xml').readAsStringSync();
-        expect(xml, contains('<background android:drawable="@android:color/transparent"/>'), reason: f);
-        expect(xml, contains('<foreground android:drawable="@drawable/ic_launcher_foreground"/>'), reason: f);
-        expect(xml, contains('<monochrome android:drawable="@drawable/ic_launcher_monochrome"/>'), reason: f);
+      final anydpi = Directory(res).listSync().whereType<Directory>().where((d) => d.path.contains('anydpi'));
+      for (final d in anydpi) {
+        for (final f in d.listSync().whereType<File>()) {
+          expect(f.path.contains('ic_launcher'), isFalse, reason: '${f.path}：不要自适应启动图标');
+        }
       }
-      // 前景 / 单色是矢量，3D 位图层已删
-      final fg = File('$res/drawable/ic_launcher_foreground.xml').readAsStringSync();
-      expect(fg, contains('M33,66 L54,28 L75,66'));
-      expect(fg, contains('#FF3B8BFF'));
-      expect(fg, contains('android:scaleX="0.66"'), reason: '字形 + 描边在 66dp 安全区内');
-      expect(File('$res/drawable/ic_launcher_monochrome.xml').readAsStringSync(), contains('M33,66 L54,28 L75,66'));
+      for (final f in ['ic_launcher_foreground', 'ic_launcher_background', 'ic_launcher_monochrome']) {
+        expect(File('$res/drawable/$f.xml').existsSync(), isFalse, reason: f);
+      }
       for (final dpi in ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi']) {
         for (final f in ['ic_launcher_foreground.png', 'ic_launcher_monochrome.png']) {
           expect(File('$res/drawable-$dpi/$f').existsSync(), isFalse, reason: '$dpi/$f');
