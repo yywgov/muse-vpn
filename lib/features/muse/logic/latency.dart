@@ -18,3 +18,10 @@ MuseLatencyLevel museLatencyLevel(int delay) {
   if (delay <= museLatencyFairUpToMs) return MuseLatencyLevel.fair;
   return MuseLatencyLevel.bad;
 }
+
+/// 1.26.0：节点卡片底边「延迟刻度条」的长度（0–1）。越快越长：0 ms 满格，900 ms 及以上留最短一截（0.08）；
+/// 未测（0）与超时 / 失败返回 0 = 不画条。
+double museLatencyMeter(int delay) {
+  if (delay <= 0 || !ConnectionConst.isValidDelay(delay)) return 0;
+  return (1 - delay / 900).clamp(0.08, 1.0);
+}

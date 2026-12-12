@@ -273,6 +273,7 @@ class MuseNodeRow extends StatelessWidget {
       reason: proxy.urlTestError,
     );
     final delayText = view.text;
+    final rowDot = museNodeDelayStyle(context, view).dot;
     final Color delayColor = switch (view.kind) {
       MuseDelayKind.live => MuseColors.delayText(context, view.delay), // 1.21.0 V3：字色
       MuseDelayKind.timeout => Theme.of(context).colorScheme.errorText,
@@ -388,11 +389,22 @@ class MuseNodeRow extends StatelessWidget {
                       transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
                       layoutBuilder: (current, previous) =>
                           Stack(alignment: Alignment.centerRight, children: [...previous, ?current]),
-                      child: Text(
-                        delayText,
+                      // 1.26.0：与卡片一致，数字前一颗灯色圆点（窄 / 大字号时整体缩小，不挤掉数字）
+                      child: FittedBox(
                         key: ValueKey(delayText),
-                        textAlign: TextAlign.right,
-                        style: MuseType.body(context).copyWith(color: delayColor, fontFeatures: MuseType.tabular, fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (rowDot != null) museNodeDelayDot(rowDot),
+                            Text(
+                              delayText,
+                              textAlign: TextAlign.right,
+                              style: MuseType.body(context).copyWith(color: delayColor, fontFeatures: MuseType.tabular, fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -589,6 +601,7 @@ class MuseNodeCard extends StatelessWidget {
     final flag = own.isNotEmpty ? museCountryFlag(own) : (museFlagEmoji(name) ?? museFlagEmoji(museNodeName(proxy)));
     final regionText = invalid ? museInvalidNodeSubtitle(proxy.type) : (note.isNotEmpty ? note : (code == null ? '' : museCountryLabel(code)));
     final highlighted = selected || (checked ?? false);
+    final meter = view.kind == MuseDelayKind.live || view.kind == MuseDelayKind.cached ? museLatencyMeter(view.delay) : 0.0;
 
     final Widget corner = checked != null
         ? Icon(
@@ -620,7 +633,9 @@ class MuseNodeCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         onLongPress: onLongPress,
-        child: Padding(
+        child: Stack(
+          children: [
+            Padding(
           padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s12, vertical: MuseSpace.s12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -695,6 +710,27 @@ class MuseNodeCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+            // 1.26.0：卡片底边的延迟刻度条——越快越长，一眼看出哪几个节点快；未测 / 超时不画
+            if (meter > 0)
+              Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: MuseSize.nodeMeter,
+                child: ColoredBox(
+                  key: const ValueKey('node_meter_track'),
+                  color: highlighted ? brand.withValues(alpha: 0.12) : mt.inner,
+                  child: AnimatedFractionallySizedBox(
+                    duration: museMotion(context),
+                    curve: Curves.easeOutCubic,
+                    alignment: Alignment.centerLeft,
+                    widthFactor: meter,
+                    child: ColoredBox(key: const ValueKey('node_meter_fill'), color: delayStyle.dot ?? mt.text3),
+                  ),
+                ),
+              ),
+          ],
         ),
       ),
     );

@@ -142,6 +142,9 @@ abstract final class MuseSize {
   /// 1.11.0: the selected card's accent outline
   static const nodeCardBorder = 1.5;
 
+  /// 1.26.0: 卡片底边延迟刻度条的高度
+  static const nodeMeter = 3.0;
+
   /// 1.11.0: the round tick on the selected card
   static const nodeCardCheck = 18.0;
 
