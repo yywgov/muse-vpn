@@ -65,11 +65,9 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
-  test('版本 1.26.0+235：更新说明最新一条写延迟刻度条；CHANGELOG.md 2026-12-12', () {
-    expect(_src('pubspec.yaml'), contains('version: 1.26.0+235'));
+  test('1.26.0 更新说明仍在：更新说明最新一条写延迟刻度条；CHANGELOG.md 2026-12-12', () {
     final keys = museChangelog.keys.toList();
-    expect(keys.first, '1.26.0');
-    expect(keys[1], '1.25.2');
+    expect(keys.indexOf('1.26.0'), keys.indexOf('1.25.2') - 1);
     final all = museChangelog['1.26.0']!.join();
     expect(all, contains('延迟刻度条'));
     for (final w in ['Clash', 'FlClash', 'Hiddify', 'hiddify', 'mihomo', 'sing-box', 'v2ray']) {

@@ -258,12 +258,27 @@ class MuseSubsPanel extends ConsumerWidget {
       ),
     );
 
+    // 1.27.0：正在用的订阅单独成一张大卡（名称、剩余流量大字、粗进度条），其余订阅在下面「其他订阅」里
+    final current = ordered.where((p) => p.active).firstOrNull;
+    final others = [for (final p in ordered) if (p != current) p];
     final rows = <Widget>[
-      for (var i = 0; i < ordered.length; i++) ...[
+      for (var i = 0; i < others.length; i++) ...[
         if (i > 0) Divider(height: MuseSize.hairline, thickness: MuseSize.hairline, indent: MuseSpace.s16 + MuseSize.button, color: mt.hairline),
-        _SubRow(key: ValueKey('subs_row_${ordered[i].id}'), profile: ordered[i]),
+        _SubRow(key: ValueKey('subs_row_${others[i].id}'), profile: others[i]),
       ],
     ];
+    final featured = current == null
+        ? null
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(MuseSpace.s16, 0, MuseSpace.s16, MuseSpace.s16),
+            child: Material(
+              key: const ValueKey('subs_current_card'),
+              color: mt.card,
+              shape: MuseShape.of(MuseHomeA.radiusCard),
+              clipBehavior: Clip.antiAlias,
+              child: _SubRow(key: ValueKey('subs_row_${current.id}'), profile: current, featured: true),
+            ),
+          );
     return Column(
       key: const ValueKey('subs_panel'),
       mainAxisSize: MainAxisSize.min,
@@ -273,12 +288,29 @@ class MuseSubsPanel extends ConsumerWidget {
         const MuseClipboardOfferTile(),
         Flexible(
           child: SingleChildScrollView(
-            padding: EdgeInsets.fromLTRB(MuseSpace.s16, 0, MuseSpace.s16, MuseSpace.s16 + MediaQuery.paddingOf(context).bottom),
-            child: Material(
-              color: mt.card,
-              shape: MuseShape.of(MuseHomeA.radiusCard),
-              clipBehavior: Clip.antiAlias,
-              child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+            padding: EdgeInsets.only(bottom: MuseSpace.s16 + MediaQuery.paddingOf(context).bottom),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ?featured,
+                if (rows.isNotEmpty) ...[
+                  if (featured != null)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(MuseSpace.s24, 0, MuseSpace.s24, MuseSpace.s8),
+                      child: Text('其他订阅', key: const ValueKey('subs_others_caption'), style: MuseType.caption(context)),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s16),
+                    child: Material(
+                      color: mt.card,
+                      shape: MuseShape.of(MuseHomeA.radiusCard),
+                      clipBehavior: Clip.antiAlias,
+                      child: Column(mainAxisSize: MainAxisSize.min, children: rows),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ),
         ),
@@ -296,9 +328,12 @@ String museExpiryMeta(String trailing) {
 
 /// One subscription: ◉ name / bar + what is left / 到期 · 更新时间 / ⋮.
 class _SubRow extends ConsumerWidget {
-  const _SubRow({super.key, required this.profile});
+  const _SubRow({super.key, required this.profile, this.featured = false});
 
   final ProfileEntity profile;
+
+  /// 1.27.0：正在用的订阅的大卡样式
+  final bool featured;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -338,7 +373,7 @@ class _SubRow extends ConsumerWidget {
     }
 
     final body = Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(MuseSpace.s16, MuseSpace.s12, 0, MuseSpace.s12),
+      padding: EdgeInsetsDirectional.fromSTEB(MuseSpace.s16, featured ? 20.0 : MuseSpace.s12, 0, featured ? 20.0 : MuseSpace.s12),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -357,24 +392,36 @@ class _SubRow extends ConsumerWidget {
                   profile.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: MuseTextLevel.body.style(context, weight: active ? FontWeight.w600 : FontWeight.w400),
+                  style: featured ? MuseTextLevel.title.style(context, weight: FontWeight.w600) : MuseTextLevel.body.style(context, weight: active ? FontWeight.w600 : FontWeight.w400),
                 ),
                 if (bar != null) ...[
                   const SizedBox(height: MuseSpace.s8),
+                  if (featured && barText.isNotEmpty) ...[
+                    Text(
+                      barText,
+                      key: const ValueKey('subs_current_left'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: MuseTextLevel.title.style(context, weight: FontWeight.w600).copyWith(color: bar.warn ? scheme.error : mt.text1),
+                    ),
+                    const SizedBox(height: MuseSpace.s8),
+                  ],
                   Row(
                     children: [
                       Expanded(
                         child: LinearProgressIndicator(
                           key: ValueKey('subs_bar_${bar.kind}'),
                           value: bar.remaining,
-                          minHeight: MuseSpace.s4,
+                          minHeight: featured ? MuseSpace.s8 : MuseSpace.s4,
                           borderRadius: MuseRadius.smallAll,
                           color: bar.warn ? scheme.error : museBrandOf(context),
                           backgroundColor: scheme.onSurface.withValues(alpha: 0.08),
                         ),
                       ),
-                      const SizedBox(width: MuseSpace.s8),
-                      Text(barText, style: MuseType.caption(context).copyWith(color: bar.warn ? scheme.error : mt.text2)),
+                      if (!featured) ...[
+                        const SizedBox(width: MuseSpace.s8),
+                        Text(barText, style: MuseType.caption(context).copyWith(color: bar.warn ? scheme.error : mt.text2)),
+                      ],
                     ],
                   ),
                 ],
@@ -410,7 +457,7 @@ class _SubRow extends ConsumerWidget {
       inMutuallyExclusiveGroup: true,
       checked: active,
       child: Material(
-        color: active ? scheme.primary.withValues(alpha: 0.06) : MusePalette.transparent,
+        color: active && !featured ? scheme.primary.withValues(alpha: 0.06) : MusePalette.transparent,
         child: InkWell(onTap: pick, child: body),
       ),
     );
