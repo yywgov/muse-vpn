@@ -93,6 +93,12 @@ def main():
             elif rec.nameID == 3:
                 rec.string = f'MuseHei-{name};chuanyun-subset'
         f['OS/2'].usWeightClass = w
+        # 1.28.0：行度量改成 上 0.88 / 下 0.12（汉字字面框），行框中心 = 字面中心，文字才在容器里居中
+        # （原值 1.16 / 0.288 会让中文整体偏低约 0.056em）；Windows / Android / Skia 三处度量取同一值
+        f['hhea'].ascent, f['hhea'].descent, f['hhea'].lineGap = 880, -120, 0
+        for k, v in (('sTypoAscender', 880), ('sTypoDescender', -120), ('sTypoLineGap', 0), ('usWinAscent', 880), ('usWinDescent', 120)):
+            setattr(f['OS/2'], k, v)
+        f['OS/2'].fsSelection |= 128
         path = out_dir / f'MuseHei-{name}.ttf'
         f.save(path)
         print(path.name, os.path.getsize(path))

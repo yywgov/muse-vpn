@@ -176,6 +176,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
                 Widget child = MuseHiddenRelease(child: routed ?? const SizedBox());
                 // 1.18.0 P6: 动效档位给所有页面；「关闭」同时告诉 Flutter 自带控件不做动画
                 child = museWrapMotion(context, motionLevel, child);
+                // 1.28.0：全应用文字的行间距均分到字上下（默认按字体上下度量比例分，中文 + 拉丁混排会偏上或偏下）
+                child = DefaultTextHeightBehavior(textHeightBehavior: museTextHeightBehavior, child: child);
                 // 1.22.0 玻璃：省电时折射退回静态毛玻璃
                 child = MuseGlassScope(powerSave: glassPowerSave, child: child);
                 // 1.19.0 P5: 切换主题时的圆形揭开（一次性；关闭档直接切换）

@@ -1,7 +1,7 @@
 name: hiddify
 description: 穿云 - Android proxy client (fork of Hiddify, GPLv3).
 publish_to: "none"
-version: 1.27.0+236
+version: 1.28.0+237
 
 environment:
   sdk: ^3.10.4

@@ -621,6 +621,10 @@ bool museDeskWide(BuildContext context) => MediaQuery.sizeOf(context).width >= M
 /// 1.18.0 P7: the bundled Latin / digits face (Inter, SIL OFL 1.1, subset to Latin + digits +
 /// common symbols; assets/fonts/MuseSans-*.ttf, licence assets/fonts/OFL-Inter.txt). Chinese and
 /// anything else outside the subset falls back to the system font glyph by glyph.
+/// 1.28.0：全应用统一的文字高度行为——行距均分在字的上下（even），不裁首行上沿 / 末行下沿。
+/// 与 MuseHei 行度量（上 0.88 / 下 0.12）配合，文字中心 = 行框中心 = 容器中心。
+const museTextHeightBehavior = TextHeightBehavior(leadingDistribution: TextLeadingDistribution.even);
+
 abstract final class MuseFont {
   static const family = 'MuseSans';
 
@@ -713,6 +717,7 @@ enum MuseTextLevel {
     fontWeight: weight ?? this.weight,
     color: color ?? Theme.of(context).colorScheme.onSurface,
     fontFeatures: MuseType.tabular,
+    leadingDistribution: TextLeadingDistribution.even,
     fontFamily: this == tag ? MuseFont.family : null,
     fontFamilyFallback: this == tag ? MuseFont.fallback : null,
   );

@@ -171,7 +171,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         shape: MuseShape.xxl,
         // 1.23.0 P24：弹窗标题 20/26、字重 600（中文只用 400 / 600）
-        titleTextStyle: TextStyle(fontFamily: _family, fontFamilyFallback: fontFallback, fontSize: MuseDialogType.titleSize, height: MuseDialogType.titleHeight / MuseDialogType.titleSize, fontWeight: FontWeight.w600, color: s.onSurface),
+        titleTextStyle: TextStyle(fontFamily: _family, fontFamilyFallback: fontFallback, fontSize: MuseDialogType.titleSize, height: MuseDialogType.titleHeight / MuseDialogType.titleSize, fontWeight: FontWeight.w600, leadingDistribution: TextLeadingDistribution.even, color: s.onSurface),
       ),
       bottomSheetTheme: BottomSheetThemeData(modalBarrierColor: dark ? null : museLightScrim, backgroundColor: floating, surfaceTintColor: Colors.transparent),
       popupMenuTheme: PopupMenuThemeData(color: floating, surfaceTintColor: Colors.transparent, shape: MuseShape.md),
@@ -216,6 +216,7 @@ class AppTheme {
     fontSize: l.size,
     height: l.lineHeight / l.size,
     fontWeight: weight ?? l.weight,
+    leadingDistribution: TextLeadingDistribution.even,
     color: color,
   );
 
