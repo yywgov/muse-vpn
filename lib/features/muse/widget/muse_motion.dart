@@ -109,6 +109,15 @@ abstract final class MuseMotion {
   /// 动画从 1 跑到 0，所以翻转主曲线。
   static final pageBackCurve = curve.flipped;
 
+  /// 1.29.0 动效统一：展开收起、内容切换、列表条目进出（工具型 UI，300ms 主曲线）
+  static const expand = Duration(milliseconds: 300);
+
+  /// 1.29.0：玻璃浮层收回的淡出
+  static const glassFade = Duration(milliseconds: 120);
+
+  /// 1.29.0：列表程序化滚动（滚到某处）
+  static const scroll = Duration(milliseconds: 360);
+
   /// 操作反馈（按压、颜色）
   static const feedback = Duration(milliseconds: 150);
 

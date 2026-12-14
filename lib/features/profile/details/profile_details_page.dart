@@ -1,3 +1,4 @@
+import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:hiddify/features/muse/logic/sub_tools.dart';
 import 'package:hiddify/features/muse/data/secure_screen.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart';
@@ -138,8 +139,8 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                           ),
                           AnimatedSize(
                             alignment: Alignment.topCenter,
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeInOut,
+                            duration: museDuration(context, MuseMotion.expand),
+                            curve: MuseMotion.curve,
                             child: !userOverride.isAutoUpdateDisable
                                 ? Column(
                                     children: [

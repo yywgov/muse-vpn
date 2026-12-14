@@ -723,7 +723,7 @@ class MuseNodeCard extends StatelessWidget {
                   color: highlighted ? brand.withValues(alpha: 0.12) : mt.inner,
                   child: AnimatedFractionallySizedBox(
                     duration: museMotion(context),
-                    curve: Curves.easeOutCubic,
+                    curve: MuseMotion.curve,
                     alignment: Alignment.centerLeft,
                     widthFactor: meter,
                     child: ColoredBox(key: const ValueKey('node_meter_fill'), color: delayStyle.dot ?? mt.text3),

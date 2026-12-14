@@ -190,7 +190,7 @@ void hapticsAndMenuTests() {
       expect(museMenuGrowOrigin(b, const Offset(180, 320)), b.bottomRight);
       expect(museMenuGrowOrigin(b, const Offset(20, 310)), b.bottomLeft);
       expect(MuseGlassLens.menuFrom, 0.92);
-      expect(MuseMenuGrow.close, const Duration(milliseconds: 100));
+      expect(MuseMenuGrow.close, const Duration(milliseconds: 120));
     });
 
     for (final level in MuseMotionLevel.values) {
@@ -228,7 +228,7 @@ void hapticsAndMenuTests() {
       });
     }
 
-    testWidgets('完全打开后收回：100ms 内收完，先淡得快', (t) async {
+    testWidgets('完全打开后收回：120ms 内收完，先淡得快', (t) async {
       final key = GlobalKey<MuseMenuGrowState>();
       await t.pumpWidget(_wrap(MuseMotionLevel.standard, MuseMenuGrow(key: key, child: const SizedBox(width: 100, height: 100))));
       await t.pumpAndSettle();
@@ -240,7 +240,7 @@ void hapticsAndMenuTests() {
       await t.pump(const Duration(milliseconds: 30));
       expect(r.debugOpacity, lessThan(0.6), reason: '30% 的时间已淡掉一半以上');
       expect(r.debugScale, inInclusiveRange(MuseMenuGrow.closeScale, 1));
-      await t.pump(const Duration(milliseconds: 80));
+      await t.pump(const Duration(milliseconds: 100));
       expect(key.currentState!.progress, 0);
     });
   });

@@ -1,3 +1,4 @@
+import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
 import 'package:hiddify/features/muse/config/sub_override_page.dart' show MuseSubOverridePage;
 import 'package:hiddify/features/profile/details/profile_details_page.dart';
@@ -234,15 +235,15 @@ class ProfileActionButton extends HookConsumerWidget {
         : (update.value != null ? true : null);
 
     return AnimatedSwitcher(
-      duration: const Duration(milliseconds: 300),
+      duration: museDuration(context, MuseMotion.expand),
       transitionBuilder: (child, animation) => FadeTransition(
         opacity: CurvedAnimation(
           parent: animation,
-          curve: const Interval(0, 0.6, curve: Curves.easeOut),
-          reverseCurve: Curves.easeIn,
+          curve: const Interval(0, 0.6, curve: MuseMotion.curve),
+          reverseCurve: MuseMotion.exitCurve,
         ),
         child: ScaleTransition(
-          scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack, reverseCurve: Curves.easeIn),
+          scale: CurvedAnimation(parent: animation, curve: MuseMotion.curve, reverseCurve: MuseMotion.exitCurve),
           child: child,
         ),
       ),

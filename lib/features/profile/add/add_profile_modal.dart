@@ -1,3 +1,4 @@
+import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -246,8 +247,8 @@ class AddProfileManual extends HookConsumerWidget {
           ),
           AnimatedSize(
             alignment: Alignment.topCenter,
-            duration: const Duration(milliseconds: 300),
-            curve: Curves.easeInOut,
+            duration: museDuration(context, MuseMotion.expand),
+            curve: MuseMotion.curve,
             child: !isAutoUpdateDisable.value
                 ? Column(
                     children: [

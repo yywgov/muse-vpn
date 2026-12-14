@@ -1,3 +1,4 @@
+import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -42,16 +43,16 @@ class SettingDetailChips<T extends Object> extends HookConsumerWidget {
     void scrollToEnd() {
       controller.animateTo(
         controller.offset + 150,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
+        duration: museDuration(context, MuseMotion.scroll),
+        curve: MuseMotion.curve,
       );
     }
 
     void scrollToStart() {
       controller.animateTo(
         controller.offset - 150,
-        duration: const Duration(milliseconds: 500),
-        curve: Curves.easeInOut,
+        duration: museDuration(context, MuseMotion.scroll),
+        curve: MuseMotion.curve,
       );
     }
 

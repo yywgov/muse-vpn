@@ -901,8 +901,8 @@ class MuseMenuGrow extends StatefulWidget {
   /// 精简档打开的淡入时长（×0.6 前）
   static const open = Duration(milliseconds: 200);
 
-  /// 收回：只淡出（1.23.0 N10：120 → 100ms，快起）
-  static const close = Duration(milliseconds: 100);
+  /// 收回：只淡出，120ms 淡回（1.29.0 统一令牌，与 [MuseMotion.glassFade] 相同）
+  static const close = MuseMotion.glassFade;
 
   /// 收回时缩到的比例
   static const closeScale = 0.97;

@@ -1,3 +1,4 @@
+import 'package:hiddify/features/muse/widget/muse_motion.dart';
 // 穿云 1.6.0 C9: sort (已选优先 / 名称 / 安装时间), 只看联网应用, 全选 / 反选 of what is shown, and
 // the list to / from the clipboard (one package name per line). The installed apps are read once
 // (with icons) plus a light list of the user's apps that marks system apps, instead of two full
@@ -339,7 +340,7 @@ class AppListPage extends HookConsumerWidget with PresLogger {
       floatingActionButton: showScrollToTop.value
           ? FloatingActionButton(
               onPressed: () =>
-                  scrollController.animateTo(0.0, duration: const Duration(milliseconds: 500), curve: Curves.easeOut),
+                  scrollController.animateTo(0.0, duration: museDuration(context, MuseMotion.scroll), curve: MuseMotion.curve),
               child: const Icon(Icons.keyboard_arrow_up_outlined),
             )
           : null,
