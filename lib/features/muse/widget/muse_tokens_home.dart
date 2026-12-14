@@ -319,20 +319,20 @@ class MuseHomeLook {
   /// 细线：圆角 12 / 6、内边距 16、单行状态头（点 + 状态 + 时长 + 模式 + 40 方钮）、数值 20、格高 96
   static const line = MuseHomeLook(
     kind: MuseHomeLookKind.line,
-    radiusCard: 12,
+    radiusCard: 16,
     radiusControl: 6,
     edge: MuseHomeEdge.line,
     pad: 16,
     padDesk: 20,
     headTop: 12,
     tilePadH: 16,
-    tilePadV: 12,
-    value: 20,
+    tilePadV: 16,
+    value: 22,
     valueTrack: 0,
     unit: 13,
-    tile: 96,
-    tileDesk: 104,
-    titleWeight: FontWeight.w600,
+    tile: 104,
+    tileDesk: 112,
+    titleWeight: FontWeight.w400,
     status: 17,
     statusWeight: FontWeight.w600,
     statusDot: 8,
@@ -344,7 +344,7 @@ class MuseHomeLook {
     buttonGlyph: 22,
     pill: 28,
     delay: 13,
-    mergedGrid: true,
+    mergedGrid: false,
     sparkBars: true,
   );
 
@@ -362,5 +362,5 @@ class MuseDockSize {
   static const button = 56.0;
   static const radius = 36.0;
   static const gap = 8.0;
-  static const reserve = 88.0;
+  static const reserve = 80.0;
 }

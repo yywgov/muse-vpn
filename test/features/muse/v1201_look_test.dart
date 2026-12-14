@@ -150,7 +150,7 @@ void main() {
       expect(a.button, MuseHomeButton.circle);
       expect(a.edge, MuseHomeEdge.fill);
       expect(a.mergedGrid, isFalse);
-      expect(MuseHomeLook.line.mergedGrid, isTrue);
+      expect(MuseHomeLook.line.mergedGrid, isFalse);
       expect(MuseHomeLook.line.edge, MuseHomeEdge.line);
       // 航图打头：比细线的连接卡地图高
       expect(museHeroMapHeight(380, deck: true), greaterThan(museHeroMapHeight(380, dock: true)));
@@ -228,10 +228,9 @@ void main() {
       for (final c in [timer, pill]) {
         expect((c.dy - dot.dy).abs(), lessThan(6));
       }
-      expect(find.byKey(const ValueKey('home_tiles_rule_1')), findsOneWidget);
-      // the tiles draw no card of their own (one panel)
-      final tiles = find.byKey(const ValueKey('home_tiles'));
-      expect(tester.widget<DecoratedBox>(tiles).decoration, isA<ShapeDecoration>());
+      // 1.30.0：细线也是独立圆角卡，不再合成一块带分隔线的面板
+      expect(find.byKey(const ValueKey('home_tiles_rule_1')), findsNothing);
+      expect(find.byKey(const ValueKey('home_tiles')), findsOneWidget);
       expect(find.byKey(const ValueKey('speed_bars')), findsOneWidget);
       expect(find.byKey(const ValueKey('home_node_caption')), findsOneWidget); // HY2 小标签
       await _done(tester);
@@ -249,7 +248,7 @@ void main() {
       expect(find.byKey(const ValueKey('home_deck_hero')), findsOneWidget);
       await c.read(MusePrefs.homeLook.notifier).update('line');
       await tester.pump();
-      expect(find.byKey(const ValueKey('home_tiles_rule_1')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home_tiles_rule_1')), findsNothing);
       // 1.25.0：切回细线时航图重建、连接三拍（≤1.24s）重播一次；之后不再出帧
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 500));

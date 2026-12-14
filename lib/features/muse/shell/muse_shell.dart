@@ -253,9 +253,9 @@ class MuseDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    Color iconColor(int i) => i == index ? scheme.onSecondaryContainer : scheme.onSurfaceVariant;
+    Color iconColor(int i) => i == index ? scheme.onSurface : scheme.onSurfaceVariant;
     // 1.22.0 第 2 段：选中块是一块会移动的玻璃透镜（见 muse_liquid.dart）
-    final lensStyle = MuseLensStyle(shape: floating ? MuseShape.of(MuseHomeA.radiusCard - MuseSpace.s4) : MuseShape.full, fill: scheme.secondaryContainer);
+    final lensStyle = MuseLensStyle(shape: floating ? MuseShape.of(MuseHomeA.radiusCard - MuseSpace.s4) : MuseShape.full, fill: scheme.primary.withValues(alpha: 0.14));
     final items = MuseLensBackdrop(
       lensKey: const ValueKey('muse_dock_lens'),
       child: Row(

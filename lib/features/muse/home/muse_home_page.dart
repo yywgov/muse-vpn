@@ -417,7 +417,7 @@ class _Dashboard extends ConsumerWidget {
         notificationPredicate: (n) => n.depth == 0,
         child: ListView(
           key: const ValueKey('home_dashboard'),
-          padding: EdgeInsets.fromLTRB(margin, MuseSpace.s4, margin, museScrollEndGap(context, dock ? MuseSpace.s32 + MuseDockSize.reserve : MuseSpace.s32)),
+          padding: EdgeInsets.fromLTRB(margin, MuseSpace.s4, margin, museScrollEndGap(context, dock ? MuseSpace.s16 + MuseDockSize.reserve : MuseSpace.s32)),
           physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),
           children: [
             // 1.13.0: 安全模式 / 被其他 VPN 断开 / 上次异常 / 连接没有成功 (only when one applies)
@@ -1336,7 +1336,7 @@ class MuseTileGrid extends ConsumerWidget {
                 children: [
                   for (var j = 0; j < idx.length; j++) ...[
                     if (j > 0) merged ? Container(width: 1, color: line) : SizedBox(width: look.gap),
-                    Expanded(child: RepaintBoundary(child: _tile(tiles[idx[j]]))),
+                    Expanded(child: MuseStagger(index: idx[j], child: RepaintBoundary(child: _tile(tiles[idx[j]])))),
                   ],
                 ],
               ),
@@ -1408,12 +1408,24 @@ double museTileHeightFor(TextScaler scaler, {double bottom = MuseSize.tileBottom
   return (lead, v, null);
 }
 
+/// 1.30.0: values that are no number yet.
+bool museIsPlaceholderValue(String v) => const {'—', '…', '检测中', '点按检测'}.contains(v);
+
 /// 1.20.0 方向 A: a tile's number — digits 26 / w600 tabular, the unit 14 in the secondary colour
 /// after a no-break space, an arrow lead in the secondary colour; text values (「已用完」) 21 / w600.
 Widget museTileValue(BuildContext context, String value, {Color? color, Key? key, MuseHomeLook look = MuseHomeLook.deck}) {
   final mt = MuseTheme.of(context);
   final (lead, number, unit) = museSplitValue(value);
   final digits = RegExp('[0-9]').hasMatch(number);
+  // 1.30.0：没有数值时（—、检测中、点按检测）用小一号的淡色字，不当大数字
+  if (museIsPlaceholderValue(value)) {
+    return Text(
+      value,
+      key: key,
+      maxLines: 1,
+      style: MuseTextLevel.body.style(context, color: mt.text3, weight: FontWeight.w400).copyWith(height: MuseHomeA.valueLine * look.value / MuseTextLevel.body.size),
+    );
+  }
   final base = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, height: MuseHomeA.valueLine, fontFeatures: MuseType.tabular);
   final big = base.copyWith(
     // text values (「已用完」) at 0.8 of the number size (留白: 21 → title3 20)
@@ -1977,7 +1989,7 @@ class _ExitTile extends ConsumerWidget {
       );
     } else if (result?.infoFailed ?? false) {
       value = '—';
-      bottom = Text('获取失败', style: museTileCaption(context).copyWith(color: MusePalette.orange));
+      bottom = Text('暂时没查到，点按重试', style: museTileCaption(context).copyWith(color: mt.text3));
     } else {
       value = '检测中';
       bottom = Text(reach == MuseReach.failed ? '无法访问外网' : '…', style: museTileCaption(context));
@@ -2237,3 +2249,59 @@ Widget museMaybeMask(bool masked, Widget child) => masked
         child: child,
       )
     : child;
+
+/// 1.30.0 错峰入场：首次出现时淡入并上移 8，每格晚 40 ms（最多前 8 格，总长 ≤ 400 ms），只播一次；
+/// 系统「移除动画」或省电时直接到位。
+class MuseStagger extends StatefulWidget {
+  const MuseStagger({super.key, required this.index, required this.child});
+
+  final int index;
+  final Widget child;
+
+  static const step = Duration(milliseconds: 40);
+  static const base = Duration(milliseconds: 240);
+  static const maxIndex = 8;
+
+  @override
+  State<MuseStagger> createState() => _MuseStaggerState();
+}
+
+class _MuseStaggerState extends State<MuseStagger> with SingleTickerProviderStateMixin {
+  AnimationController? _c;
+  Animation<double>? _a;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_c != null) return;
+    if (museReduceMotion(context)) return;
+    final n = widget.index.clamp(0, MuseStagger.maxIndex);
+    final total = MuseStagger.base + MuseStagger.step * n;
+    final c = AnimationController(vsync: this, duration: total)..forward();
+    _c = c;
+    _a = CurvedAnimation(
+      parent: c,
+      curve: Interval(MuseStagger.step.inMilliseconds * n / total.inMilliseconds, 1, curve: MuseMotion.curve),
+    );
+  }
+
+  @override
+  void dispose() {
+    _c?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = _a;
+    if (a == null) return widget.child;
+    return AnimatedBuilder(
+      animation: a,
+      child: widget.child,
+      builder: (context, child) => Opacity(
+        opacity: a.value,
+        child: Transform.translate(offset: Offset(0, 8 * (1 - a.value)), child: child),
+      ),
+    );
+  }
+}

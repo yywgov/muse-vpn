@@ -66,7 +66,7 @@ void main() {
       expect(d.button, MuseHomeButton.circle);
       expect(d.buttonSize, 56);
       expect(d.mergedGrid, isFalse);
-      expect(l.mergedGrid, isTrue);
+      expect(l.mergedGrid, isFalse);
       expect(MuseHomeA.deckScrimAlpha, greaterThanOrEqualTo(0.9), reason: '状态字落在近实色上，对比度等同卡片底色');
       expect(MuseHomeA.deckMapMin, lessThan(MuseHomeA.deckMapMax));
     });
