@@ -622,13 +622,15 @@ class MuseNodeCard extends StatelessWidget {
         ? const Icon(Icons.star_rounded, size: MuseIconSize.tiny, color: MusePalette.star, key: ValueKey('node_star'))
         : const SizedBox.shrink();
 
+    // 1.31.0 细边仪表：未选中 = 卡片色 + 1 px 细边；选中 = 主题色 10% 淡底 + 主题色描边；正在用 = 主题色描边
+    final cardShape = RoundedSuperellipseBorder(
+      borderRadius: MuseRadius.cardAll,
+      side: highlighted || inUse ? BorderSide(color: brand, width: MuseSize.nodeCardBorder) : BorderSide(color: mt.hairline),
+    );
     final card = Material(
       key: ValueKey(highlighted ? 'node_card_selected' : 'node_card'),
-      color: highlighted ? mt.selected : mt.card,
-      shape: RoundedSuperellipseBorder(
-        borderRadius: MuseRadius.cardAll,
-        side: highlighted || inUse ? BorderSide(color: brand, width: MuseSize.nodeCardBorder) : BorderSide.none,
-      ),
+      color: highlighted ? Color.alphaBlend(brand.withValues(alpha: MuseDSBorder.selectedFill), mt.card) : mt.card,
+      shape: cardShape,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -667,7 +669,10 @@ class MuseNodeCard extends StatelessWidget {
                       child: Container(
                         key: const ValueKey('node_protocol_tag'),
                         padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s4),
-                        decoration: BoxDecoration(color: highlighted ? brand.withValues(alpha: 0.16) : mt.inner, borderRadius: MuseRadius.smallAll),
+                        // 1.31.0：协议标签改成细边小标签（shadcn 的 outline badge），选中卡上描边用主题色
+                        decoration: ShapeDecoration(
+                          shape: MuseShape.of(MuseDSRadius.xs, side: BorderSide(color: highlighted ? brand.withValues(alpha: MuseDSBorder.selectedAlpha) : mt.hairline)),
+                        ),
                         child: Text(
                           protocol,
                           maxLines: 1,
@@ -740,7 +745,13 @@ class MuseNodeCard extends StatelessWidget {
       selected: selected,
       label: museNodeSemanticsLabel(museStripFlags(name), view.text, selected: selected),
       hint: selected ? null : '点按切换到这个节点',
-      child: dimmed ? Opacity(opacity: 0.55, child: card) : card,
+      // 1.31.0：按下像实体按键一样下沉（缩 0.97、下移 1、顶边内阴影），松开弹回，可打断
+      child: MuseTactile(
+        key: ValueKey('node_tactile_${proxy.tag}'),
+        shape: cardShape,
+        dark: mt.dark,
+        child: dimmed ? Opacity(opacity: 0.55, child: card) : card,
+      ),
     );
   }
 }

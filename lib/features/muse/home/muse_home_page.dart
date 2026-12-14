@@ -542,13 +542,16 @@ class MuseHeroCard extends HookConsumerWidget {
       child: MuseSweep(
         key: ValueKey(label),
         active: link == MuseLinkState.connecting,
-        child: Text(
-          label,
-          key: ValueKey(label),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: style.copyWith(color: failed ? MusePalette.red : style.color),
-        ),
+        // 1.31.0：「已连接」出现时逐字淡入上浮（一次性，≤ 320ms）；其余状态字照旧
+        child: link == MuseLinkState.connected
+            ? MuseTextReveal(label, textKey: ValueKey(label), style: style)
+            : Text(
+                label,
+                key: ValueKey(label),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: style.copyWith(color: failed ? MusePalette.red : style.color),
+              ),
       ),
     );
     final statusIcons = <Widget>[
@@ -760,9 +763,10 @@ class MuseConnectDock extends ConsumerWidget {
       bottom: MediaQuery.paddingOf(context).bottom + MuseDockSize.gap,
       child: DecoratedBox(
         key: const ValueKey('home_connect_dock'),
+        // 1.31.0 细边仪表：和底栏同一块浮条——卡片色 + 1 px 细边 + 浮起投影，圆角 20
         decoration: ShapeDecoration(
           color: mt.card,
-          shadows: MuseElevation.float(mt.dark),
+          shadows: MuseDSShadow.float(mt.dark),
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(MuseDockSize.radius),
             side: BorderSide(color: mt.hairline),
@@ -775,11 +779,13 @@ class MuseConnectDock extends ConsumerWidget {
             borderRadius: BorderRadius.circular(MuseDockSize.radius),
             child: Row(
               children: [
-                Expanded(child: _HeroNodeRow(pad: MuseSpace.s12)),
+                Expanded(child: _HeroNodeRow(pad: MuseSpace.s12, bar: true)),
                 MuseStartButton(
                   key: const ValueKey('home_connect_switch'),
                   on: connected || busy,
                   look: dockLook,
+                  // 1.31.0：键帽 44（48 点击区），上下右离条边各 10
+                  size: dockLook.button == MuseHomeButton.square ? MuseDockSize.key : null,
                   semanticLabel: switch (action) {
                     MuseConnectAction.cancel => '取消连接',
                     MuseConnectAction.disconnect => '断开',
@@ -922,6 +928,9 @@ class MuseStartButton extends StatefulWidget {
   /// 已连接时圆角方形的圆角（按钮边长的比例）。
   static const squareRadius = 0.3;
 
+  /// 1.31.0：方钮（实体按键）按下时的凹陷深度（已连接常陷为 1）
+  static const pressDepth = 0.8;
+
   @override
   State<MuseStartButton> createState() => MuseStartButtonState();
 }
@@ -1012,10 +1021,14 @@ class MuseStartButtonState extends State<MuseStartButton> {
     // 圆角从半边长（≈ 圆）收到 30%；t = 0 时就是圆
     final ShapeBorder shape = switch (look.button) {
       MuseHomeButton.circle => t <= 0 ? const CircleBorder() : MuseShape.of(lerpDouble(size / 2, size * MuseStartButton.squareRadius, t.clamp(0.0, 1.0))!),
-      MuseHomeButton.square => MuseShape.of(look.radiusControl + 2, side: BorderSide(color: mt.hairline)),
+      MuseHomeButton.square => MuseShape.of(MuseDSRadius.md, side: BorderSide(color: t >= 1 ? mt.borderStrong : Color.lerp(MusePalette.transparent, mt.borderStrong, t)!)),
       MuseHomeButton.pill => MuseShape.full,
     };
-    final background = look.button == MuseHomeButton.square ? MusePalette.transparent : fill;
+    final square = look.button == MuseHomeButton.square;
+    // 1.31.0 细边仪表 · 实体按键（Tactile）：方钮未连接 = 主题色键帽，抬起（底边硬影 + 顶边高光）；
+    // 已连接 = 键陷在凹槽里（凹槽底色 + 细边 + 顶边内阴影），按下时同样下沉加深。颜色按形变进度过渡。
+    final background = square ? mix(scheme.primary, mt.inner) : fill;
+    final squareFg = mix(scheme.onPrimary, mt.text1);
     final icon = AnimatedSwitcher(
       duration: museDuration(context, MuseMotion.fast),
       switchInCurve: MuseMotion.curve,
@@ -1028,12 +1041,16 @@ class MuseStartButtonState extends State<MuseStartButton> {
         on ? Icons.pause_outlined : Icons.play_arrow_outlined,
         key: ValueKey(on),
         size: look.buttonGlyph,
-        color: onTap == null ? fg.withValues(alpha: 0.5) : fg,
+        color: onTap == null ? (square ? squareFg : fg).withValues(alpha: 0.5) : (square ? squareFg : fg),
       ),
     );
-    return DecoratedBox(
+    final face = DecoratedBox(
       key: const ValueKey('home_connect_shape'),
-      decoration: ShapeDecoration(color: onTap == null && background.a > 0 ? background.withValues(alpha: 0.5) : background, shape: shape),
+      decoration: ShapeDecoration(
+        color: onTap == null && background.a > 0 ? background.withValues(alpha: 0.5) : background,
+        shape: shape,
+        shadows: square && t < 1 && onTap != null ? MuseDSShadow.key(mt.dark) : null,
+      ),
       child: pill
           ? ConstrainedBox(
               constraints: BoxConstraints(minHeight: size, minWidth: size),
@@ -1062,6 +1079,18 @@ class MuseStartButtonState extends State<MuseStartButton> {
               child: Center(child: icon),
             ),
     );
+    if (!square) return face;
+    // 凹陷深度：已连接常陷（1），未连接按下时陷（0.8）
+    final depth = math.max(t, _pressed ? MuseStartButton.pressDepth : 0.0);
+    return DecoratedBox(
+      key: const ValueKey('home_connect_inset'),
+      position: DecorationPosition.foreground,
+      decoration: ShapeDecoration(
+        shape: MuseShape.of(MuseDSRadius.md),
+        gradient: depth > 0 ? MuseDSShadow.inset(mt.dark, depth) : null,
+      ),
+      child: face,
+    );
   }
 }
 
@@ -1082,7 +1111,12 @@ const museSwitchSweepTimeout = Duration(seconds: 10);
 /// Bottom row of the hero card: flag | current node | latency ›  (opens the node picker).
 /// 1.20.0 方向 A: name 16 / w600 over 「地区 · 协议」 13, a status dot + the delay 15 with 「ms」 13 apart.
 class _HeroNodeRow extends ConsumerWidget {
-  const _HeroNodeRow({this.large = false, required this.pad, this.look = MuseHomeLook.deck});
+  const _HeroNodeRow({this.large = false, required this.pad, this.look = MuseHomeLook.deck, this.bar = false});
+
+  /// 1.31.0：放在底部连接条里——条是固定高度的一行，上下不留卡片里那种「上 4 / 下 16」的不对称内边距，
+  /// 内容（旗帜、两行字、延迟、箭头）以条的中线为中心。1.24.0–1.30.0 连接条沿用卡片里的内边距，内容整体
+  /// 比条的中线高约 6 dp（用户截图实测 13 px ÷ 2.2 倍），这才是「底部文字不居中」的根因。
+  final bool bar;
 
   /// 1.20.1：细线 = 顶上一条细线、方形旗帜框、协议做成名字后的小细线标签；数字 = 延迟 20 号
   final MuseHomeLook look;
@@ -1137,7 +1171,10 @@ class _HeroNodeRow extends ConsumerWidget {
         ? '自动选择'
         : [if (regionCode != null) museCountryLabel(regionCode), if (protocol.isNotEmpty) protocol].join(' · ');
     final digits = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback);
-    final nameStyle = (large ? MuseTextLevel.headline : MuseTextLevel.body).style(context, color: fg, weight: FontWeight.w600).merge(digits);
+    var nameStyle = (large ? MuseTextLevel.headline : MuseTextLevel.body).style(context, color: fg, weight: FontWeight.w600).merge(digits);
+    // 1.31.0：连接条里两行字的上下留白相等（名字行距收到字号 + 5，和下面 13/18 的小字一样各留 2.5），
+    // 两行字的墨迹整体才落在条的中线上
+    if (bar) nameStyle = nameStyle.copyWith(height: (MuseTextLevel.body.size + MuseHomeA.barNameLeading) / MuseTextLevel.body.size);
     final lined = look.kind == MuseHomeLookKind.line;
     // 1.18.0 P3: the name rolls when it changes and sweeps while switching
     // 1.19.1 A5: the full name on hover when the desk row cuts it
@@ -1159,9 +1196,11 @@ class _HeroNodeRow extends ConsumerWidget {
         key: const ValueKey('home_current_node'),
         onTap: () => showMuseNodePicker(context),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: MuseSize.heroRow),
+          constraints: bar ? const BoxConstraints.tightFor(height: MuseDockSize.bar) : const BoxConstraints(minHeight: MuseSize.heroRow),
           child: Padding(
-            padding: lined
+            padding: bar
+                ? EdgeInsets.fromLTRB(pad, 0, pad - MuseHomeA.nodeRowEndTrim, 0)
+                : lined
                 ? EdgeInsets.fromLTRB(pad, MuseSpace.s8, pad - MuseHomeA.nodeRowEndTrim, MuseSpace.s8)
                 : EdgeInsets.fromLTRB(pad, MuseHomeA.nodeRowTop, pad - MuseHomeA.nodeRowEndTrim, MuseHomeA.nodeRowBottom),
             child: Row(
@@ -1413,7 +1452,7 @@ bool museIsPlaceholderValue(String v) => const {'—', '…', '检测中', '点�
 
 /// 1.20.0 方向 A: a tile's number — digits 26 / w600 tabular, the unit 14 in the secondary colour
 /// after a no-break space, an arrow lead in the secondary colour; text values (「已用完」) 21 / w600.
-Widget museTileValue(BuildContext context, String value, {Color? color, Key? key, MuseHomeLook look = MuseHomeLook.deck}) {
+Widget museTileValue(BuildContext context, String value, {Color? color, Key? key, MuseHomeLook look = MuseHomeLook.deck, String? rollFrom, VoidCallback? onRolled}) {
   final mt = MuseTheme.of(context);
   final (lead, number, unit) = museSplitValue(value);
   final digits = RegExp('[0-9]').hasMatch(number);
@@ -1444,7 +1483,14 @@ Widget museTileValue(BuildContext context, String value, {Color? color, Key? key
             text: '$lead\u00A0',
             style: big.copyWith(color: mt.text2, fontWeight: FontWeight.w400),
           ),
-        TextSpan(text: number, style: big),
+        if (rollFrom != null)
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: MuseRollingDigits(from: rollFrom, to: number, style: big, onDone: onRolled),
+          )
+        else
+          TextSpan(text: number, style: big),
         if (unit != null) TextSpan(text: '\u00A0$unit', style: small),
       ],
     ),
@@ -1577,18 +1623,43 @@ class _Tile extends ConsumerWidget {
   }
 }
 
-/// A tile's big number: fades when it changes, shrinks to fit instead of ending in 「…」 (1.5.0),
-/// blurred in 隐私模式.
-class _TileValue extends ConsumerWidget {
-  const _TileValue({required this.value, this.color});
+/// A tile's big number: shrinks to fit instead of ending in 「…」 (1.5.0), blurred in 隐私模式.
+/// 1.31.0：数字变了（单位不变）时变的那几位里程表滚动（[MuseRollingDigits]，360ms 一次性），滚完换回静态文字；
+/// 单位 / 文字值变了仍淡入淡出；[roll] = false（每秒都变的网速）与关闭档直接换。
+class _TileValue extends ConsumerStatefulWidget {
+  const _TileValue({required this.value, this.color, this.roll = true});
 
   final String value;
   final Color? color;
+  final bool roll;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_TileValue> createState() => _TileValueState();
+}
+
+class _TileValueState extends ConsumerState<_TileValue> {
+  /// 正在滚动：从哪个值来（null = 静止）
+  String? _from;
+
+  @override
+  void didUpdateWidget(_TileValue old) {
+    super.didUpdateWidget(old);
+    if (!widget.roll || old.value == widget.value || museMotionLevel(context) == MuseMotionLevel.off) return;
+    final (l0, n0, u0) = museSplitValue(old.value);
+    final (l1, n1, u1) = museSplitValue(widget.value);
+    final numeric = RegExp(r'^[\d.,]+$');
+    if (l0 == l1 && u0 == u1 && numeric.hasMatch(n0) && numeric.hasMatch(n1)) _from = n0;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final masked = ref.watch(MusePrefs.privacyMask);
     final look = ref.watch(museHomeLookProvider);
+    final from = _from;
+    final unitKey = museSplitValue(widget.value).$3 ?? widget.value;
+    final Widget content = from != null && !masked
+        ? museTileValue(context, widget.value, color: widget.color, look: look, rollFrom: from, onRolled: () => setState(() => _from = null))
+        : museTileValue(context, widget.value, color: widget.color, look: look);
     return AnimatedSwitcher(
       duration: museMotion(context),
       transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
@@ -1596,10 +1667,11 @@ class _TileValue extends ConsumerWidget {
       child: museMaybeMask(
         masked,
         FittedBox(
-          key: ValueKey(value),
+          // 同一单位的数字原地滚动，不整块淡入淡出
+          key: ValueKey(widget.roll ? unitKey : widget.value),
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
-          child: museTileValue(context, value, color: color, look: look),
+          child: content,
         ),
       ),
     );
@@ -1623,7 +1695,7 @@ class _LiveStat extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = ref.watch(museStatsProvider.select(pick));
     return RepaintBoundary(
-      child: big ? _TileValue(value: text) : Text(text, key: textKey, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: align, style: style),
+      child: big ? _TileValue(value: text, roll: false) : Text(text, key: textKey, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: align, style: style),
     );
   }
 }
@@ -1879,9 +1951,12 @@ class _RemainingTile extends ConsumerWidget {
             Expanded(
               child: ClipRSuperellipse(
                 borderRadius: MuseRadius.fullAll,
+                // 1.31.0（ola 数值平滑）：首次出现从 0 涨到剩余比例，之后每次变化都从当前值平滑补间过去
                 child: TweenAnimationBuilder<double>(
-                  tween: Tween(end: share),
-                  duration: museMotion(context),
+                  key: const ValueKey('tile_remaining_bar'),
+                  tween: Tween(begin: 0, end: share),
+                  duration: museDuration(context, MuseMotion.tick),
+                  curve: MuseMotion.curve,
                   builder: (_, v, _) => LinearProgressIndicator(
                     value: v,
                     minHeight: MuseSize.progressBar,
@@ -2259,7 +2334,9 @@ class MuseStagger extends StatefulWidget {
   final Widget child;
 
   static const step = Duration(milliseconds: 40);
-  static const base = Duration(milliseconds: 240);
+  /// 1.31.0：240 → 360ms、上移 8 → 16 dp（明显档，用户 2026-12-14 要求）
+  static const base = Duration(milliseconds: 360);
+  static const rise = 16.0;
   static const maxIndex = 8;
 
   @override
@@ -2300,7 +2377,7 @@ class _MuseStaggerState extends State<MuseStagger> with SingleTickerProviderStat
       child: widget.child,
       builder: (context, child) => Opacity(
         opacity: a.value,
-        child: Transform.translate(offset: Offset(0, 8 * (1 - a.value)), child: child),
+        child: Transform.translate(offset: Offset(0, MuseStagger.rise * (1 - a.value)), child: child),
       ),
     );
   }

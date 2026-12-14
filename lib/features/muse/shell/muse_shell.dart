@@ -16,6 +16,7 @@ import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_home.dart';
 import 'package:hiddify/gen/assets.gen.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -68,16 +69,7 @@ MuseNavForm museNavForm(double width) {
 List<MuseShellExtra> museShellExtras({required bool logCapture, bool logsAvailable = false}) => const [];
 
 class MuseShellFrame extends ConsumerWidget {
-  const MuseShellFrame({
-    super.key,
-    required this.isMobile,
-    required this.currentIndex,
-    required this.onTap,
-    required this.child,
-    this.navScopeNode,
-    this.location = '',
-    this.onExtra,
-  });
+  const MuseShellFrame({super.key, required this.isMobile, required this.currentIndex, required this.onTap, required this.child, this.navScopeNode, this.location = '', this.onExtra});
 
   /// a phone-sized window (the dock); otherwise the width decides rail / sidebar
   final bool isMobile;
@@ -98,7 +90,9 @@ class MuseShellFrame extends ConsumerWidget {
     final docked = isMobile || museNavForm(MediaQuery.sizeOf(context).width == 0 ? MuseBreak.laptop + 1 : MediaQuery.sizeOf(context).width) == MuseNavForm.dock;
     Widget icon(int i, Color color) {
       // 1.22.0 第 2 段：栏的着色底很淡，图标自带一圈墨底保住对比度；底栏选中的那格在不透明的透镜底上，不用墨底
-      final ic = docked && i == selectedIndex ? Icon(museShellActions[i].icon, color: color) : museHaloIcon(context, museShellActions[i].icon, color);
+      // 1.31.0：浮条底近乎实色，浮条上的图标都不加墨底（贴边底栏与侧栏照旧）
+      final plain = docked && (i == selectedIndex || ref.watch(MusePrefs.dockStyle) != 'docked');
+      final ic = plain ? Icon(museShellActions[i].icon, color: color) : museHaloIcon(context, museShellActions[i].icon, color);
       // 1.10.0: no unread dot on 设置 (关于 has no 更新内容 row any more; a feature release still
       // shows its notes once by itself)
       return i == museOfferTabIndex && offer ? Badge(smallSize: MuseSize.dot, backgroundColor: scheme.primary, child: ic) : ic;
@@ -244,6 +238,12 @@ class _MuseTabTransitionState extends State<MuseTabTransition> with SingleTicker
 class MuseDock extends StatelessWidget {
   const MuseDock({super.key, required this.floating, required this.index, required this.onTap, required this.icon});
 
+  /// 1.31.0：选中块描边的不透明度（主题色）
+  static const lensBorderAlpha = 0.45;
+
+  /// 1.31.0：浮条底色（卡片色）的不透明度
+  static const barOpacity = 0.94;
+
   final bool floating;
   final int index;
   final ValueChanged<int> onTap;
@@ -253,9 +253,16 @@ class MuseDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    Color iconColor(int i) => i == index ? scheme.onSurface : scheme.onSurfaceVariant;
+    final mt = MuseTheme.of(context);
+    Color iconColor(int i) => i == index ? scheme.accentText : scheme.onSurfaceVariant;
     // 1.22.0 第 2 段：选中块是一块会移动的玻璃透镜（见 muse_liquid.dart）
-    final lensStyle = MuseLensStyle(shape: floating ? MuseShape.of(MuseHomeA.radiusCard - MuseSpace.s4) : MuseShape.full, fill: scheme.primary.withValues(alpha: 0.14));
+    // 1.31.0 细边仪表：选中块 = 主题色 10% 淡底（不透明，叠在卡片色上）+ 1 px 主题色细边，图标与字用主题字色
+    final lensSide = BorderSide(color: mt.selectedBorder.withValues(alpha: MuseDock.lensBorderAlpha));
+    final lensStyle = MuseLensStyle(
+      // 1.31.0：选中块与浮条同心（圆角 = 浮条圆角 − 四边间距），只画这一层细边（不再叠玻璃透镜的高光边）
+      shape: floating ? MuseShape.of(MuseDSRadius.xl - MuseSpace.s4 - MuseDockSize.lensInset, side: lensSide) : MuseShape.full,
+      fill: mt.selectedFill,
+    );
     final items = MuseLensBackdrop(
       lensKey: const ValueKey('muse_dock_lens'),
       child: Row(
@@ -300,23 +307,37 @@ class MuseDock extends StatelessWidget {
       );
     }
     // 1.20.0 方向 A: the bar lines up with the cards above (the page margin, the cards' 20 corners)
+    // 1.31.0：浮条 = 玻璃 + 1 px 细边 + 浮起投影（浅色两层柔影，深色一圈压暗）
     return Padding(
       padding: EdgeInsets.fromLTRB(MuseSpace.s16, 0, MuseSpace.s16, bottom + MuseSpace.s8),
-      child: MuseGlassLensGroup(
-        index: index,
-        style: lensStyle,
-        child: GlassSurface(
-          key: const ValueKey('muse_dock_glass'),
-          radius: MuseHomeA.radiusCard,
-          shape: MuseShape.of(MuseHomeA.radiusCard),
-          interactive: true,
-          region: MuseGlassRegion.bar,
-          child: Material(
-            key: const ValueKey('muse_dock_floating'),
-            type: MaterialType.transparency,
-            child: Padding(
-              padding: const EdgeInsets.all(MuseSpace.s4),
-              child: SizedBox(height: MuseSize.dockHeight, child: items),
+      child: DecoratedBox(
+        key: const ValueKey('muse_dock_frame'),
+        position: DecorationPosition.foreground,
+        decoration: ShapeDecoration(
+          shape: MuseShape.of(MuseDSRadius.xl, side: BorderSide(color: mt.hairline)),
+        ),
+        child: DecoratedBox(
+          decoration: ShapeDecoration(shape: MuseShape.of(MuseDSRadius.xl), shadows: MuseDSShadow.float(mt.dark)),
+          child: MuseGlassLensGroup(
+            index: index,
+            style: lensStyle,
+            glassLayer: false,
+            child: GlassSurface(
+              key: const ValueKey('muse_dock_glass'),
+              radius: MuseDSRadius.xl,
+              shape: MuseShape.of(MuseDSRadius.xl),
+              interactive: true,
+              region: MuseGlassRegion.bar,
+              // 1.31.0：浮条底 = 卡片色 94%（和上面的连接条同一块料，玻璃只剩一点透出的模糊），字和图标不再需要墨底
+              child: Material(
+                key: const ValueKey('muse_dock_floating'),
+                color: mt.card.withValues(alpha: MuseDock.barOpacity),
+                shape: MuseShape.of(MuseDSRadius.xl),
+                child: Padding(
+                  padding: const EdgeInsets.all(MuseSpace.s4),
+                  child: SizedBox(height: MuseSize.dockHeight, child: items),
+                ),
+              ),
             ),
           ),
         ),
@@ -326,6 +347,14 @@ class MuseDock extends StatelessWidget {
 }
 
 class _DockItem extends StatelessWidget {
+  /// 浮条格子的上下内缩：默认 [MuseDockSize.lensInset]；大字号时内容（配平 + 图标 + 间距 + 一行字）放不下就收小，最小 0
+  static double _vInset(BuildContext context, TextStyle label) {
+    final size = label.fontSize ?? MuseTextLevel.footnote.size;
+    final line = MediaQuery.textScalerOf(context).scale(size) * (label.height ?? 1);
+    final need = MuseDockSize.labelBalance + MuseDockSize.icon + MuseSpace.s4 + line;
+    return ((MuseSize.dockHeight - need) / 2).clamp(0.0, MuseDockSize.lensInset);
+  }
+
   const _DockItem({required this.index, required this.selected, required this.block, required this.label, required this.onTap, required this.icon});
 
   final int index;
@@ -342,7 +371,7 @@ class _DockItem extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final base = MuseTextLevel.footnote.style(
       context,
-      color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+      color: selected ? scheme.accentText : scheme.onSurfaceVariant,
       // 1.20.0: the two weights the Chinese face has (600 / 400)
       weight: selected ? FontWeight.w600 : FontWeight.w400,
     );
@@ -351,21 +380,26 @@ class _DockItem extends StatelessWidget {
       maxLines: 1,
       overflow: TextOverflow.fade,
       // 1.22.0 第 2 段：字的墨底（栏的着色底很淡）；选中格在不透明的透镜底上，不用墨底
-      style: selected ? base : base.copyWith(shadows: museGlassHaloShadows(scheme)),
+      // 1.31.0：浮条底近乎实色（卡片色 94%），浮条上的字不再加墨底；贴边底栏仍是淡玻璃，保留
+      style: selected || block ? base : base.copyWith(shadows: museGlassHaloShadows(scheme)),
     );
     // 选中底色由透镜画（MuseGlassLensGroup），这里只占位、给透镜定位；图标在透镜经过时放大
     final Widget content = block
         ? Padding(
-            padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s4),
+            // 1.31.0：选中块在格子里四边等距内缩；大字号放不下时先收上下内缩（不溢出），左右照旧
+            padding: EdgeInsets.symmetric(horizontal: MuseDockSize.lensInset, vertical: _vInset(context, base)),
             child: MuseLensSlot(
               key: const ValueKey('muse_dock_indicator'),
               index: index,
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
+                  // 1.31.0：光学配平——图标 24 框里绘制区上方留 2，文字行框里墨迹下方留约 2.6，整组墨迹偏上 0.3；
+                  // 顶上补 0.6 让「图标绘制区 + 文字墨迹」正好落在格子中线（412×915、2.2 倍真字体实测）
+                  const SizedBox(height: MuseDockSize.labelBalance),
                   icon,
                   const SizedBox(height: MuseSpace.s4),
-                  text,
+                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: text)),
                 ],
               ),
             ),
@@ -373,6 +407,7 @@ class _DockItem extends StatelessWidget {
         : Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
+              const SizedBox(height: MuseDockSize.labelBalance),
               MuseLensSlot(
                 key: const ValueKey('muse_dock_indicator'),
                 index: index,
@@ -455,7 +490,8 @@ class MuseSidebar extends StatelessWidget {
         // 1.30.0：侧栏不盖透镜玻璃（选中项图标与竖条曾被盖住），选中底 + 竖条按弹簧在项间滑动
         glassLayer: false,
         style: MuseLensStyle(
-          shape: MuseShape.of(MuseDesk.navRadius),
+          // 1.31.0：选中块带 1 px 主题色细边（与手机底栏同一套选中样式）
+          shape: MuseShape.of(MuseDesk.navRadius, side: BorderSide(color: scheme.primary.withValues(alpha: MuseDSBorder.selectedAlpha * MuseDock.lensBorderAlpha))),
           fill: MuseNavItem.fillFor(scheme, selected: true),
           marker: scheme.primary,
           markerSize: const Size(MuseDesk.navIndicatorWidth, MuseDesk.navIndicatorHeight),
@@ -537,15 +573,7 @@ class MuseSidebar extends StatelessWidget {
 /// accent at 10 % with a 3×16 accent bar on its left; hover 6 % / pressed 9 % of onSurface;
 /// keyboard focus = a 2 px accent ring. Hover / press come from pointer events only (no timer).
 class MuseNavItem extends StatefulWidget {
-  const MuseNavItem({
-    super.key,
-    required this.selected,
-    required this.expanded,
-    required this.leading,
-    required this.label,
-    required this.onTap,
-    this.lensIndex,
-  });
+  const MuseNavItem({super.key, required this.selected, required this.expanded, required this.leading, required this.label, required this.onTap, this.lensIndex});
 
   final bool selected;
   final bool expanded;
@@ -628,9 +656,7 @@ class _MuseNavItemState extends State<MuseNavItem> {
                                     widget.label,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: MuseTextLevel.body
-                                        .style(context, color: color, weight: selected ? FontWeight.w600 : FontWeight.w400)
-                                        .copyWith(shadows: museGlassHaloShadows(scheme)),
+                                    style: MuseTextLevel.body.style(context, color: color, weight: selected ? FontWeight.w600 : FontWeight.w400).copyWith(shadows: museGlassHaloShadows(scheme)),
                                   ),
                                 ),
                               ],

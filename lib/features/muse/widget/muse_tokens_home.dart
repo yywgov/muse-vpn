@@ -3,6 +3,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 
 abstract final class MuseHomeA {
   // ---- 1.25.0 航图风格：首页连接卡的航图更高（卡宽 / 1.35，夹在 240–380），状态压在它下沿的渐隐上
@@ -33,6 +34,9 @@ abstract final class MuseHomeA {
 
   /// 节点行：上 4、下 16、右侧给箭头让 8
   static const nodeRowTop = 4.0;
+
+  /// 1.31.0：连接条里节点名的行距 = 字号 + 5（上下各 2.5，与 13/18 的说明小字一致）
+  static const barNameLeading = 5.0;
   static const nodeRowBottom = 16.0;
   static const nodeRowEndTrim = 8.0;
 
@@ -320,15 +324,15 @@ class MuseHomeLook {
   static const line = MuseHomeLook(
     kind: MuseHomeLookKind.line,
     radiusCard: 16,
-    radiusControl: 6,
+    radiusControl: 8,
     edge: MuseHomeEdge.line,
     pad: 16,
     padDesk: 20,
     headTop: 12,
     tilePadH: 16,
     tilePadV: 16,
-    value: 22,
-    valueTrack: 0,
+    value: 24,
+    valueTrack: MuseDSNumber.letterSpacing,
     unit: 13,
     tile: 104,
     tileDesk: 112,
@@ -360,7 +364,25 @@ class MuseHomeLook {
 class MuseDockSize {
   const MuseDockSize._();
   static const button = 56.0;
-  static const radius = 36.0;
+
+  /// 1.31.0：底栏格子顶上的光学配平 0.6 dp = 文字行框里墨迹下方的留白（13/18 的 MuseHei 汉字墨迹约 12.8，
+  /// 下留约 2.6）− 图标 24 框里绘制区四周的 2。补上后「图标绘制区 + 文字墨迹」整组的中心正好在格子中线
+  /// （v1310_center_test 真字体 412×915、2.2 倍实测）。
+  static const labelBalance = 0.6;
+
+  /// 1.31.0：浮条底栏选中块在格子里四边等距内缩（加上浮条自己的 4，选中块离浮条四边都是 10）
+  static const lensInset = 6.0;
+
+  /// 底栏图标框（Material 默认图标 24）
+  static const icon = 24.0;
+
+  /// 1.31.0：连接条的固定高度（节点行与连接钮都在这一行里垂直居中）
+  static const bar = 64.0;
+  /// 1.31.0：36 → 20，与底栏同一个圆角（MuseDSRadius.xl）
+  static const radius = 20.0;
+
+  /// 1.31.0：连接条里的实体按键边长
+  static const key = 44.0;
   static const gap = 8.0;
   static const reserve = 80.0;
 }

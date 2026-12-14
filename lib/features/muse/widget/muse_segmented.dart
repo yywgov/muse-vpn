@@ -11,6 +11,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
 
 /// Key of segment [index] inside a [MuseSegmented] (for tests / smoke).
 ValueKey<String> museSegmentKey(int index) => ValueKey('muse_seg_$index');
@@ -31,6 +32,9 @@ int museSegmentIndexAt(double pos, int count) => pos.round().clamp(0, count - 1)
 double museSegmentEmphasis(double pos, int i) => (1 - (pos - i).abs()).clamp(0.0, 1.0);
 
 /// A small pill segmented control.
+/// 1.31.0：分段控件槽的顶边内阴影强度（按键凹陷的一半）
+const museSegmentTrayInset = 0.5;
+
 class MuseSegmented<T> extends StatefulWidget {
   const MuseSegmented({
     super.key,
@@ -174,8 +178,15 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
     final base = widget.large ? MuseType.body(context) : MuseType.caption(context);
     return SizedBox(
       height: MuseSegmented.heightFor(MediaQuery.textScalerOf(context), widget.height),
-      child: DecoratedBox(
-        decoration: BoxDecoration(color: mt.inner, borderRadius: MuseRadius.fullAll),
+      // 1.31.0 细边仪表 · 实体槽（Tactile）：槽 = 凹槽底 + 1 px 细边 + 顶边浅内阴影；滑块 = 抬起的键帽（卡片色 + 细边 + 底边硬影）
+      child: Container(
+        key: const ValueKey('muse_segment_tray'),
+        // 细边画在前景层：Container 不会因边框给滑块多让 1 px（滑块离槽四边仍是 4）
+        foregroundDecoration: ShapeDecoration(
+          shape: MuseShape.of(MuseRadius.full, side: BorderSide(color: mt.hairline)),
+          gradient: MuseDSShadow.inset(mt.dark, museSegmentTrayInset),
+        ),
+        decoration: ShapeDecoration(color: mt.inner, shape: MuseShape.full),
         child: Builder(
           builder: (context) {
             return RawGestureDetector(
@@ -207,10 +218,10 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
                         ),
                         child: DecoratedBox(
                           key: museSegmentThumbKey,
-                          decoration: BoxDecoration(
+                          decoration: ShapeDecoration(
                             color: thumbColor,
-                            borderRadius: MuseRadius.fullAll,
-                            boxShadow: mt.dark ? null : MuseElevation.thumbLight,
+                            shape: MuseShape.of(MuseRadius.full, side: BorderSide(color: mt.hairline)),
+                            shadows: MuseDSShadow.key(mt.dark),
                           ),
                         ),
                       ),

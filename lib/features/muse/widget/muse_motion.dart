@@ -169,6 +169,9 @@ abstract final class MuseMotion {
   static const digitStagger = Duration(milliseconds: 20);
   static const digitMaxStagger = 2;
 
+  /// 1.31.0：首页信息卡大数字的里程表滚动（明显档，用户 2026-12-14 要求动效「多且明显」）
+  static const tick = Duration(milliseconds: 360);
+
   /// 等待态文字扫光：一趟 1100ms；最长持续时间（超时后停在静态文字）
   static const sweep = Duration(milliseconds: 1100);
   static const sweepTimeout = Duration(seconds: 30);

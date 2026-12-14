@@ -7,8 +7,10 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 
 export 'package:hiddify/features/muse/widget/muse_motion.dart';
+export 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 export 'package:hiddify/features/muse/widget/muse_tokens_home.dart';
 
 /// Spacing scale (dp). Nothing else is used for gaps and paddings.
@@ -528,7 +530,15 @@ class MuseTheme {
   Color get text1 => scheme.onSurface;
   Color get text2 => scheme.onSurfaceVariant;
   Color get text3 => scheme.outline;
-  Color get hairline => scheme.outlineVariant;
+  /// 1.31.0：细边 = 正文色低透明叠在卡片上（浅 10%、深 13%），三套配色都跟着自己的色相走
+  Color get hairline => MuseDSBorder.hairline(scheme, card);
+
+  /// 1.31.0：强一级的边（凹槽外沿、悬停）
+  Color get borderStrong => MuseDSBorder.strong(scheme, card);
+
+  /// 1.31.0：选中项的主题色描边 / 淡底
+  Color get selectedBorder => scheme.primary.withValues(alpha: MuseDSBorder.selectedAlpha);
+  Color get selectedFill => Color.alphaBlend(scheme.primary.withValues(alpha: MuseDSBorder.selectedFill), card);
   Color get selected => scheme.secondaryContainer;
   Color get inner => MuseSurface.block.color(scheme);
   Color get bgTop => MuseSurface.page.color(scheme);
@@ -545,8 +555,9 @@ class MuseTheme {
   LinearGradient get pageGradient => LinearGradient(colors: [bgBottom, bgBottom]);
 
   /// A filled card: no shadow and no border in either brightness.
+  /// 1.31.0 细边仪表：分组卡（设置、订阅等）= 卡片色 + 1 px 细边
   BoxDecoration cardDecoration({Color? color, BorderRadius radius = MuseRadius.cardAll}) =>
-      BoxDecoration(color: color ?? card, borderRadius: radius);
+      BoxDecoration(color: color ?? card, borderRadius: radius, border: Border.all(color: hairline, width: MuseDSBorder.width));
 
   /// ShapeBorder for Material cards (no border).
   ShapeBorder cardShape({BorderRadius radius = MuseRadius.cardAll}) => RoundedSuperellipseBorder(borderRadius: radius);

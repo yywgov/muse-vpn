@@ -56,7 +56,12 @@ class MuseSnapSheet extends StatelessWidget {
       snapSizes: detents,
       shouldCloseOnMinExtent: true,
       // 1.22.0 玻璃：弹层面是玻璃（Material 透明，墨水效果照旧）
-      builder: (ctx, controller) => GlassSurface(
+      // 1.31.0 细边仪表：弹层顶边一道 1 px 细边（和卡片、浮条、菜单同一套边），从内容上分出来
+      builder: (ctx, controller) => DecoratedBox(
+        key: const ValueKey('muse_sheet_edge'),
+        position: DecorationPosition.foreground,
+        decoration: ShapeDecoration(shape: MuseShape.sheet.copyWith(side: BorderSide(color: MuseTheme.of(ctx).hairline))),
+        child: GlassSurface(
         radius: MuseRadiusScale.xxl,
         shape: MuseShape.sheet,
         child: Material(
@@ -74,6 +79,7 @@ class MuseSnapSheet extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

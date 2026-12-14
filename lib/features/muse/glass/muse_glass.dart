@@ -901,7 +901,11 @@ class MuseGlassMenuPanel extends StatelessWidget {
           tint: false,
           child: DecoratedBox(
             key: const ValueKey('muse_menu_fill'),
-            decoration: ShapeDecoration(color: fillOf(scheme), shape: shape),
+            // 1.31.0 细边仪表：菜单面加 1 px 细边（浅 10% / 深 13% 正文色），和卡片、浮条同一套边
+            decoration: ShapeDecoration(
+              color: fillOf(scheme),
+              shape: MuseShape.of(MuseRadiusScale.md, side: BorderSide(color: MuseDSBorder.hairline(scheme, fillOf(scheme)))),
+            ),
             child: MenuButtonTheme(
               data: MenuButtonThemeData(style: itemStyle(scheme)),
               child: Padding(

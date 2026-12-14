@@ -369,3 +369,176 @@ class _MuseOdometerDigit extends AnimatedWidget {
     );
   }
 }
+
+/// 1.31.0 数字里程表（affectUI Number Ticker / React Bits 动态文字的方法）：从 [from] 滚到 [to]——变了的那几位
+/// 数字各自滚动（变大往上、变小往下；高位比低位晚 20ms 起步，最多错开 2 位），没变的位与小数点不动；位按从右数的
+/// 位置对齐（9.9 → 10.0 只动变的那几位）。一次性：[MuseMotion.tick]（360ms，明显档）+ 错峰后调 [onDone]，调用方换回静态文字。
+/// 等宽数字，宽度不抖。没有循环；关闭档调用方不会用它（直接换）。
+class MuseRollingDigits extends StatefulWidget {
+  const MuseRollingDigits({super.key, required this.from, required this.to, required this.style, this.onDone});
+
+  final String from;
+  final String to;
+  final TextStyle style;
+  final VoidCallback? onDone;
+
+  static Duration totalFor(String from, String to) {
+    final n = math.max(from.length, to.length);
+    var top = 0;
+    for (var p = 0; p < n; p++) {
+      final a = p < from.length ? from[from.length - 1 - p] : '';
+      final b = p < to.length ? to[to.length - 1 - p] : '';
+      if (a != b) top = p;
+    }
+    return MuseMotion.digitStagger * math.min(top, MuseMotion.digitMaxStagger) + MuseMotion.tick;
+  }
+
+  @override
+  State<MuseRollingDigits> createState() => _MuseRollingDigitsState();
+}
+
+class _MuseRollingDigitsState extends State<MuseRollingDigits> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: MuseRollingDigits.totalFor(widget.from, widget.to))
+    ..addStatusListener((s) {
+      if (s == AnimationStatus.completed) widget.onDone?.call();
+    })
+    ..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final style = widget.style.copyWith(fontFeatures: const [FontFeature.tabularFigures()]);
+    final a = double.tryParse(widget.from.replaceAll(',', ''));
+    final b = double.tryParse(widget.to.replaceAll(',', ''));
+    final dir = a == null || b == null || b >= a ? 1.0 : -1.0;
+    final to = widget.to, from = widget.from;
+    final total = _c.duration!.inMicroseconds.toDouble();
+    return Semantics(
+      label: to,
+      child: ExcludeSemantics(
+        child: AnimatedBuilder(
+          animation: _c,
+          builder: (context, _) => Row(
+            key: const ValueKey('muse_rolling_digits'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: [
+              for (var i = 0; i < to.length; i++)
+                () {
+                  final place = to.length - 1 - i;
+                  final old = place < from.length ? from[from.length - 1 - place] : '';
+                  final now = to[i];
+                  if (old == now || !RegExp(r'\d').hasMatch(now)) return Text(now, style: style);
+                  final start = MuseMotion.digitStagger.inMicroseconds * math.min(place, MuseMotion.digitMaxStagger);
+                  final t = MuseMotion.curve.transform(((_c.value * total - start) / MuseMotion.tick.inMicroseconds).clamp(0.0, 1.0));
+                  return ClipRect(
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        // 占位：宽高按新数字（等宽数字，新旧同宽）
+                        Opacity(opacity: 0, child: Text(now, style: style)),
+                        if (old.isNotEmpty && t < 1)
+                          FractionalTranslation(translation: Offset(0, -dir * t), child: Opacity(opacity: 1 - t, child: Text(old, style: style))),
+                        FractionalTranslation(translation: Offset(0, dir * (1 - t)), child: Opacity(opacity: t, child: Text(now, style: style))),
+                      ],
+                    ),
+                  );
+                }(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// 1.31.0 状态文字逐字出现（affectUI Text Reveal / React Bits 的 split text）：一次性的状态标题（「已连接」）
+/// 出现时逐字淡入、整体上浮 6 dp，每字间隔 40ms、总长 ≤ 320ms。仍是一个 Text（读屏、查找都按整句）。
+/// 只在第一次出现时播一次；精简档只淡入，关闭档直接显示。
+class MuseTextReveal extends StatefulWidget {
+  const MuseTextReveal(this.text, {super.key, required this.style, this.maxLines = 1, this.overflow = TextOverflow.ellipsis, this.textKey});
+
+  final String text;
+
+  /// 里面那个 Text 的键
+  final Key? textKey;
+  final TextStyle style;
+  final int maxLines;
+  final TextOverflow overflow;
+
+  /// 每个字比前一个晚多少
+  static const stagger = Duration(milliseconds: 40);
+
+  /// 一个字从透明到实色
+  static const glyph = Duration(milliseconds: 160);
+
+  /// 上浮距离
+  static const rise = 6.0;
+
+  static Duration totalFor(int glyphs) => stagger * math.max(0, glyphs - 1) + glyph;
+
+  @override
+  State<MuseTextReveal> createState() => _MuseTextRevealState();
+}
+
+class _MuseTextRevealState extends State<MuseTextReveal> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this);
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_c.isAnimating || _c.value > 0) return;
+    final level = museMotionLevel(context);
+    if (level == MuseMotionLevel.off) {
+      _c.value = 1;
+      return;
+    }
+    final total = museScaleDuration(level, MuseTextReveal.totalFor(widget.text.characters.length));
+    _c.duration = total;
+    _c.forward();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chars = widget.text.characters.toList();
+    final total = MuseTextReveal.totalFor(chars.length).inMicroseconds.toDouble();
+    final reduced = museMotionLevel(context) != MuseMotionLevel.standard;
+    return AnimatedBuilder(
+      animation: _c,
+      builder: (context, _) {
+        final t = _c.value;
+        final base = widget.style.color ?? DefaultTextStyle.of(context).style.color ?? Theme.of(context).colorScheme.onSurface;
+        final spans = <TextSpan>[
+          for (var i = 0; i < chars.length; i++)
+            TextSpan(
+              text: chars[i],
+              style: TextStyle(
+                color: base.withValues(
+                  alpha: base.a *
+                      MuseMotion.curve.transform(
+                        ((t * total - MuseTextReveal.stagger.inMicroseconds * i) / MuseTextReveal.glyph.inMicroseconds).clamp(0.0, 1.0),
+                      ),
+                ),
+              ),
+            ),
+        ];
+        return Transform.translate(
+          offset: Offset(0, reduced ? 0 : MuseTextReveal.rise * (1 - MuseMotion.curve.transform(t))),
+          child: Text.rich(TextSpan(children: spans), key: widget.textKey, style: widget.style, maxLines: widget.maxLines, overflow: widget.overflow),
+        );
+      },
+    );
+  }
+}

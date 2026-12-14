@@ -216,7 +216,8 @@ void main() {
       expect(heroShape.side.width, 1);
       expect(heroShape.borderRadius, MuseHomeLook.line.cardAll);
       expect(find.byKey(const ValueKey('home_status_dot')), findsOneWidget);
-      expect(tester.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(40));
+      // 1.31.0：连接条里是 44 的实体按键（点击区仍 ≥ 48）
+      expect(tester.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(MuseDockSize.key));
       expect(tester.getSize(find.byKey(const ValueKey('home_connect_switch'))).width, greaterThanOrEqualTo(48));
       // 状态、时长、模式与按钮同一行
       final dot = tester.getCenter(find.byKey(const ValueKey('home_status_dot')));

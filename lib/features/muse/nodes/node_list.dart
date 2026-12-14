@@ -47,6 +47,7 @@ import 'package:hiddify/features/muse/widget/muse_common.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
 import 'package:hiddify/features/muse/widget/muse_skeleton.dart';
+import 'package:hiddify/features/muse/widget/muse_tactile.dart';
 import 'package:hiddify/features/muse/nodes/node_form_dialog.dart';
 import 'package:hiddify/features/muse/nodes/subs_sheet.dart' show MuseSubSwitcher;
 import 'package:hiddify/features/muse/widget/qr_view.dart';
@@ -64,7 +65,6 @@ part 'node_details.dart';
 part 'node_actions.dart';
 part 'node_dialogs.dart';
 
-/// 1.5.0 #26: the active subscription's saved config (sing-box JSON) for the node detail sheet.
 /// The node list. [embedded] = inside a sheet or side column (no pull-to-test, no outer padding
 /// for a page). [onPicked] runs after a node was tapped.
 class MuseNodeList extends HookConsumerWidget {

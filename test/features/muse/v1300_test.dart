@@ -74,8 +74,9 @@ void main() {
     expect(body, isNot(contains('Timer')));
   });
 
-  test('版本 1.30.0+239 与更新说明', () {
-    expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.30.0+239'));
+  test('版本 1.3x 与 1.30.0 更新说明', () {
+    // 1.31.0 起版本号继续往上走，这里只守住 1.3x 与 1.30.0 的更新说明
+    expect(File('pubspec.yaml').readAsStringSync(), matches(RegExp(r'version: 1\.3\d\.\d+\+\d+')));
     expect(museChangelog['1.30.0'], hasLength(6));
     expect(File('CHANGELOG.md').readAsStringSync(), contains('### 1.30.0 - 2026-12-14'));
   });

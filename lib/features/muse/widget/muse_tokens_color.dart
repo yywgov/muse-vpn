@@ -104,11 +104,16 @@ Color museReadableText(Color c, List<Color> backs, {double min = 4.5}) {
 /// Surface tones of the dark theme (page / card / block / inset).
 abstract final class MuseTone {
   static const darkPage = 6.0;
-  static const darkCard = 15.0;
-  static const darkBlock = 21.0;
-  static const darkInset = 27.0;
+  // 1.31.0：卡片 / 内嵌 / 凹槽 15 / 21 / 27 → 10 / 14 / 18（深色层级靠细边，表面不再一级比一级亮一大截）
+  static const darkCard = 10.0;
+  static const darkBlock = 14.0;
+  static const darkInset = 18.0;
   static const darkOnSurface = 97;
   static const surfaceChroma = 3.0;
+
+  /// 1.31.0：明度低于 [lowTone] 的深色表面，色度乘 [lowToneChroma]（抵消 8 位取整放大的色度）
+  static const lowTone = 15.0;
+  static const lowToneChroma = 0.85;
   static const paperChroma = 1.5;
   static const containerChroma = 48.0;
   static const minAccent = 35.0;
@@ -165,7 +170,10 @@ ColorScheme museSeededScheme({
   final tint = style == MuseColorStyle.tinted ? min(source.chroma / MuseTone.tintDivisor, MuseTone.maxTintChroma) : null;
   Color neutral(DynamicColor role, double maxChroma, [double? darkTone]) {
     final palette = role.palette(scheme);
-    return Color(Hct.from(palette.hue, tint ?? min(palette.chroma, maxChroma), (dark ? darkTone : null) ?? role.getTone(scheme)).toInt());
+    final tone = (dark ? darkTone : null) ?? role.getTone(scheme);
+    // 1.31.0：深色卡片降到 10 / 14 后，8 位取整会把很低明度的色度放大（3 → 3.6+），低明度表面按比例收一点
+    final chroma = (tint ?? min(palette.chroma, maxChroma)) * (tone < MuseTone.lowTone ? MuseTone.lowToneChroma : 1);
+    return Color(Hct.from(palette.hue, chroma, tone).toInt());
   }
 
   Color role(DynamicColor c) => Color(c.getArgb(scheme));
@@ -334,13 +342,15 @@ enum MuseSurface {
     block || inset => inset,
   };
 
+  /// 1.31.0 细边仪表：浅色页面 98 / 卡片 100（纯白，靠 1 px 细边立起来，不靠灰底）/ 内嵌 96 / 凹槽 94；
+  /// 深色页面 6 / 卡片 10 / 内嵌 14 / 凹槽 18（纯黑整体再压到 0 / 4 / 8 / 12）。暖纸用自己的纸色阶，同样的层级。
   Color color(ColorScheme s) {
     final dark = s.brightness == Brightness.dark;
     return switch (this) {
-      page => dark ? s.surface : s.surfaceContainer,
-      card => dark ? s.surfaceContainer : s.surfaceBright,
-      block => dark ? s.surfaceContainerHigh : s.surfaceContainer,
-      inset => dark ? s.surfaceContainerHighest : s.surfaceContainerHighest,
+      page => s.surface,
+      card => dark ? s.surfaceContainer : s.surfaceContainerLowest,
+      block => dark ? s.surfaceContainerHigh : s.surfaceContainerLow,
+      inset => dark ? s.surfaceContainerHighest : s.surfaceContainer,
     };
   }
 }

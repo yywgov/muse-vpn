@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_segmented.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 
 class _Host extends StatefulWidget {
   const _Host({required this.changes});
@@ -141,16 +142,18 @@ void main() {
       final ctx = t.element(find.byType(MuseSegmented<int>));
       final mt = MuseTheme.of(ctx);
       final scheme = Theme.of(ctx).colorScheme;
-      final thumb = t.widget<DecoratedBox>(find.byKey(museSegmentThumbKey)).decoration as BoxDecoration;
+      // 1.31.0 实体槽：滑块 = 抬起的键帽（浅色白、深色最高层块面）+ 1 px 细边 + 底边硬影；槽 = inner 凹槽 + 细边
+      final thumb = t.widget<DecoratedBox>(find.byKey(museSegmentThumbKey)).decoration as ShapeDecoration;
       if (b == Brightness.light) {
         expect(thumb.color, MusePalette.white);
-        expect(thumb.boxShadow, MuseElevation.thumbLight);
       } else {
         expect(thumb.color, scheme.surfaceContainerHighest);
-        expect(thumb.boxShadow, isNull);
       }
-      final track = t.widget<DecoratedBox>(find.descendant(of: find.byType(MuseSegmented<int>), matching: find.byType(DecoratedBox)).first);
-      expect((track.decoration as BoxDecoration).color, mt.inner);
+      expect(thumb.shadows, MuseDSShadow.key(mt.dark));
+      expect((thumb.shape as RoundedSuperellipseBorder).side.color, mt.hairline);
+      final track = t.widget<Container>(find.byKey(const ValueKey('muse_segment_tray')));
+      expect((track.decoration! as ShapeDecoration).color, mt.inner);
+      expect(track.foregroundDecoration, isNotNull, reason: '槽顶边内阴影');
       final sel = t.widget<Text>(find.text('日'));
       expect(sel.style!.color, mt.text1);
       expect(sel.style!.fontWeight, FontWeight.w600);

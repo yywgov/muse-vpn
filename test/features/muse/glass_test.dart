@@ -25,6 +25,7 @@ import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_sheet.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -389,22 +390,23 @@ void main() {
       expect(bad, isEmpty, reason: bad.join('\n'));
     });
 
-    testWidgets('底栏、顶部栏用栏着色底；底栏的字和图标带墨底', (t) async {
+    testWidgets('底栏、顶部栏用栏着色底；1.31.0 浮条底近乎实色，字和图标不再带墨底', (t) async {
       await _pumpDockPage(t);
       final s = museSeededScheme(brightness: Brightness.light);
       final glass = t.widget<GlassSurface>(find.byKey(const ValueKey('muse_dock_glass')));
       expect(glass.region, MuseGlassRegion.bar);
-      final label = t.widget<Text>(find.text('节点'));
-      expect(label.style?.shadows, hasLength(MuseGlassShape.haloSteps));
-      final icon = t.widget<Icon>(find.byIcon(Icons.language_outlined));
-      expect(icon.shadows, hasLength(MuseGlassShape.haloSteps));
-      expect(icon.shadows!.first.color, museGlassHalo(s));
-      // 选中格（首页）在透镜底上：不加墨底
+      // 1.31.0：浮条底 = 卡片色 94%，未选中格的字和图标不加墨底
+      final bar = t.widget<Material>(find.byKey(const ValueKey('muse_dock_floating')));
+      expect(bar.color!.a, closeTo(MuseDock.barOpacity, 0.01));
+      expect(t.widget<Text>(find.text('节点')).style?.shadows, isNull);
+      expect(t.widget<Icon>(find.byIcon(Icons.language_outlined)).shadows, isNull);
       expect(t.widget<Text>(find.text('首页')).style?.shadows, isNull);
       expect(t.widget<Icon>(find.byIcon(Icons.home_outlined)).shadows, isNull);
-      // 1.30.0：选中块改为主题色 14% 淡底
+      // 1.31.0：选中块 = 主题色 10% 淡底（叠在卡片色上，不透明）+ 主题色细边
       final lens = t.renderObject<RenderMuseLens>(find.byKey(const ValueKey('muse_dock_lens')));
-      expect(lens.fill, s.primary.withValues(alpha: 0.14));
+      final card = MuseSurface.card.color(s);
+      expect(lens.fill, Color.alphaBlend(s.primary.withValues(alpha: MuseDSBorder.selectedFill), card));
+      expect(lens.fill.a, 1.0);
       await t.pumpWidget(
         MaterialApp(
           theme: _theme(Brightness.light),

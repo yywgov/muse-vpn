@@ -28,6 +28,7 @@ import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_card.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_home.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/hiddifycore/generated/google/protobuf/timestamp.pb.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
@@ -275,7 +276,8 @@ void main() {
       final w = t.getSize(find.byKey(const ValueKey('muse_route_arc'))).width;
       expect(_mapHeight(t), closeTo(museHeroMapHeight(w, dock: true), 0.5));
       expect(t.getSize(find.byKey(const ValueKey('home_connect_press'))).width, 48);
-      expect(t.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(40));
+      // 1.31.0：连接条里是 44 的实体按键（点击区 48）
+      expect(t.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(MuseDockSize.key));
       expect(find.byKey(const ValueKey('muse_route_caption')), findsNothing);
       await _done(t);
     });

@@ -390,7 +390,7 @@ class RenderMuseLens extends RenderBox {
   final bool glass;
   MuseGlassPainter? _painter;
 
-  /// 测试用：玻璃层被画的次数（静止时不应增加）。
+  /// 测试用：透镜（玻璃层与底层）被画的次数（静止时不应增加）。1.31.0 起底层也计数（浮条底栏只有底层）
   @visibleForTesting
   static int debugPaintCount = 0;
 
@@ -465,6 +465,7 @@ class RenderMuseLens extends RenderBox {
 
   @override
   void paint(PaintingContext context, Offset offset) {
+    if (!glass) debugPaintCount++;
     final r = _group.lensRect(this);
     lensRect = r;
     if (r == null || r.isEmpty) {
@@ -475,6 +476,8 @@ class RenderMuseLens extends RenderBox {
     if (!glass) {
       final canvas = context.canvas;
       canvas.drawPath(path, Paint()..color = _style.fill);
+      // 1.31.0：透镜形状带描边时画上（底栏选中块的 1 px 主题色细边）
+      _style.shape.paint(canvas, r.shift(offset));
       final m = _style.marker;
       if (m != null && !_style.markerSize.isEmpty) {
         final ms = _style.markerSize;
