@@ -1423,7 +1423,7 @@ Widget museTileValue(BuildContext context, String value, {Color? color, Key? key
       value,
       key: key,
       maxLines: 1,
-      style: MuseTextLevel.body.style(context, color: mt.text3, weight: FontWeight.w400).copyWith(height: MuseHomeA.valueLine * look.value / MuseTextLevel.body.size),
+      style: MuseTextLevel.body.style(context, color: mt.text2, weight: FontWeight.w400).copyWith(height: MuseHomeA.valueLine * look.value / MuseTextLevel.body.size),
     );
   }
   final base = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, height: MuseHomeA.valueLine, fontFeatures: MuseType.tabular);

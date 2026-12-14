@@ -31,7 +31,7 @@ void main() {
   group('版本 1.20.5', () {
     test('pubspec、更新说明、CHANGELOG.md', () {
       // 1.21.0 起 pubspec 与最新一条更新说明是 1.21.0（v1210_test）；1.20.5 的条目保留在它后面
-      expect(_src('pubspec.yaml'), contains(RegExp(r'version: 1\.2\d\.\d+\+2\d\d')));
+      expect(_src('pubspec.yaml'), contains(RegExp(r'version: 1\.([2-9]\d)\.\d+\+[2-9]\d\d')));
       final keys = museChangelog.keys.toList();
       expect(keys.indexOf('1.20.4'), keys.indexOf('1.20.5') + 1);
       final lines = museChangelog['1.20.5']!;

@@ -399,12 +399,12 @@ void main() {
       final icon = t.widget<Icon>(find.byIcon(Icons.language_outlined));
       expect(icon.shadows, hasLength(MuseGlassShape.haloSteps));
       expect(icon.shadows!.first.color, museGlassHalo(s));
-      // 选中格（首页）在不透明的透镜底上：不加墨底
+      // 选中格（首页）在透镜底上：不加墨底
       expect(t.widget<Text>(find.text('首页')).style?.shadows, isNull);
       expect(t.widget<Icon>(find.byIcon(Icons.home_outlined)).shadows, isNull);
+      // 1.30.0：选中块改为主题色 14% 淡底
       final lens = t.renderObject<RenderMuseLens>(find.byKey(const ValueKey('muse_dock_lens')));
-      expect(lens.fill, s.secondaryContainer);
-      expect(lens.fill.a, 1);
+      expect(lens.fill, s.primary.withValues(alpha: 0.14));
       await t.pumpWidget(
         MaterialApp(
           theme: _theme(Brightness.light),
