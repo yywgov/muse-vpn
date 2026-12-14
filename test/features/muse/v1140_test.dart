@@ -388,7 +388,7 @@ void main() {
 
     test('wired into the node pages', () {
       final list = _src('lib/features/muse/nodes/node_list.dart');
-      expect(list, contains("('add', '手动添加节点')"));
+      expect(list, contains("('add', '手动添加节点'"));
       expect(list, contains('museAddNodeFromMenu(context, ref'));
       expect(_src('lib/features/muse/nodes/node_form_dialog.dart'), contains('showMuseAddNodeDialog(context, ref, profileId)'));
       final details = _src('lib/features/muse/nodes/node_details.dart');

@@ -452,6 +452,8 @@ class MuseSidebar extends StatelessWidget {
       ),
       child: MuseGlassLensGroup(
         index: index,
+        // 1.30.0：侧栏不盖透镜玻璃（选中项图标与竖条曾被盖住），选中底 + 竖条按弹簧在项间滑动
+        glassLayer: false,
         style: MuseLensStyle(
           shape: MuseShape.of(MuseDesk.navRadius),
           fill: MuseNavItem.fillFor(scheme, selected: true),

@@ -493,6 +493,15 @@ abstract final class MuseElevation {
   /// 分段控件「抬起」的滑块（浅色）：0 1 2 黑 8%
   static const thumbLight = [BoxShadow(color: Color(0x14000000), blurRadius: 2, offset: Offset(0, 1))];
 
+  /// 1.30.0：弹出菜单在深色下也投影（菜单面几乎不透明，从内容上浮起来）：0 8 24 黑 50% + 0 2 6 黑 30%
+  static const menuDark = [
+    BoxShadow(color: Color(0x80000000), blurRadius: 24, offset: Offset(0, 8)),
+    BoxShadow(color: Color(0x4D000000), blurRadius: 6, offset: Offset(0, 2)),
+  ];
+
+  /// [dark] 主题下弹出菜单的投影（浅色同浮层，深色 [menuDark]）。
+  static List<BoxShadow> menu(bool dark) => dark ? menuDark : floatLight;
+
   /// [dark] 主题下浮层的投影（深色为空）。
   static List<BoxShadow> float(bool dark) => dark ? const [] : floatLight;
 
@@ -592,7 +601,7 @@ abstract final class MuseDesk {
   static const navRadius = 6.0;
   static const navIndicatorWidth = 3.0;
   static const navIndicatorHeight = 16.0;
-  static const selectedAlpha = 0.10;
+  static const selectedAlpha = 0.16; // 1.30.0：10% → 16%，纯黑配色下选中底看得见
   static const hoverAlpha = 0.06;
   static const pressAlpha = 0.09;
   static const focusRing = 2.0;

@@ -73,7 +73,11 @@ Duration museLensSettle([SpringDescription? spring]) {
 /// 一组可选的格子（底栏 / 侧栏）+ 一块在格子间移动的玻璃透镜。格子用 [MuseLensSlot] 标出，
 /// 透镜底层用 [MuseLensBackdrop] 放在格子下面；本组件包在整块栏玻璃外面，透镜的玻璃层画在最上面。
 class MuseGlassLensGroup extends StatefulWidget {
-  const MuseGlassLensGroup({super.key, required this.index, required this.style, required this.child});
+  const MuseGlassLensGroup({super.key, required this.index, required this.style, required this.child, this.glassLayer = true});
+
+  /// 1.30.0：在格子上面再盖一层透镜玻璃（折射 + 高光边）。侧栏关掉：Windows 上这层玻璃把选中项的图标和竖条
+  /// 盖成一块空的深色方块（用户 2026-12-14 截图），侧栏只留滑动的底色 + 竖条，图标画在它上面。
+  final bool glassLayer;
 
   /// 选中的格子（-1 = 没有选中，透镜不画）
   final int index;
@@ -168,7 +172,7 @@ class MuseGlassLensGroupState extends State<MuseGlassLensGroup> with SingleTicke
         child: Stack(
           children: [
             widget.child,
-            if (selected)
+            if (selected && widget.glassLayer)
               Positioned.fill(
                 child: IgnorePointer(
                   child: ExcludeSemantics(
@@ -693,17 +697,42 @@ List<Widget> museGlassMenuItems<T>(
                   final v = e.value;
                   if (v != null) onSelected?.call(v);
                 },
+          // 1.30.0：项前线性图标；右侧当前值（筛选 / 排序）用淡色小字
+          leadingIcon: e is MuseIconMenuItem<T> && e.icon != null ? Icon(e.icon) : null,
           trailingIcon: (e is CheckedPopupMenuItem<T> ? e.checked : (initialValue != null && e.value == initialValue))
               ? Icon(Icons.check_outlined, size: MuseIconSize.small, color: scheme.accentText)
-              : null,
+              : (e is MuseIconMenuItem<T> && e.trailing != null
+                    ? Padding(
+                        padding: const EdgeInsetsDirectional.only(start: MuseSpace.s16),
+                        child: Text(e.trailing!, key: ValueKey('muse_menu_value_${e.value}'), style: MuseTextLevel.footnote.style(context, color: museMenuValueColor(scheme))),
+                      )
+                    : null),
           child: e.child ?? const SizedBox.shrink(),
         )
       else if (e is PopupMenuDivider)
-        Divider(height: MuseSpace.s8, thickness: MuseSize.hairline, color: scheme.outlineVariant)
+        // 1.30.0：分组细线，左右与菜单项文字对齐
+        Padding(
+          key: const ValueKey('muse_menu_divider'),
+          padding: const EdgeInsets.symmetric(horizontal: MuseMenuLook.padX, vertical: MuseSpace.s4),
+          child: Divider(height: MuseSize.hairline, thickness: MuseSize.hairline, color: scheme.outlineVariant),
+        )
       else
         e,
   ];
 }
+
+/// 1.30.0：带图标、右侧淡色当前值的玻璃菜单项（筛选：全部 → 「筛选」+ 右侧「全部」）。
+class MuseIconMenuItem<T> extends PopupMenuItem<T> {
+  const MuseIconMenuItem({super.key, super.value, super.onTap, super.enabled, this.icon, this.trailing, required super.child});
+
+  final IconData? icon;
+
+  /// 右侧淡色显示的当前值
+  final String? trailing;
+}
+
+/// 菜单项右侧当前值的颜色（次要文字色）。
+Color museMenuValueColor(ColorScheme s) => s.onSurfaceVariant;
 
 /// showMenu 的玻璃版：右键（电脑）在点击处打开玻璃菜单。包在要右键的内容外面。
 class MuseContextMenu<T> extends StatefulWidget {

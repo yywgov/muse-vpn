@@ -76,7 +76,7 @@ void main() {
 
   test('版本 1.30.0+239 与更新说明', () {
     expect(File('pubspec.yaml').readAsStringSync(), contains('version: 1.30.0+239'));
-    expect(museChangelog['1.30.0'], hasLength(4));
+    expect(museChangelog['1.30.0'], hasLength(6));
     expect(File('CHANGELOG.md').readAsStringSync(), contains('### 1.30.0 - 2026-12-14'));
   });
 }

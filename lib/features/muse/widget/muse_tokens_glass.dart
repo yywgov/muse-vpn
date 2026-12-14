@@ -294,8 +294,8 @@ List<Color> museGlassBarInk(ColorScheme s) => [...museGlassInk(s), s.onSecondary
 /// [tint] 先以 [under] 再以 [over] 叠两层后的等效不透明度。
 double museGlassStack(double under, double over) => 1 - (1 - under) * (1 - over);
 
-/// 侧栏选中透镜的底色不透明度（= MuseDesk.selectedAlpha，主题色 10%）；墨底也要在它上面够对比度。
-const museGlassLensTint = 0.10;
+/// 侧栏选中透镜的底色不透明度（= MuseDesk.selectedAlpha，主题色 16%，1.30.0 起）；墨底也要在它上面够对比度。
+const museGlassLensTint = 0.16;
 
 /// 墨底的不透明度：叠在栏的着色底上（侧栏选中项再隔一层主题色 10% 的透镜底）之后，栏上每种字色在
 /// 纯黑 / 纯白背景上都 ≥ 4.5:1。

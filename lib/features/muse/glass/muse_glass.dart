@@ -859,6 +859,8 @@ MenuStyle museGlassMenuStyle({double minWidth = 0}) => MenuStyle(
 
 /// 1.22.0：菜单项放在一块玻璃里（圆角同菜单）。
 /// 1.22.0 第 2 段：打开时从触发它的按钮（[anchorKey]）那里长出来，[growKey] 可让菜单先收回再关。
+/// 1.30.0（用户反馈「太透、看不清、文字贴边」）：菜单面改为几乎不透明的实底（[MuseMenuLook.fillAlpha]，
+/// 后面的内容只剩轻微模糊、不可读），深浅色都投影；每项左右内边距 16、行高 ≥ 44、图标 / 文字 / 右侧淡色当前值。
 class MuseGlassMenuPanel extends StatelessWidget {
   const MuseGlassMenuPanel({super.key, required this.children, this.anchorKey, this.growKey});
 
@@ -868,23 +870,70 @@ class MuseGlassMenuPanel extends StatelessWidget {
   final GlobalKey? anchorKey;
   final GlobalKey<MuseMenuGrowState>? growKey;
 
+  /// 菜单面的实底色（本主题「块」面，[MuseMenuLook.fillAlpha] 不透明度）。
+  static Color fillOf(ColorScheme s) => MuseSurface.block.color(s).withValues(alpha: MuseMenuLook.fillAlpha);
+
+  /// 菜单项按钮样式：左右 16、行高 ≥ 44、图标与文字间距 12。
+  static ButtonStyle itemStyle(ColorScheme s) => ButtonStyle(
+    padding: const WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: MuseMenuLook.padX)),
+    minimumSize: const WidgetStatePropertyAll(Size(0, MuseMenuLook.rowHeight)),
+    visualDensity: VisualDensity.standard,
+    iconSize: const WidgetStatePropertyAll(MuseIconSize.small),
+    iconColor: WidgetStateProperty.resolveWith((st) => st.contains(WidgetState.disabled) ? s.onSurface.withValues(alpha: 0.38) : s.onSurfaceVariant),
+  );
+
   @override
-  Widget build(BuildContext context) => MuseMenuGrow(
-    key: growKey,
-    anchorKey: anchorKey,
-    child: GlassSurface(
-      key: const ValueKey('muse_glass_menu'),
-      radius: MuseRadiusScale.md,
-      shape: MuseShape.md,
-      interactive: true,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: MuseSpace.s8),
-        child: IntrinsicWidth(
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final shape = MuseShape.md;
+    return MuseMenuGrow(
+      key: growKey,
+      anchorKey: anchorKey,
+      child: DecoratedBox(
+        key: const ValueKey('muse_menu_shadow'),
+        decoration: ShapeDecoration(shape: shape, shadows: MuseElevation.menu(dark)),
+        child: GlassSurface(
+          key: const ValueKey('muse_glass_menu'),
+          radius: MuseRadiusScale.md,
+          shape: shape,
+          interactive: true,
+          tint: false,
+          child: DecoratedBox(
+            key: const ValueKey('muse_menu_fill'),
+            decoration: ShapeDecoration(color: fillOf(scheme), shape: shape),
+            child: MenuButtonTheme(
+              data: MenuButtonThemeData(style: itemStyle(scheme)),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: MuseSpace.s4),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minWidth: MuseMenuLook.minWidth),
+                  child: IntrinsicWidth(
+                    child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: children),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// 1.30.0：弹出菜单的外观令牌。
+abstract final class MuseMenuLook {
+  /// 菜单面不透明度（后面内容不可读）
+  static const fillAlpha = 0.96;
+
+  /// 每项左右内边距
+  static const padX = 16.0;
+
+  /// 每项最小行高
+  static const rowHeight = 44.0;
+
+  /// 菜单最小宽度
+  static const minWidth = 200.0;
 }
 
 /// 菜单 / 弹层「从按钮里长出来、收回去」。

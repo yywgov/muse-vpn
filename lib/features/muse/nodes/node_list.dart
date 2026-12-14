@@ -171,16 +171,15 @@ class MuseNodeList extends HookConsumerWidget {
           metas.of(e.tag).note.toLowerCase().contains(q.trim().toLowerCase());
     }
 
-    // 1.10.0: one ⋯ menu instead of the 多选 / 筛选 / 布局 / 排序 icons
     final canFilter = nodeTotal > 1 && (protocols.length > 1 || nodeTags.isNotEmpty || hasFavorites);
-    final moreItems = <(String, String)>[
-      if (canFilter) ('filter', '筛选：${nodeFilter.label}'),
-      if (nodeTotal > 1) ('sort', '排序：${sortMode.title}'),
-      if (!embedded && nodeTotal > 1) ('select', '多选'),
-      if (group != null && group.selected.isNotEmpty) ('locate', '滚动到当前节点'),
-      // 1.14.0 R21: a node of one's own (kept in the subscription's 覆写)
-      if (!embedded && hasProfile) ('add', '手动添加节点'),
-      if (!embedded) ('settings', '节点设置'),
+    // 1.10.0 一个 ⋯ 菜单；1.30.0 每项前加线性图标，筛选 / 排序当前值靠右淡色，「手动添加节点 / 节点设置」前分组细线
+    final moreItems = <(String, String, IconData, String?)>[
+      if (canFilter) ('filter', '筛选', Icons.filter_list_outlined, nodeFilter.label),
+      if (nodeTotal > 1) ('sort', '排序', Icons.sort_outlined, sortMode.title),
+      if (!embedded && nodeTotal > 1) ('select', '多选', Icons.checklist_outlined, null),
+      if (group != null && group.selected.isNotEmpty) ('locate', '滚动到当前节点', Icons.my_location_outlined, null),
+      if (!embedded && hasProfile) ('add', '手动添加节点', Icons.add_outlined, null), // 1.14.0 R21: a node of one's own (覆写)
+      if (!embedded) ('settings', '节点设置', Icons.tune_outlined, null),
     ];
     Future<void> onMore(String v) async {
       switch (v) {
@@ -197,8 +196,7 @@ class MuseNodeList extends HookConsumerWidget {
           final favCount = group == null ? 0 : group.items.where((e) => !e.isGroup && favorites.contains(e.tag)).length;
           final picked = await _museNodeChoice<String>(context, '排序', [
             for (final m in MuseNodeSort.values) ('node_sort_${m.key}', m.key, m.title, m == sortMode),
-            // 1.6.0 #34: arrange favourites by dragging
-            if (favCount > 1) ('node_sort_favorites', _favoriteOrderItem, '收藏排序…', false),
+            if (favCount > 1) ('node_sort_favorites', _favoriteOrderItem, '收藏排序…', false), // 1.6.0 #34: arrange favourites by dragging
           ]);
           if (picked == null) return;
           if (picked != _favoriteOrderItem) return ref.read(Preferences.museNodeSort.notifier).update(picked);
@@ -343,8 +341,10 @@ class MuseNodeList extends HookConsumerWidget {
                 style: const ButtonStyle(visualDensity: tapDensity, tapTargetSize: MaterialTapTargetSize.padded),
                 onSelected: onMore,
                 itemBuilder: (context) => [
-                  for (final (value, label) in moreItems)
-                    PopupMenuItem<String>(key: ValueKey('node_more_$value'), value: value, child: Text(label)),
+                  for (final (i, (value, label, icon, current)) in moreItems.indexed) ...[
+                    if (i > 0 && (value == 'add' || (value == 'settings' && moreItems[i - 1].$1 != 'add'))) const PopupMenuDivider(),
+                    MuseIconMenuItem<String>(key: ValueKey('node_more_$value'), value: value, icon: icon, trailing: current, child: Text(label)),
+                  ],
                 ],
               ),
           ],
