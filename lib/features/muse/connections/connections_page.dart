@@ -227,7 +227,7 @@ class _Summary extends StatelessWidget {
             key: const ValueKey('conn_summary_down'),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: MuseTextLevel.title.style(context, color: down > 0 ? scheme.primary : null, weight: FontWeight.w700).copyWith(
+            style: MuseTextLevel.title.style(context, color: down > 0 ? scheme.primary : null).copyWith(
               fontFeatures: const [FontFeature.tabularFigures()],
               letterSpacing: MuseDSNumber.letterSpacing,
             ),
