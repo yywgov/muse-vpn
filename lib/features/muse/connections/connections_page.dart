@@ -13,7 +13,9 @@ import 'package:hiddify/features/muse/nodes/node_list.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/data/quick_rules_provider.dart';
 import 'package:hiddify/features/muse/logic/quick_rules.dart';
+import 'dart:ui' show FontFeature;
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/activity/activity_page.dart' show museActivityTitle;
 import 'package:flutter/services.dart';
@@ -25,7 +27,9 @@ import 'package:hiddify/features/muse/local_api/local_api_providers.dart';
 import 'package:hiddify/features/muse/logic/home_tiles.dart' show museSpeedText;
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
+import 'package:hiddify/features/muse/home/muse_home_page.dart' show MuseStagger;
 import 'package:hiddify/features/muse/widget/muse_card.dart';
+import 'package:hiddify/features/muse/widget/muse_segmented.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart' show museFormatDuration;
 import 'package:hiddify/features/muse/widget/muse_sheet.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
@@ -109,23 +113,26 @@ class MuseConnectionsPage extends HookConsumerWidget {
             padding: EdgeInsets.fromLTRB(pad, 0, pad, MuseSpace.s8),
             child: Column(
               children: [
-                _Summary(state: state, ended: history.length),
-                const SizedBox(height: MuseSpace.s8),
-                SegmentedButton<int>(
-                  key: const ValueKey('conn_tabs'),
-                  segments: [
-                    ButtonSegment(value: 0, label: Text('进行中 ${state.connections.length}')),
-                    ButtonSegment(value: 1, label: Text('请求 ${history.length}')),
-                  ],
-                  selected: {tab.value},
-                  showSelectedIcon: false,
-                  onSelectionChanged: (s) => tab.value = s.first,
+                MuseStagger(index: 0, child: _Summary(state: state, ended: history.length)),
+                const SizedBox(height: MuseSpace.s12),
+                MuseStagger(
+                  index: 1,
+                  child: MuseSegmented<int>(
+                    key: const ValueKey('conn_tabs'),
+                    values: const [0, 1],
+                    selected: tab.value,
+                    label: (v) => v == 0 ? '进行中 ${state.connections.length}' : '请求 ${history.length}',
+                    onChanged: (v) => tab.value = v,
+                  ),
                 ),
                 const SizedBox(height: MuseSpace.s8),
-                TextField(
-                  key: const ValueKey('conn_search'),
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search_outlined), hintText: '搜索主机、规则、节点或进程', isDense: true),
-                  onChanged: (v) => query.value = v,
+                MuseStagger(
+                  index: 2,
+                  child: TextField(
+                    key: const ValueKey('conn_search'),
+                    decoration: const InputDecoration(prefixIcon: Icon(Icons.search_outlined), hintText: '搜索主机、规则、节点或进程', isDense: true),
+                    onChanged: (v) => query.value = v,
+                  ),
                 ),
               ],
             ),
@@ -195,23 +202,44 @@ class _Summary extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final up = state.connections.fold<int>(0, (a, c) => a + c.upSpeed);
     final down = state.connections.fold<int>(0, (a, c) => a + c.downSpeed);
-    Widget cell(String k, String v) => Expanded(
+    final scheme2 = scheme;
+    Widget small(String k, String v) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(k, style: MuseTextLevel.footnote.style(context, color: scheme.onSurfaceVariant)),
-          Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseTextLevel.headline.style(context)),
+          Text(k, style: MuseTextLevel.footnote.style(context, color: scheme2.onSurfaceVariant)),
+          const SizedBox(height: MuseSpace.s4),
+          Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseTextLevel.body.style(context, weight: FontWeight.w600)),
         ],
       ),
     );
+    // 1.32.0：主次分明——下载速度是大数字（主），其余三项小一档放在下面；有流量时数字用主题色
     return MuseCard(
       key: const ValueKey('conn_summary'),
-      child: Row(
+      radius: MuseDSRadius.lg,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          cell('进行中', '${state.connections.length}'),
-          cell('↑ 上传', museSpeedText(up)),
-          cell('↓ 下载', museSpeedText(down)),
-          cell('本次合计', (state.frame.uploadTotal + state.frame.downloadTotal).size()),
+          Text('↓ 下载', style: MuseTextLevel.footnote.style(context, color: scheme.onSurfaceVariant)),
+          const SizedBox(height: MuseSpace.s4),
+          Text(
+            museSpeedText(down),
+            key: const ValueKey('conn_summary_down'),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: MuseTextLevel.title.style(context, color: down > 0 ? scheme.primary : null, weight: FontWeight.w700).copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+              letterSpacing: MuseDSNumber.letterSpacing,
+            ),
+          ),
+          const SizedBox(height: MuseSpace.s12),
+          Row(
+            children: [
+              small('进行中', '${state.connections.length}'),
+              small('↑ 上传', museSpeedText(up)),
+              small('本次合计', (state.frame.uploadTotal + state.frame.downloadTotal).size()),
+            ],
+          ),
         ],
       ),
     );
