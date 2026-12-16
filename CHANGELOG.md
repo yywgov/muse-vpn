@@ -4,6 +4,10 @@
 
 穿云各版本的改动（新在前）。完整说明见 [Releases](https://github.com/yywgov/muse-vpn/releases)。
 
+### 1.33.0 - 2026-12-16
+
+- 设置首页：图标改主题色淡底圆角块（MuseIconBadge）、搜索框与四个分组错峰入场（MuseStagger）；新增 v1330_test
+
 ### 1.32.0 - 2026-12-15
 
 - 流量页「实时」：统计卡改主次（下载速度大号主题色、等宽数字，其余三项小一档）、三块依次错峰入场（MuseStagger）、「进行中 / 请求」改用 MuseSegmented 滑块分段；新增 v1320_test

@@ -17,6 +17,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
+import 'package:hiddify/features/muse/home/muse_home_page.dart' show MuseStagger;
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/app_info/app_info_provider.dart';
 import 'package:hiddify/features/auto_start/notifier/auto_start_notifier.dart';
@@ -157,150 +158,166 @@ class SettingsPage extends HookConsumerWidget {
           // 1.22.0 F2：搜索框常驻列表顶部；点一下打开搜索，搜到的条目跳到它所在的页面
           Padding(
             padding: EdgeInsets.fromLTRB(MuseSpace.page(context), MuseSpace.s4, MuseSpace.page(context), MuseSpace.s8),
-            child: MuseSettingsSearchBar(key: const ValueKey('settings_search'), onTap: search),
+            child: MuseStagger(
+              index: 0,
+              child: MuseSettingsSearchBar(key: const ValueKey('settings_search'), onTap: search),
+            ),
           ),
           // 1.25.0：连接——网络、自动化、内核与资源（原「连接与网络」中转页与「自动化」合在一组）
-          MuseSection(
-            key: const ValueKey('settings_section_connect'),
-            header: museSettingsGroupConnect,
-            children: [
-              MuseTile(
-                key: const ValueKey('settings_network'),
-                leading: const Icon(Icons.lan_outlined),
-                title: '网络',
-                subtitle: windows ? '接管方式：${museTakeoverTitle(ref.watch(ConfigOptions.serviceMode))}' : 'DNS、TLS 分片、IPv6',
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseNetworkPage()),
-              ),
-              // 1.9.0 #5 自动连接；1.20.3「启动与断线」；1.22.0 F2：「自动化」（开机自启、断线处理、Wi‑Fi 规则、定时）
-              MuseTile(
-                key: const ValueKey('settings_auto_connect'),
-                leading: const Icon(Icons.schedule_outlined),
-                title: museStartupTitle,
-                subtitle: museAutomationSummary(autoSummary),
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseAutoConnectPage()),
-              ),
-              // 1.6.0 C10; 1.9.0 #8: 内核 (Windows / Android) + 资源 on one page
-              MuseTile(
-                key: const ValueKey('settings_resources'),
-                leading: const Icon(Icons.memory_outlined),
-                title: '内核与资源',
-                subtitle: core == null ? '规则集与数据库' : '当前：$core',
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseResourcesPage()),
-              ),
-            ],
-          ),
-          // 订阅与节点（这些在节点页也都能打开）
-          MuseSection(
-            key: const ValueKey('settings_section_subs'),
-            header: museSubsGroupTitle,
-            children: [
-              MuseTile(
-                key: const ValueKey('settings_subs_list'),
-                leading: const Icon(Icons.layers_outlined),
-                title: '订阅列表',
-                subtitle: activeSub.isEmpty ? '还没有订阅' : '当前：$activeSub',
-                subtitleMaxLines: 1,
-                trailing: profiles.isEmpty ? null : Text('${profiles.length} 个'),
-                chevron: true,
-                onTap: () => museOpenSubscriptions(context, ref),
-              ),
-              MuseTile(
-                key: const ValueKey('settings_sub_settings'),
-                leading: const Icon(Icons.update_outlined),
-                title: '订阅设置',
-                subtitle: '自动更新、更新方式、订阅 UA',
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseSubSettingsPage()),
-              ),
-              MuseTile(
-                key: const ValueKey('settings_node_settings'),
-                leading: const Icon(Icons.language_outlined),
-                title: '节点设置',
-                subtitle: '节点名美化、隐藏重复、筛选',
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseNodeSettingsPage()),
-              ),
-              MuseTile(
-                key: const ValueKey('settings_overrides'),
-                leading: const Icon(Icons.edit_note_outlined),
-                title: museOverrideTitle,
-                subtitle: '追加节点组、改规则，不改订阅原文',
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => museOpenRules(context, tab: MuseRulesTab.overrides),
-              ),
-            ],
-          ),
-          MuseSection(
-            key: const ValueKey('settings_section_look'),
-            header: museSettingsGroupLook,
-            children: [
-              MuseTile(
-                key: const ValueKey('theme_mode'),
-                leading: const Icon(Icons.palette_outlined),
-                title: '外观',
-                // 1.25.0 打磨：与其他行一样写成「名称：值」
-                subtitle: '配色：${colors.title} · 首页：${museHomeChoiceTitle(ref)}',
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => musePushPage(context, const MuseAppearancePage()),
-              ),
-              // 1.20.3：隐私 + Android 通知
-              MuseTile(
-                key: const ValueKey('settings_privacy_home'),
-                leading: const Icon(Icons.shield_outlined),
-                title: musePrivacyTitle,
-                subtitle: '隐私模式、截屏保护、通知',
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => musePushPage(context, const MusePrivacyPage()),
-              ),
-            ],
-          ),
-          MuseSection(
-            key: const ValueKey('settings_section_help'),
-            header: museSettingsGroupHelp,
-            children: [
-              // 1.20.3：唯一的诊断入口
-              MuseTile(
-                key: const ValueKey('settings_diagnose'),
-                leading: const Icon(Icons.medical_services_outlined),
-                title: '诊断',
-                subtitle: ref.watch(MusePrefs.logCapture) ? '日志记录：开' : '日志记录：关',
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => context.go(museDiagnosePath),
-              ),
-              MuseTile(
-                key: const ValueKey('settings_about'),
-                leading: const Icon(Icons.info_outlined),
-                title: museAboutRowTitle,
-                subtitle: version == null ? '版本、检查更新、开源许可' : '版本 $version',
-                subtitleMaxLines: 1,
-                chevron: true,
-                onTap: () => context.goNamed('about'),
-              ),
-              // 1.6.0 C10 (#127): only after 关于's icon was tapped 7 times
-              if (devMode)
+          MuseStagger(
+            index: 1,
+            child: MuseSection(
+              key: const ValueKey('settings_section_connect'),
+              header: museSettingsGroupConnect,
+              children: [
                 MuseTile(
-                  key: const ValueKey('settings_developer'),
-                  leading: const Icon(Icons.developer_mode_outlined),
-                  title: '开发者选项',
-                  // 1.25.0 打磨：和同组其他行一样带一行说明
-                  subtitle: '调试日志、测速参数',
+                  key: const ValueKey('settings_network'),
+                  leading: const MuseIconBadge(Icons.lan_outlined),
+                  title: '网络',
+                  subtitle: windows
+                      ? '接管方式：${museTakeoverTitle(ref.watch(ConfigOptions.serviceMode))}'
+                      : 'DNS、TLS 分片、IPv6',
                   subtitleMaxLines: 1,
                   chevron: true,
-                  onTap: () => musePushPage(context, const MuseDeveloperPage()),
+                  onTap: () => musePushPage(context, const MuseNetworkPage()),
                 ),
-            ],
+                // 1.9.0 #5 自动连接；1.20.3「启动与断线」；1.22.0 F2：「自动化」（开机自启、断线处理、Wi‑Fi 规则、定时）
+                MuseTile(
+                  key: const ValueKey('settings_auto_connect'),
+                  leading: const MuseIconBadge(Icons.schedule_outlined),
+                  title: museStartupTitle,
+                  subtitle: museAutomationSummary(autoSummary),
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => musePushPage(context, const MuseAutoConnectPage()),
+                ),
+                // 1.6.0 C10; 1.9.0 #8: 内核 (Windows / Android) + 资源 on one page
+                MuseTile(
+                  key: const ValueKey('settings_resources'),
+                  leading: const MuseIconBadge(Icons.memory_outlined),
+                  title: '内核与资源',
+                  subtitle: core == null ? '规则集与数据库' : '当前：$core',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => musePushPage(context, const MuseResourcesPage()),
+                ),
+              ],
+            ),
+          ),
+          MuseStagger(
+            index: 2,
+            child: MuseSection(
+              key: const ValueKey('settings_section_subs'),
+              header: museSubsGroupTitle,
+              children: [
+                MuseTile(
+                  key: const ValueKey('settings_subs_list'),
+                  leading: const MuseIconBadge(Icons.layers_outlined),
+                  title: '订阅列表',
+                  subtitle: activeSub.isEmpty ? '还没有订阅' : '当前：$activeSub',
+                  subtitleMaxLines: 1,
+                  trailing: profiles.isEmpty ? null : Text('${profiles.length} 个'),
+                  chevron: true,
+                  onTap: () => museOpenSubscriptions(context, ref),
+                ),
+                MuseTile(
+                  key: const ValueKey('settings_sub_settings'),
+                  leading: const MuseIconBadge(Icons.update_outlined),
+                  title: '订阅设置',
+                  subtitle: '自动更新、更新方式、订阅 UA',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => musePushPage(context, const MuseSubSettingsPage()),
+                ),
+                MuseTile(
+                  key: const ValueKey('settings_node_settings'),
+                  leading: const MuseIconBadge(Icons.language_outlined),
+                  title: '节点设置',
+                  subtitle: '节点名美化、隐藏重复、筛选',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => musePushPage(context, const MuseNodeSettingsPage()),
+                ),
+                MuseTile(
+                  key: const ValueKey('settings_overrides'),
+                  leading: const MuseIconBadge(Icons.edit_note_outlined),
+                  title: museOverrideTitle,
+                  subtitle: '追加节点组、改规则，不改订阅原文',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => museOpenRules(context, tab: MuseRulesTab.overrides),
+                ),
+              ],
+            ),
+          ),
+          MuseStagger(
+            index: 3,
+            child: MuseSection(
+              key: const ValueKey('settings_section_look'),
+              header: museSettingsGroupLook,
+              children: [
+                MuseTile(
+                  key: const ValueKey('theme_mode'),
+                  leading: const MuseIconBadge(Icons.palette_outlined),
+                  title: '外观',
+                  // 1.25.0 打磨：与其他行一样写成「名称：值」
+                  subtitle: '配色：${colors.title} · 首页：${museHomeChoiceTitle(ref)}',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => musePushPage(context, const MuseAppearancePage()),
+                ),
+                // 1.20.3：隐私 + Android 通知
+                MuseTile(
+                  key: const ValueKey('settings_privacy_home'),
+                  leading: const MuseIconBadge(Icons.shield_outlined),
+                  title: musePrivacyTitle,
+                  subtitle: '隐私模式、截屏保护、通知',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => musePushPage(context, const MusePrivacyPage()),
+                ),
+              ],
+            ),
+          ),
+          MuseStagger(
+            index: 4,
+            child: MuseSection(
+              key: const ValueKey('settings_section_help'),
+              header: museSettingsGroupHelp,
+              children: [
+                // 1.20.3：唯一的诊断入口
+                MuseTile(
+                  key: const ValueKey('settings_diagnose'),
+                  leading: const MuseIconBadge(Icons.medical_services_outlined),
+                  title: '诊断',
+                  subtitle: ref.watch(MusePrefs.logCapture) ? '日志记录：开' : '日志记录：关',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => context.go(museDiagnosePath),
+                ),
+                MuseTile(
+                  key: const ValueKey('settings_about'),
+                  leading: const MuseIconBadge(Icons.info_outlined),
+                  title: museAboutRowTitle,
+                  subtitle: version == null ? '版本、检查更新、开源许可' : '版本 $version',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => context.goNamed('about'),
+                ),
+                // 1.6.0 C10 (#127): only after 关于's icon was tapped 7 times
+                if (devMode)
+                  MuseTile(
+                    key: const ValueKey('settings_developer'),
+                    leading: const MuseIconBadge(Icons.developer_mode_outlined),
+                    title: '开发者选项',
+                    // 1.25.0 打磨：和同组其他行一样带一行说明
+                    subtitle: '调试日志、测速参数',
+                    subtitleMaxLines: 1,
+                    chevron: true,
+                    onTap: () => musePushPage(context, const MuseDeveloperPage()),
+                  ),
+              ],
+            ),
           ),
         ],
       ),
@@ -386,4 +403,27 @@ class MuseStatusDot extends StatelessWidget {
     margin: const EdgeInsets.only(right: MuseSpace.s8),
     decoration: BoxDecoration(color: color, shape: BoxShape.circle),
   );
+}
+
+/// 1.33.0：设置首页每一行前的图标底——主题色 12% 淡底 + 圆角方块 + 主题色图标（原来是灰色裸图标，一排灰，看不出层次）。
+class MuseIconBadge extends StatelessWidget {
+  const MuseIconBadge(this.icon, {super.key});
+
+  static const box = 32.0;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme.primary;
+    return Container(
+      width: box,
+      height: box,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(MuseSpace.s8 + 2),
+      ),
+      child: Icon(icon, size: MuseIconSize.small, color: c),
+    );
+  }
 }
