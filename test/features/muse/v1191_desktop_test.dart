@@ -9,6 +9,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/core/theme/app_theme.dart';
@@ -360,10 +361,14 @@ void main() {
       expect(fill('muse_nav_0').color, MusePalette.transparent);
       expect(MuseDesk.navIndicatorWidth, 3);
       expect(MuseDesk.navIndicatorHeight, 16);
-      // 1.22.0 玻璃：侧栏底是一块玻璃（GlassSurface），右边的细线画在前景
-      final box = t.widget<AnimatedContainer>(find.byKey(const ValueKey('muse_sidebar_expanded'))).foregroundDecoration! as BoxDecoration;
+      // 1.22.0 玻璃：侧栏底是一块玻璃（GlassSurface）
+      // 1.34.0 Inlet：侧栏是主题色深玻璃，右边不再画细线——选中项是页面色的一块，从右沿接进内容区
+      final side = t.widget<AnimatedContainer>(find.byKey(const ValueKey('muse_sidebar_expanded')));
       expect(find.descendant(of: find.byKey(const ValueKey('muse_sidebar_expanded')), matching: find.byKey(const ValueKey('muse_sidebar_glass'))), findsOneWidget);
-      expect((box.border! as Border).right.width, MuseSize.hairline);
+      expect(side.foregroundDecoration, isNull);
+      expect(((side.decoration! as BoxDecoration).gradient! as LinearGradient).colors.last, MuseInlet.bar(scheme));
+      final group = t.widget<MuseGlassLensGroup>(find.descendant(of: find.byKey(const ValueKey('muse_sidebar_expanded')), matching: find.byType(MuseGlassLensGroup)));
+      expect(group.style.inlet?.edge, MuseInletEdge.right);
     });
 
     testWidgets('悬停改变底色（只靠指针事件，不起计时器）', (t) async {
@@ -376,7 +381,9 @@ void main() {
       await mouse.addPointer(location: Offset.zero);
       await mouse.moveTo(t.getCenter(find.byKey(const ValueKey('muse_nav_0'))));
       await t.pump();
-      expect(fill().color, scheme.onSurface.withValues(alpha: MuseDesk.hoverAlpha));
+      // 1.34.0：深玻璃侧栏上的悬停是白色淡底
+      expect(scheme.brightness, isNotNull);
+      expect(fill().color, MusePalette.white.withValues(alpha: MuseDesk.hoverAlpha * 1.4));
       await mouse.moveTo(const Offset(900, 700));
       await t.pump();
       expect(fill().color, MusePalette.transparent);

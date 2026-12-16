@@ -9,6 +9,7 @@ import 'package:fixnum/fixnum.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
@@ -375,7 +376,8 @@ void main() {
       final ctx = tester.element(find.byKey(const ValueKey('home_connect_section')));
       final mt = MuseTheme.of(ctx);
       final hero = tester.widget<DecoratedBox>(find.byKey(const ValueKey('home_hero_card')));
-      expect((hero.decoration as BoxDecoration).color, mt.card);
+      // 1.34.0 出发板：卡片是伪玻璃——渐变由卡片色推出（上沿提亮、下沿一点主题色），不另立底色
+      expect((hero.decoration as BoxDecoration).gradient, MuseBoard.glass(Theme.of(ctx).colorScheme, mt.card));
       expect((hero.decoration as BoxDecoration).borderRadius, MuseHomeLook.deck.cardAll); // 1.25.0 航图圆角 24
       expect(tester.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(MuseHomeA.button));
       final shape = tester.widget<DecoratedBox>(find.byKey(const ValueKey('home_connect_shape')));

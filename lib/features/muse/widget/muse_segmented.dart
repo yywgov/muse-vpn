@@ -5,12 +5,18 @@
 // 松手吸附最近一段）；选中字色跟着滑块走。P14：深浅两种主题同一种「抬起」式选中——浅色白滑块 + 细投影，
 // 深色 surfaceContainerHighest 滑块，字都是正文色 600；底轨都用 inner 色。节点页模式栏也用它。
 // 精简档：滑块换短弹簧、不放大；关闭档：直接到位；拖动始终 1:1 跟手（操控不是动画）。
+// 1.34.0 Glass Tabs 透镜滑块（方法参考 Scrolltide 组件页公开描述）：滑块外观照旧（键帽 + 细边 + 键帽影），叠一层玻璃
+// （顶边高光 + 内圈主题色折射暗环）；滑动途中按速度横向拉长、纵向挤扁，停下时轻弹一次（160 ms），经过的字略放大。
+// 拖动仍 1:1 跟手；精简 / 关闭档不拉伸、不轻弹。静止时不要帧。
 // Part of 穿云 (GPLv3).
+
+import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
 
 /// Key of segment [index] inside a [MuseSegmented] (for tests / smoke).
@@ -31,20 +37,18 @@ int museSegmentIndexAt(double pos, int count) => pos.round().clamp(0, count - 1)
 /// 1.23.0 N13：第 [i] 段的标签有多「选中」（0..1，滑块正中 = 1）。
 double museSegmentEmphasis(double pos, int i) => (1 - (pos - i).abs()).clamp(0.0, 1.0);
 
+/// 1.34.0 Glass Tabs：滑块移动速度（段 / 秒）折成 0..1。
+double museSegmentSpeed(double velocity) => (velocity.abs() / MuseGlassTabs.fullSpeed).clamp(0.0, 1.0);
+
+/// 1.34.0 Glass Tabs：滑块的横 / 纵缩放——速度 [speed]（0..1）拉长挤扁，[land]（0..1..0）停下时的轻弹。
+(double, double) museSegmentLensScale(double speed, double land) => (1 + MuseGlassTabs.stretch * speed + MuseGlassTabs.landX * land, 1 - MuseGlassTabs.squash * speed - MuseGlassTabs.landY * land);
+
 /// A small pill segmented control.
 /// 1.31.0：分段控件槽的顶边内阴影强度（按键凹陷的一半）
 const museSegmentTrayInset = 0.5;
 
 class MuseSegmented<T> extends StatefulWidget {
-  const MuseSegmented({
-    super.key,
-    required this.values,
-    required this.selected,
-    required this.label,
-    required this.onChanged,
-    this.height = MuseSize.segmented,
-    this.large = false,
-  });
+  const MuseSegmented({super.key, required this.values, required this.selected, required this.label, required this.onChanged, this.height = MuseSize.segmented, this.large = false});
 
   final List<T> values;
   final T selected;
@@ -71,6 +75,9 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
   /// 按住放大（0..1）
   late final AnimationController _press = AnimationController.unbounded(vsync: this);
 
+  /// 1.34.0：停下时的一次轻弹（0..1，按 sin 取 0→1→0）
+  late final AnimationController _land = AnimationController(vsync: this, duration: MuseGlassTabs.land);
+
   int get _selectedIndex => widget.values.indexOf(widget.selected).clamp(0, widget.values.length - 1);
 
   /// 一段的宽度（从已布局的尺寸读；不用 LayoutBuilder，弹窗按固有宽度量尺寸时也能用）
@@ -79,6 +86,7 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
     final w = box is RenderBox && box.hasSize ? box.size.width : 0.0;
     return ((w - 2 * MuseSpace.s4) / widget.values.length).clamp(1.0, double.infinity);
   }
+
   bool _dragging = false;
   double _dragStart = 0;
   double _dragDx = 0;
@@ -95,13 +103,23 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
     super.didUpdateWidget(old);
     if (_dragging) return;
     final to = _selectedIndex.toDouble();
-    if (_pos.value != to || _pos.isAnimating) museSpringTo(_pos, to, museSpring(context, MuseSpring.snap));
+    if (_pos.value != to || _pos.isAnimating) _glide(to);
+  }
+
+  /// 滑到 [to]：snap 弹簧（不回弹）；走过至少半段、标准档时，停下后轻弹一次
+  void _glide(double to, {double? velocity}) {
+    final travel = (to - _pos.value).abs();
+    final level = museMotionLevel(context);
+    museSpringTo(_pos, to, museSpring(context, MuseSpring.snap), velocity: velocity).then((_) {
+      if (mounted && travel >= 0.5 && level == MuseMotionLevel.standard && !_dragging) _land.forward(from: 0);
+    });
   }
 
   @override
   void dispose() {
     _pos.dispose();
     _press.dispose();
+    _land.dispose();
     super.dispose();
   }
 
@@ -112,7 +130,7 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
     }
     museHaptic(MuseHaptic.selection);
     // 先让滑块动起来（父级重建前也不卡一帧），再通知
-    museSpringTo(_pos, i.toDouble(), museSpring(context, MuseSpring.snap));
+    _glide(i.toDouble());
     widget.onChanged(widget.values[i]);
   }
 
@@ -158,7 +176,7 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
     _setPressed(false);
     final i = museSegmentIndexAt(_pos.value, widget.values.length);
     final v = (d.primaryVelocity ?? 0) / _segWidth;
-    museSpringTo(_pos, i.toDouble(), museSpring(context, MuseSpring.snap), velocity: museMotionLevel(context) == MuseMotionLevel.standard ? v : 0);
+    _glide(i.toDouble(), velocity: museMotionLevel(context) == MuseMotionLevel.standard ? v : 0);
     if (i != _selectedIndex) widget.onChanged(widget.values[i]);
   }
 
@@ -207,24 +225,60 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
                     // 滑块：一块，平移 + 按住放大，只动合成属性
                     Positioned.fill(
                       child: FractionallySizedBox(
-                      alignment: Alignment.centerLeft,
-                      widthFactor: 1 / n,
-                      child: AnimatedBuilder(
-                        animation: Listenable.merge([_pos, _press]),
-                        // 平移按滑块自身宽度的倍数（= 段宽 × 位置）
-                        builder: (context, child) => FractionalTranslation(
-                          translation: Offset(_pos.value, 0),
-                          child: Transform.scale(scale: 1 + (museSegmentPressScale - 1) * _press.value.clamp(0.0, 1.0), child: child),
-                        ),
-                        child: DecoratedBox(
-                          key: museSegmentThumbKey,
-                          decoration: ShapeDecoration(
-                            color: thumbColor,
-                            shape: MuseShape.of(MuseRadius.full, side: BorderSide(color: mt.hairline)),
-                            shadows: MuseDSShadow.key(mt.dark),
+                        alignment: Alignment.centerLeft,
+                        widthFactor: 1 / n,
+                        child: AnimatedBuilder(
+                          animation: Listenable.merge([_pos, _press, _land]),
+                          // 平移按滑块自身宽度的倍数（= 段宽 × 位置）；1.34.0 按速度拉长挤扁、停下轻弹（一个 Transform）
+                          builder: (context, child) {
+                            final press = 1 + (museSegmentPressScale - 1) * _press.value.clamp(0.0, 1.0);
+                            final rich = museMotionLevel(context) == MuseMotionLevel.standard;
+                            final speed = rich && _pos.isAnimating ? museSegmentSpeed(_pos.velocity) : 0.0;
+                            final land = rich && _land.isAnimating ? math.sin(math.pi * _land.value) : 0.0;
+                            final (sx, sy) = museSegmentLensScale(speed, land);
+                            return FractionalTranslation(
+                              translation: Offset(_pos.value, 0),
+                              child: Transform(alignment: Alignment.center, transform: Matrix4.diagonal3Values(sx * press, sy * press, 1), child: child),
+                            );
+                          },
+                          child: DecoratedBox(
+                            key: museSegmentThumbKey,
+                            decoration: ShapeDecoration(
+                              color: thumbColor,
+                              shape: MuseShape.of(MuseRadius.full, side: BorderSide(color: mt.hairline)),
+                              shadows: MuseDSShadow.key(mt.dark),
+                            ),
+                            // 1.34.0 玻璃：顶边高光 + 内圈主题色折射暗环
+                            child: DecoratedBox(
+                              key: const ValueKey('muse_seg_lens'),
+                              decoration: ShapeDecoration(
+                                shape: MuseShape.full,
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.center,
+                                  colors: [
+                                    MusePalette.white.withValues(alpha: mt.dark ? MuseGlassTabs.sheenDark : MuseGlassTabs.sheenLight),
+                                    MusePalette.white.withValues(alpha: 0),
+                                  ],
+                                ),
+                              ),
+                              child: DecoratedBox(
+                                decoration: ShapeDecoration(
+                                  shape: MuseShape.full,
+                                  gradient: RadialGradient(
+                                    radius: 1.1,
+                                    colors: [
+                                      MusePalette.transparent,
+                                      MusePalette.transparent,
+                                      scheme.primary.withValues(alpha: mt.dark ? MuseGlassTabs.rimDark : MuseGlassTabs.rimLight),
+                                    ],
+                                    stops: const [0, 0.72, 1],
+                                  ),
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
                       ),
                     ),
                     Row(
@@ -232,15 +286,7 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
                       children: [
                         for (var i = 0; i < n; i++)
                           Expanded(
-                            child: _Segment(
-                              key: museSegmentKey(i),
-                              index: i,
-                              position: _pos,
-                              text: widget.label(widget.values[i]),
-                              selected: i == _selectedIndex,
-                              base: base,
-                              onTap: () => _select(i),
-                            ),
+                            child: _Segment(key: museSegmentKey(i), index: i, position: _pos, text: widget.label(widget.values[i]), selected: i == _selectedIndex, base: base, onTap: () => _select(i)),
                           ),
                       ],
                     ),
@@ -266,15 +312,7 @@ class _ThumbDragRecognizer extends HorizontalDragGestureRecognizer {
 }
 
 class _Segment extends StatelessWidget {
-  const _Segment({
-    super.key,
-    required this.index,
-    required this.position,
-    required this.text,
-    required this.selected,
-    required this.base,
-    required this.onTap,
-  });
+  const _Segment({super.key, required this.index, required this.position, required this.text, required this.selected, required this.base, required this.onTap});
 
   final int index;
   final Animation<double> position;
@@ -305,19 +343,25 @@ class _Segment extends StatelessWidget {
                   animation: position,
                   builder: (context, _) {
                     final e = museSegmentEmphasis(position.value, index);
-                    return Text(
-                      text,
-                      maxLines: 1,
-                      softWrap: false,
-                      textAlign: TextAlign.center,
-                      textHeightBehavior: museSegmentTextHeight,
-                      style: base.copyWith(
-                        height: 1,
-                        leadingDistribution: TextLeadingDistribution.even,
-                        // 中文只有 400 / 600 两个字重（P5）
-                        fontWeight: e >= 0.5 ? FontWeight.w600 : FontWeight.w400,
-                        color: Color.lerp(mt.text2, mt.text1, e),
-                        fontFeatures: MuseType.tabular,
+                    // 1.34.0：透镜经过时字略放大（只在滑动途中；停住时是 1）
+                    final p = position;
+                    final speed = p is AnimationController && p.isAnimating && museMotionLevel(context) == MuseMotionLevel.standard ? museSegmentSpeed(p.velocity) : 0.0;
+                    return Transform.scale(
+                      scale: 1 + MuseGlassTabs.magnify * e * speed,
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        softWrap: false,
+                        textAlign: TextAlign.center,
+                        textHeightBehavior: museSegmentTextHeight,
+                        style: base.copyWith(
+                          height: 1,
+                          leadingDistribution: TextLeadingDistribution.even,
+                          // 中文只有 400 / 600 两个字重（P5）
+                          fontWeight: e >= 0.5 ? FontWeight.w600 : FontWeight.w400,
+                          color: Color.lerp(mt.text2, mt.text1, e),
+                          fontFeatures: MuseType.tabular,
+                        ),
                       ),
                     );
                   },

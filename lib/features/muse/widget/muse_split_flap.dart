@@ -1,0 +1,305 @@
+// 穿云 1.34.0 翻牌字（Split-Flap，方法参考 Scrolltide 组件页公开描述，Flutter 自绘、无依赖）。
+// 一片 = 上下两半 + 中缝 + 两侧铰链。值变了才翻：上半片绕中缝落下（变扁、压暗），下半片展开出新字，
+// 相邻两片错峰 45 ms，整组只播一次、有终点；首次出现、[animate] = false（时长每秒换字）、系统「移除动画」/
+// 关闭档都不翻，直接换字。静止时不要帧。
+// Part of 穿云 (GPLv3).
+
+import 'dart:math' as math;
+
+import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/muse_motion.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
+
+/// 翻牌片的颜色。
+@immutable
+class MuseFlapColors {
+  const MuseFlapColors({required this.tile, required this.ink, required this.split, required this.hinge});
+
+  factory MuseFlapColors.of(ColorScheme s, Color board) => MuseFlapColors(tile: MuseBoard.tile(s, board), ink: MuseBoard.ink(s), split: MuseBoard.split(board), hinge: MuseBoard.hinge(s));
+
+  final Color tile;
+  final Color ink;
+  final Color split;
+  final Color hinge;
+
+  @override
+  bool operator ==(Object other) => other is MuseFlapColors && other.tile == tile && other.ink == ink && other.split == split && other.hinge == hinge;
+
+  @override
+  int get hashCode => Object.hash(tile, ink, split, hinge);
+}
+
+/// 第 [i] 片（共 [n] 片）在整组进度 [t]（0..1）时自己的进度：每片晚 [MuseBoard.stagger]，一片 [MuseBoard.flap]。
+double museFlapProgress(double t, int i, int n) {
+  final total = museFlapTotal(n).inMicroseconds;
+  final stagger = _stagger(n).inMicroseconds;
+  final flap = MuseBoard.flap.inMicroseconds;
+  return ((t * total - i * stagger) / flap).clamp(0.0, 1.0);
+}
+
+Duration _stagger(int n) {
+  if (n <= 1) return Duration.zero;
+  final room = MuseBoard.flapMax - MuseBoard.flap;
+  final want = MuseBoard.stagger * (n - 1);
+  return want <= room ? MuseBoard.stagger : room ~/ (n - 1);
+}
+
+/// 一组 [n] 片翻完要多久（≤ [MuseBoard.flapMax]）。
+Duration museFlapTotal(int n) => MuseBoard.flap + _stagger(n) * math.max(0, n - 1);
+
+/// 翻牌字。[cells] = true：每个字一片（城市、延迟、时长）；false：整条一片（节点名、协议），字太长省略。
+class MuseSplitFlap extends StatefulWidget {
+  const MuseSplitFlap({
+    super.key,
+    required this.text,
+    required this.colors,
+    this.cells = true,
+    this.cellWidth = MuseBoard.smallW,
+    this.height = MuseBoard.smallH,
+    this.fontSize = MuseBoard.smallFont,
+    this.gap = MuseBoard.smallGap,
+    this.minCells = 0,
+    this.alignEnd = false,
+    this.animate = true,
+    this.semanticsLabel,
+  });
+
+  final String text;
+  final MuseFlapColors colors;
+  final bool cells;
+  final double cellWidth;
+  final double height;
+  final double fontSize;
+  final double gap;
+
+  /// 至少几片（不足时补空片；[alignEnd] 时空片在前，数字靠右）
+  final int minCells;
+  final bool alignEnd;
+
+  /// false：换字不翻（每秒变化的时长）
+  final bool animate;
+
+  /// 读屏念的文字（默认 [text]）；翻牌片本身不进读屏树
+  final String? semanticsLabel;
+
+  /// 测试用：翻牌动画启动的次数。
+  @visibleForTesting
+  static int debugFlips = 0;
+
+  @override
+  State<MuseSplitFlap> createState() => MuseSplitFlapState();
+}
+
+class MuseSplitFlapState extends State<MuseSplitFlap> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, value: 1);
+  late List<String> _to = _split(widget);
+  late List<String> _from = _to;
+
+  /// 测试用：是否正在翻。
+  bool get flipping => _c.isAnimating;
+
+  /// 测试用：现在显示（或正翻向）的字。
+  List<String> get shown => _to;
+
+  static List<String> _split(MuseSplitFlap w) {
+    if (!w.cells) return [w.text];
+    final chars = w.text.characters.toList();
+    final pad = math.max(0, w.minCells - chars.length);
+    final blanks = List.filled(pad, '');
+    return w.alignEnd ? [...blanks, ...chars] : [...chars, ...blanks];
+  }
+
+  @override
+  void didUpdateWidget(MuseSplitFlap old) {
+    super.didUpdateWidget(old);
+    var next = _split(widget);
+    // 逐字翻牌变短了（洛杉矶 → 东京）：多出来的片翻成空白、留在原位，板面宽度不跳
+    if (widget.cells && widget.animate && next.length < _to.length) {
+      final blanks = List.filled(_to.length - next.length, '');
+      next = widget.alignEnd ? [...blanks, ...next] : [...next, ...blanks];
+    }
+    if (_same(next, _to)) return;
+    final level = museMotionLevel(context);
+    if (!widget.animate || level == MuseMotionLevel.off) {
+      // 不翻：直接换字
+      _c.value = 1;
+      _from = next;
+      _to = next;
+      return;
+    }
+    // 正在翻时又变了：从现在看到的样子接着翻
+    final seen = _c.isAnimating ? [for (var i = 0; i < _to.length; i++) museFlapProgress(_c.value, i, _to.length) >= 0.5 ? _to[i] : _from[i]] : _to;
+    // 片数变了（香港 → 洛杉矶）：多出来的片从空白翻起，少了的片直接收掉
+    _from = [for (var i = 0; i < next.length; i++) i < seen.length ? seen[i] : ''];
+    _to = next;
+    MuseSplitFlap.debugFlips++;
+    _c.duration = museScaleDuration(level, museFlapTotal(_to.length));
+    _c.forward(from: 0);
+  }
+
+  static bool _same(List<String> a, List<String> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  bool _latin(String c) => c.isEmpty || RegExp(r'^[\x00-\x7F]+$').hasMatch(c);
+
+  TextStyle _style(String sample, double scale) {
+    final size = widget.fontSize * scale;
+    return _latin(sample)
+        ? TextStyle(
+            fontFamily: MuseFont.family,
+            fontFamilyFallback: MuseFont.fallback,
+            fontSize: size,
+            height: 1,
+            fontWeight: FontWeight.w600,
+            color: widget.colors.ink,
+            fontFeatures: MuseType.tabular,
+          )
+        : TextStyle(fontFamily: MuseFont.cjk, fontSize: size, height: 1, fontWeight: FontWeight.w600, color: widget.colors.ink);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: MuseBoard.maxScale).scale(1);
+    final h = widget.height * scale;
+    final n = _to.length;
+    Widget cell(int i) {
+      final ch = _to[i];
+      final narrow = widget.cells && (ch == ':' || ch == '.');
+      final w = (narrow ? widget.cellWidth * MuseBoard.narrowShare : widget.cellWidth) * scale;
+      return CustomPaint(
+        size: Size(w, h),
+        painter: _FlapPainter(
+          controller: _c,
+          index: i,
+          count: n,
+          from: _from.length == n ? _from[i] : ch,
+          to: ch,
+          style: _style(ch.isEmpty ? (_from.length == n ? _from[i] : '') : ch, scale),
+          colors: widget.colors,
+          strip: false,
+        ),
+      );
+    }
+
+    final Widget body = widget.cells
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (var i = 0; i < n; i++) ...[if (i > 0) SizedBox(width: widget.gap * scale), cell(i)],
+            ],
+          )
+        : SizedBox(
+            height: h,
+            width: double.infinity,
+            child: CustomPaint(
+              painter: _FlapPainter(controller: _c, index: 0, count: 1, from: _from.first, to: _to.first, style: _style(_to.first, scale), colors: widget.colors, strip: true),
+            ),
+          );
+    return Semantics(
+      label: widget.semanticsLabel ?? widget.text,
+      excludeSemantics: true,
+      child: RepaintBoundary(child: body),
+    );
+  }
+}
+
+class _FlapPainter extends CustomPainter {
+  _FlapPainter({required this.controller, required this.index, required this.count, required this.from, required this.to, required this.style, required this.colors, required this.strip})
+    : super(repaint: controller);
+
+  final Animation<double> controller;
+  final int index;
+  final int count;
+  final String from;
+  final String to;
+  final TextStyle style;
+  final MuseFlapColors colors;
+  final bool strip;
+
+  TextPainter _tp(String c, double width) {
+    final tp = TextPainter(
+      text: TextSpan(text: c, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+      ellipsis: strip ? '…' : null,
+    );
+    tp.layout(maxWidth: strip ? math.max(0, width - 2 * MuseBoard.stripPad) : double.infinity);
+    return tp;
+  }
+
+  void _half(Canvas canvas, Size size, String c, {required bool top, double scaleY = 1, double shade = 0}) {
+    final mid = size.height / 2;
+    final half = top ? Rect.fromLTWH(0, 0, size.width, mid) : Rect.fromLTWH(0, mid, size.width, size.height - mid);
+    canvas.save();
+    canvas.clipRect(half);
+    if (scaleY != 1) {
+      canvas
+        ..translate(0, mid)
+        ..scale(1, scaleY)
+        ..translate(0, -mid);
+    }
+    final r = Radius.circular(math.min(MuseBoard.tileRadius, size.width * 0.14));
+    canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & size, r), Paint()..color = colors.tile);
+    canvas.drawRect(half, Paint()..color = top ? MusePalette.white.withValues(alpha: MuseBoard.topLight) : MusePalette.black.withValues(alpha: MuseBoard.bottomDark * 0.5));
+    if (c.isNotEmpty) {
+      final tp = _tp(c, size.width);
+      final dx = strip ? MuseBoard.stripPad : (size.width - tp.width) / 2;
+      tp.paint(canvas, Offset(dx, (size.height - tp.height) / 2 + size.height * MuseBoard.inkDrop));
+    }
+    if (shade > 0) canvas.drawRect(half, Paint()..color = MusePalette.black.withValues(alpha: shade));
+    canvas.restore();
+  }
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final mid = size.height / 2;
+    final q = controller.value >= 1 ? 1.0 : museFlapProgress(controller.value, index, count);
+    if (q >= 1 || from == to) {
+      _half(canvas, size, to, top: true);
+      _half(canvas, size, to, top: false);
+    } else if (q <= 0) {
+      _half(canvas, size, from, top: true);
+      _half(canvas, size, from, top: false);
+    } else {
+      // 新字的上半在后面，旧字的下半在下面；前半程旧字上半片落下，后半程新字下半片展开
+      _half(canvas, size, to, top: true);
+      _half(canvas, size, from, top: false);
+      if (q < 0.5) {
+        final k = 1 - q * 2;
+        _half(canvas, size, from, top: true, scaleY: math.max(0.02, k), shade: MuseBoard.fallShade * (1 - k));
+      } else {
+        final k = (q - 0.5) * 2;
+        _half(canvas, size, to, top: false, scaleY: math.max(0.02, k), shade: MuseBoard.riseShade * (1 - k));
+      }
+    }
+    // 中缝 + 两侧铰链。整条（节点名）不画贯穿的中缝（像删除线），只留两端的短缝；小片（时长）的中缝细一些、不画铰链
+    final small = size.height < MuseBoard.hingeMinH;
+    final line = small ? MuseBoard.splitLineSmall : MuseBoard.splitLine;
+    final split = Paint()..color = colors.split;
+    if (strip) {
+      canvas.drawRect(Rect.fromLTWH(0, mid - line / 2, MuseBoard.stripPad * 0.6, line), split);
+      canvas.drawRect(Rect.fromLTWH(size.width - MuseBoard.stripPad * 0.6, mid - line / 2, MuseBoard.stripPad * 0.6, line), split);
+    } else {
+      canvas.drawRect(Rect.fromLTWH(0, mid - line / 2, size.width, line), split);
+    }
+    if (small) return;
+    final hinge = Paint()..color = colors.hinge;
+    canvas.drawRect(Rect.fromLTWH(0, mid - MuseBoard.hingeH / 2, MuseBoard.hingeW, MuseBoard.hingeH), hinge);
+    canvas.drawRect(Rect.fromLTWH(size.width - MuseBoard.hingeW, mid - MuseBoard.hingeH / 2, MuseBoard.hingeW, MuseBoard.hingeH), hinge);
+  }
+
+  @override
+  bool shouldRepaint(_FlapPainter old) => old.from != from || old.to != to || old.style != style || old.colors != colors || old.index != index || old.count != count || old.strip != strip;
+}

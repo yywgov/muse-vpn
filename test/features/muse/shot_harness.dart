@@ -96,7 +96,7 @@ class _Reach extends MuseReachNotifier {
 }
 
 /// A container with the providers a phone home screen reads, fed with fixed data.
-Future<ProviderContainer> museShotContainer(WidgetTester tester, {bool connected = true, Map<String, Object> prefs = const {}, String node = '🇺🇸 美国 · DediRock-HY2'}) async {
+Future<ProviderContainer> museShotContainer(WidgetTester tester, {bool connected = true, Map<String, Object> prefs = const {}, String node = '🇺🇸 美国 · DediRock-HY2', OutboundGroup? group, DateTime? since}) async {
   SharedPreferences.setMockInitialValues({...prefs});
   final sp = await SharedPreferences.getInstance();
   final container = ProviderContainer(
@@ -111,8 +111,8 @@ Future<ProviderContainer> museShotContainer(WidgetTester tester, {bool connected
       museAppVersionProvider.overrideWithValue(null),
       museSubInfoProvider.overrideWithValue(SubscriptionInfo(upload: 1, download: 2, total: 120 << 30, expire: DateTime(2027))),
       museStatsProvider.overrideWithValue(SystemInfo(uplink: Int64(1024), downlink: Int64(20480), uplinkTotal: Int64(258048), downlinkTotal: Int64(1992294))),
-      museNodeGroupProvider.overrideWithValue(AsyncData(museShotGroup(node))),
-      museConnectedSinceProvider.overrideWith((ref) async => connected ? DateTime.now() : null),
+      museNodeGroupProvider.overrideWithValue(AsyncData(group ?? museShotGroup(node))),
+      museConnectedSinceProvider.overrideWith((ref) async => connected ? (since ?? DateTime.now()) : null),
       museExitProvider.overrideWith((ref) => _Exit(MuseExitResult(info: MuseExitInfo(ip: '45.76.112.9', country: 'US')))),
       museReachProvider.overrideWith((ref) => _Reach()),
     ],

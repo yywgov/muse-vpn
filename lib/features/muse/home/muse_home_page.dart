@@ -62,6 +62,8 @@ import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_card.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart';
 import 'package:hiddify/features/muse/widget/muse_segmented.dart';
+import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hiddify/features/muse/widget/muse_sheet.dart';
 import 'package:hiddify/features/muse/widget/muse_skeleton.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
@@ -72,7 +74,7 @@ import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/gen/assets.gen.dart';
-import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart' show OutboundGroup, SystemInfo;
+import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart' show OutboundGroup, OutboundInfo, SystemInfo;
 import 'package:hiddify/singbox/model/singbox_config_enum.dart';
 import 'package:hiddify/utils/number_formatters.dart';
 import 'package:hiddify/utils/platform_utils.dart';
@@ -80,6 +82,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 part 'dashboard_cards.dart';
 part 'route_card.dart';
+part 'departure_board.dart';
 
 /// Content width from which the node list is shown as a right-hand column.
 const museHomeSideListWidth = 1000.0;
@@ -150,8 +153,10 @@ class MuseHomePage extends HookConsumerWidget {
     } else {
       final list = LayoutBuilder(
         builder: (context, constraints) {
-          final dashboard = _Dashboard(hasProfile: hasProfile, dock: dock);
-          if (constraints.maxWidth < museHomeSideListWidth || hasProfile != true) return dashboard;
+          final side = constraints.maxWidth >= museHomeSideListWidth && hasProfile == true;
+          // 1.34.0：右边已有节点栏时不再显示「换乘」
+          final dashboard = _Dashboard(hasProfile: hasProfile, dock: dock, transfer: !side);
+          if (!side) return dashboard;
           return Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -242,6 +247,8 @@ class MuseDeskHome extends ConsumerWidget {
                   children: [
                     // 1.19.1: 「能不能用、连到哪」 first on a computer. 1.20.0: the map is inside the card
                     const MuseHeroCard(),
+                    // 1.34.0：换乘时刻表（三栏时右边已有节点栏，不显示）
+                    if (!three) ...[const SizedBox(height: MuseHomeA.gap), const MuseTransferRows()],
                   ],
                 ),
               ),
@@ -390,10 +397,13 @@ class MuseDeskToolRow extends ConsumerWidget {
 }
 
 class _Dashboard extends ConsumerWidget {
-  const _Dashboard({required this.hasProfile, this.dock = false});
+  const _Dashboard({required this.hasProfile, this.dock = false, this.transfer = true});
 
   /// 1.24.0：底部连接条显示时，连接卡不带连接钮 / 节点行，列表末尾多留连接条的高度
   final bool dock;
+
+  /// 1.34.0：出发板下方的「换乘」时刻表（旁边已有节点栏时不显示）
+  final bool transfer;
 
   final bool? hasProfile;
 
@@ -424,6 +434,7 @@ class _Dashboard extends ConsumerWidget {
             const MuseHealthBanner(),
             MuseHeroCard(dock: dock),
             const SizedBox(height: MuseHomeA.gap),
+            if (transfer) ...[const MuseTransferRows(), const SizedBox(height: MuseHomeA.gap)],
             const MuseTileGrid(),
             const SizedBox(height: MuseSpace.s8),
             // 1.6.3: the editor at the end of the tiles too
@@ -535,6 +546,10 @@ class MuseHeroCard extends HookConsumerWidget {
     final kind = look.kind;
     final pad = desk ? look.padDesk : look.pad;
     final linked = museLinkedColor(Theme.of(context).colorScheme, mt.card);
+    // 1.34.0 出发板：卡片是伪玻璃，板面色（翻牌片中缝、航图描边、渐隐）取玻璃上下沿的中间
+    final scheme = Theme.of(context).colorScheme;
+    final board = museBoardSurface(scheme, mt.card);
+    final flaps = MuseFlapColors.of(scheme, board);
 
     Widget labelText(TextStyle style) => AnimatedSwitcher(
       duration: museMotion(context),
@@ -604,7 +619,8 @@ class MuseHeroCard extends HookConsumerWidget {
           letterSpacing: look.uptimeTrack,
           color: deck ? fg : fg2,
         );
-    final uptime = since == null ? null : MuseUptimeText(since: since, style: uptimeStyle);
+    // 1.34.0：时长是一排翻牌字（每秒只换字、不翻动）
+    final uptime = since == null ? null : MuseUptimeText(since: since, style: uptimeStyle, flaps: flaps);
     final testingNote = stage == MuseConnectStage.testing && connected
         ? Text(
             '${stage!.title}…',
@@ -693,10 +709,12 @@ class MuseHeroCard extends HookConsumerWidget {
 
     final card = DecoratedBox(
       key: const ValueKey('home_hero_card'),
-      decoration: look.card(color: mt.card, line: mt.hairline, dark: mt.dark),
+      decoration: look.board(scheme: scheme, card: mt.card, line: mt.hairline, dark: mt.dark),
       child: ClipRSuperellipse(
         borderRadius: look.cardAll,
-        child: Column(
+        child: Stack(
+          children: [
+            Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -705,7 +723,7 @@ class MuseHeroCard extends HookConsumerWidget {
               Stack(
                 key: const ValueKey('home_deck_hero'),
                 children: [
-                  MuseHeroMap(surface: mt.card, dock: dock, deck: true),
+                  MuseHeroMap(surface: board, dock: dock, deck: true),
                   Positioned(
                     left: 0,
                     right: 0,
@@ -716,7 +734,7 @@ class MuseHeroCard extends HookConsumerWidget {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: [mt.card.withValues(alpha: 0), mt.card.withValues(alpha: MuseHomeA.deckScrimAlpha), mt.card.withValues(alpha: MuseHomeA.deckScrimAlpha)],
+                          colors: [board.withValues(alpha: 0), board.withValues(alpha: MuseHomeA.deckScrimAlpha), board.withValues(alpha: MuseHomeA.deckScrimAlpha)],
                           stops: const [0, 0.42, 1],
                         ),
                       ),
@@ -725,9 +743,23 @@ class MuseHeroCard extends HookConsumerWidget {
                   ),
                 ],
               )
-            else ...[header, MuseHeroMap(surface: mt.card, dock: dock)],
+            else ...[header, MuseHeroMap(surface: board, dock: dock)],
             MuseHeroRouteNotes(padding: pad),
+            // 1.34.0：航图下面的翻牌区（出口城市、延迟、节点、协议）
+            MuseDepartureBoard(pad: pad, board: board),
             if (!dock) _HeroNodeRow(large: desk, pad: pad, look: look),
+          ],
+        ),
+            // 1.34.0 玻璃：顶边一道高光带（画在最上面，不挡点按）
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: MuseBoard.highlightH,
+              child: IgnorePointer(
+                child: DecoratedBox(key: const ValueKey('home_board_sheen'), decoration: BoxDecoration(gradient: MuseBoard.highlight(scheme))),
+              ),
+            ),
           ],
         ),
       ),
@@ -763,9 +795,10 @@ class MuseConnectDock extends ConsumerWidget {
       bottom: MediaQuery.paddingOf(context).bottom + MuseDockSize.gap,
       child: DecoratedBox(
         key: const ValueKey('home_connect_dock'),
-        // 1.31.0 细边仪表：和底栏同一块浮条——卡片色 + 1 px 细边 + 浮起投影，圆角 20
+        // 1.31.0 细边仪表：和底栏同一块浮条——1 px 细边 + 浮起投影，圆角 20
+        // 1.34.0：底色是出发板同一种伪玻璃（上亮下暗），和下面的深玻璃底栏分出层次
         decoration: ShapeDecoration(
-          color: mt.card,
+          gradient: MuseBoard.glass(Theme.of(context).colorScheme, mt.card),
           shadows: MuseDSShadow.float(mt.dark),
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(MuseDockSize.radius),
@@ -806,10 +839,13 @@ class MuseConnectDock extends ConsumerWidget {
 /// 「规则模式」 / 「全局模式」: tap to switch.
 /// 1.6.0 C11: 已连接 time, ticking once a second on its own (only this text rebuilds).
 class MuseUptimeText extends HookWidget {
-  const MuseUptimeText({super.key, required this.since, this.style});
+  const MuseUptimeText({super.key, required this.since, this.style, this.flaps});
 
   final DateTime since;
   final TextStyle? style;
+
+  /// 1.34.0：给了颜色就画成一排翻牌字（每秒只换字、不翻动），否则是普通文字
+  final MuseFlapColors? flaps;
 
   @visibleForTesting
   static int debugBuilds = 0;
@@ -837,8 +873,22 @@ class MuseUptimeText extends HookWidget {
       };
     }, [since, active]);
     // 1.20.1: its own repaint layer — a tick repaints this text only, not the card around it
+    final text = museFormatDuration(DateTime.now().difference(since));
+    final f = flaps;
     return RepaintBoundary(
-      child: Text(museFormatDuration(DateTime.now().difference(since)), key: const ValueKey('home_timer'), maxLines: 1, style: style),
+      child: f == null
+          ? Text(text, key: const ValueKey('home_timer'), maxLines: 1, style: style)
+          : MuseSplitFlap(
+              key: const ValueKey('home_timer'),
+              text: text,
+              colors: f,
+              cellWidth: MuseBoard.timeW,
+              height: MuseBoard.timeH,
+              fontSize: MuseBoard.timeFont,
+              gap: MuseBoard.timeGap,
+              animate: false,
+              semanticsLabel: '已连接 $text',
+            ),
     );
   }
 }
@@ -1137,28 +1187,11 @@ class _HeroNodeRow extends ConsumerWidget {
     final switching = ref.watch(museNodeSwitchingProvider);
     final fg = mt.text1;
     final fg2 = mt.text2;
-    String text = '选择节点';
-    String? flag;
-    IconData icon = Icons.public_outlined;
-    if (item != null) {
-      final full = museNodeName(item);
-      if (item.isGroup) {
-        final rawName = full.split(' → ').first.trim();
-        final kind = museGroupKind(type: item.type, name: rawName, selectedDisplay: item.groupSelectedTagDisplay);
-        final sel = item.groupSelectedTagDisplay.trim();
-        final rawPick = kind == '负载均衡' || sel.toLowerCase() == 'lowest-delay' || museBalanceStrategyName(sel) != null ? '' : sel;
-        // 1.5.3: the pick reads like its row on 节点 (renamed / tidied)
-        final pick = rawPick.isEmpty || museKnownGroupName(rawPick) != null ? rawPick : shown(rawPick);
-        text = museCurrentNodeText(name: rawName, groupLabel: museGroupName(rawName), groupPick: museGroupName(pick));
-        flag = pick.isEmpty ? null : museFlagEmoji(pick);
-        icon = Icons.bolt_outlined;
-        text = museStripFlags(text);
-      } else {
-        final name = shown(full);
-        flag = museFlagEmoji(name) ?? museFlagEmoji(full);
-        text = museStripFlags(name);
-      }
-    }
+    // 1.34.0：名字 / 旗帜 / 图标与出发板共用一个算法（[museCurrentNodeLabel]）
+    final current = museCurrentNodeLabel(item, shown);
+    final text = current.text;
+    final flag = current.flag;
+    final icon = current.icon;
     final delay = item == null ? 0 : museFreshDelay(item, since);
     final showDelay = delay > 0 && ConnectionConst.isValidDelay(delay);
     // 1.11.0: the same look as a card on 节点 (A): region small above the bold name, the protocol

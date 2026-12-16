@@ -139,6 +139,10 @@ void main() {
 
   testWidgets('1.6.3: long-press on a tile still opens the editor', (tester) async {
     await _pump(tester, size: _phone);
+    // 1.34.0：首页变长（出发板 + 换乘），磁贴在下面——先滚到可见、离开底部连接条再长按
+    await tester.scrollUntilVisible(find.text('网速').first, 200, scrollable: find.byType(Scrollable).first);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -240));
+    await tester.pumpAndSettle();
     await tester.longPress(find.text('网速').first);
     await _expectEditorOpen(tester);
     await _done(tester);

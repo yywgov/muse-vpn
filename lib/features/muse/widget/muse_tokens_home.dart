@@ -3,6 +3,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 
 abstract final class MuseHomeA {
@@ -279,6 +280,16 @@ class MuseHomeLook {
             side: edge == MuseHomeEdge.line ? BorderSide(color: line) : BorderSide.none,
           ),
           shadows: edge == MuseHomeEdge.shadow && !dark ? softShadow : null,
+        );
+
+  /// 1.34.0 出发板的伪玻璃板面（连接卡、换乘）：上亮下暗渐变 + 1 px 细边 + 浮起柔影；不用 BackdropFilter。
+  /// 航图风格仍是 BoxDecoration（同一圆角），细线风格仍是带 1 px 细边的超椭圆。
+  Decoration board({required ColorScheme scheme, required Color card, required Color line, required bool dark}) => edge == MuseHomeEdge.fill
+      ? BoxDecoration(gradient: MuseBoard.glass(scheme, card), borderRadius: cardAll, border: Border.all(color: line), boxShadow: MuseBoard.shadow(dark))
+      : ShapeDecoration(
+          gradient: MuseBoard.glass(scheme, card),
+          shape: RoundedSuperellipseBorder(borderRadius: cardAll, side: BorderSide(color: line)),
+          shadows: MuseBoard.shadow(dark),
         );
 
   /// 数字风格的柔和投影：贴边 1 px + 远处 24 px 大模糊（都有偏移，不是零偏移光晕）

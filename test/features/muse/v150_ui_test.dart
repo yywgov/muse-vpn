@@ -263,6 +263,13 @@ void main() {
       // 1.19.0: the tile layout of 经典首页 (新首页 puts the route map on top, below which the tiles start offscreen)
       await _pump(tester, page: const MuseHomePage(), brightness: b, size: small, initialPrefs: const {'muse_home_style': 'classic'});
       expect(tester.takeException(), isNull);
+      // 1.34.0：出发板与换乘在磁贴上面，磁贴从屏幕下方开始——先滚到它们
+      await tester.scrollUntilVisible(
+        find.byKey(const ValueKey('tile_traffic')),
+        200,
+        scrollable: find.descendant(of: find.byKey(const ValueKey('home_dashboard')), matching: find.byType(Scrollable)).first,
+      );
+      expect(tester.takeException(), isNull);
       final speed = tester.getRect(find.byKey(const ValueKey('tile_speed')));
       final traffic = tester.getRect(find.byKey(const ValueKey('tile_traffic')));
       expect(traffic.top, greaterThan(speed.bottom - 1), reason: 'second tile goes below the first');

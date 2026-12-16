@@ -24,8 +24,8 @@ import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_sheet.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
-import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -403,10 +403,11 @@ void main() {
       expect(t.widget<Text>(find.text('首页')).style?.shadows, isNull);
       expect(t.widget<Icon>(find.byIcon(Icons.home_outlined)).shadows, isNull);
       // 1.31.0：选中块 = 主题色 10% 淡底（叠在卡片色上，不透明）+ 主题色细边
+      // 1.34.0 Inlet：浮条是主题色深玻璃，选中块是页面色（不透明）的缺口，从浮条上沿接进来
       final lens = t.renderObject<RenderMuseLens>(find.byKey(const ValueKey('muse_dock_lens')));
-      final card = MuseSurface.card.color(s);
-      expect(lens.fill, Color.alphaBlend(s.primary.withValues(alpha: MuseDSBorder.selectedFill), card));
+      expect(lens.fill, MuseInlet.tab(s, MuseSurface.page.color(s)));
       expect(lens.fill.a, 1.0);
+      expect(bar.color, MuseInlet.bar(s).withValues(alpha: MuseDock.barOpacity));
       await t.pumpWidget(
         MaterialApp(
           theme: _theme(Brightness.light),

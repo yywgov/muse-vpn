@@ -298,6 +298,9 @@ void main() {
   testWidgets('tapping a segment switches 去广告', (tester) async {
     await _pump(tester, page: const MuseHomePage(), brightness: Brightness.light, size: phone, initialPrefs: showAdBlock);
     await tester.scrollUntilVisible(find.byKey(adblock), 200, scrollable: find.byType(Scrollable).first);
+    // 1.34.0：首页变长（出发板 + 换乘），刚滚进来的磁贴还压在底部连接条下面——再往上推一点再点
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -240));
+    await tester.pumpAndSettle();
     await tester.tap(find.descendant(of: find.byKey(adblock), matching: find.text('强力')));
     await tester.pump(const Duration(milliseconds: 300));
     expect(find.descendant(of: find.byKey(const ValueKey('tile_adblock')), matching: find.text('强力')), findsNWidgets(2));

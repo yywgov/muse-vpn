@@ -15,13 +15,57 @@ import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
+
+/// 1.34.0 Inlet：选中块从栏的哪条边接进来（凹角相连）。
+enum MuseInletEdge { top, right }
+
+/// 1.34.0 Inlet 液态选中块（方法参考 Scrolltide 组件页公开描述 + 车站翻牌的凹角标签）：栏是一条主题色深玻璃，
+/// 选中块是一块页面色，从栏的上沿（底栏）或右沿（侧栏）用两道凹角接进来，像页面流进了栏里。
+@immutable
+class MuseInletSpec {
+  const MuseInletSpec({required this.edge, required this.tab, required this.fillet, this.barRadius = 0, this.sheen, this.line, this.tabRadius = 0});
+
+  final MuseInletEdge edge;
+
+  /// 选中块（页面色）
+  final Color tab;
+
+  /// 凹角半径
+  final double fillet;
+
+  /// 选中块远离接口一侧的圆角
+  final double tabRadius;
+
+  /// 底栏：栏本身的圆角（凹角裁在栏里）、顶边高光带、亮细边（沿着栏和缺口的轮廓）
+  final double barRadius;
+  final Color? sheen;
+  final Color? line;
+
+  @override
+  bool operator ==(Object other) =>
+      other is MuseInletSpec &&
+      other.edge == edge &&
+      other.tab == tab &&
+      other.fillet == fillet &&
+      other.tabRadius == tabRadius &&
+      other.barRadius == barRadius &&
+      other.sheen == sheen &&
+      other.line == line;
+
+  @override
+  int get hashCode => Object.hash(edge, tab, fillet, tabRadius, barRadius, sheen, line);
+}
 
 /// 透镜的样子：形状、底色、（侧栏）左侧的强调竖条。
 @immutable
 class MuseLensStyle {
-  const MuseLensStyle({required this.shape, required this.fill, this.marker, this.markerSize = Size.zero});
+  const MuseLensStyle({required this.shape, required this.fill, this.marker, this.markerSize = Size.zero, this.inlet});
+
+  /// 1.34.0：按 Inlet 画（null = 原来的圆角块）
+  final MuseInletSpec? inlet;
 
   final ShapeBorder shape;
   final Color fill;
@@ -32,10 +76,10 @@ class MuseLensStyle {
 
   @override
   bool operator ==(Object other) =>
-      other is MuseLensStyle && other.shape == shape && other.fill == fill && other.marker == marker && other.markerSize == markerSize;
+      other is MuseLensStyle && other.shape == shape && other.fill == fill && other.marker == marker && other.markerSize == markerSize && other.inlet == inlet;
 
   @override
-  int get hashCode => Object.hash(shape, fill, marker, markerSize);
+  int get hashCode => Object.hash(shape, fill, marker, markerSize, inlet);
 }
 
 /// 透镜现在的位置（以格为单位，可以是小数和越界的过冲值）与速度（格 / 秒）。
@@ -222,8 +266,15 @@ class MuseGlassLensGroupState extends State<MuseGlassLensGroup> with SingleTicke
     if (r == null) return null;
     final s = motion.speed;
     if (s <= 0) return r;
-    // 沿移动方向拉长、另一向略收：像一滴被拖动的水
     final horizontal = _horizontal(to) ?? true;
+    // 1.34.0 Inlet：前缘先到、后缘跟上——只把前缘按速度往移动方向伸出去，后缘留在弹簧的位置
+    if (widget.style.inlet != null) {
+      final ahead = MuseInlet.lead * s * (horizontal ? r.width : r.height);
+      final dir = motion.velocity.sign;
+      if (horizontal) return dir >= 0 ? Rect.fromLTRB(r.left, r.top, r.right + ahead, r.bottom) : Rect.fromLTRB(r.left - ahead, r.top, r.right, r.bottom);
+      return dir >= 0 ? Rect.fromLTRB(r.left, r.top, r.right, r.bottom + ahead) : Rect.fromLTRB(r.left, r.top - ahead, r.right, r.bottom);
+    }
+    // 沿移动方向拉长、另一向略收：像一滴被拖动的水
     final grow = 1 + MuseGlassLens.stretch * s;
     final shrink = 1 - MuseGlassLens.squeeze * s;
     return Rect.fromCenter(center: r.center, width: r.width * (horizontal ? grow : shrink), height: r.height * (horizontal ? shrink : grow));
@@ -470,6 +521,11 @@ class RenderMuseLens extends RenderBox {
     lensRect = r;
     if (r == null || r.isEmpty) {
       _clip.layer = null;
+      return;
+    }
+    final inlet = _style.inlet;
+    if (!glass && inlet != null) {
+      museInletPaint(context.canvas, offset & size, r.shift(offset), inlet);
       return;
     }
     final path = _style.shape.getOuterPath(r.shift(offset));
@@ -761,4 +817,82 @@ class _MuseContextMenuState<T> extends State<MuseContextMenu<T>> {
     ),
     menuBuilder: (ctx, close) => museGlassMenuItems<T>(ctx, widget.itemBuilder(ctx), close: close),
   );
+}
+
+/// 1.34.0 Inlet 的选中块路径：[tab]（选中块在栏里的位置）从 [bar] 的 [MuseInletSpec.edge] 接进来，两道凹角。
+Path museInletTabPath(Rect bar, Rect tab, MuseInletSpec spec) {
+  final f = spec.fillet;
+  final p = Path();
+  if (spec.edge == MuseInletEdge.top) {
+    final body = Rect.fromLTRB(tab.left, bar.top - 1, tab.right, tab.bottom);
+    p.addRRect(RRect.fromRectAndCorners(body, bottomLeft: Radius.circular(spec.tabRadius), bottomRight: Radius.circular(spec.tabRadius)));
+    for (final side in const [-1, 1]) {
+      final x = side < 0 ? tab.left : tab.right;
+      final box = Path()..addRect(Rect.fromLTWH(side < 0 ? x - f : x, bar.top - 1, f, f + 1));
+      final hole = Path()..addOval(Rect.fromCircle(center: Offset(x + side * f, bar.top + f), radius: f));
+      p.addPath(Path.combine(PathOperation.difference, box, hole), Offset.zero);
+    }
+  } else {
+    final body = Rect.fromLTRB(tab.left, tab.top, bar.right + 1, tab.bottom);
+    p.addRRect(RRect.fromRectAndCorners(body, topLeft: Radius.circular(spec.tabRadius), bottomLeft: Radius.circular(spec.tabRadius)));
+    for (final up in const [true, false]) {
+      final y = up ? tab.top : tab.bottom;
+      final box = Path()..addRect(Rect.fromLTWH(bar.right - f, up ? y - f : y, f + 1, f));
+      final hole = Path()..addOval(Rect.fromCircle(center: Offset(bar.right - f, up ? y - f : y + f), radius: f));
+      p.addPath(Path.combine(PathOperation.difference, box, hole), Offset.zero);
+    }
+  }
+  return p;
+}
+
+/// 1.34.0 画 Inlet：底栏画缺口外的高光带与亮细边、缺口里的页面色；侧栏只画选中块（栏底色在外面）。
+void museInletPaint(Canvas canvas, Rect bar, Rect tab, MuseInletSpec spec) {
+  final tabPath = museInletTabPath(bar, tab, spec);
+  if (spec.edge == MuseInletEdge.top) {
+    final outer = Path()..addRRect(RRect.fromRectAndRadius(bar, Radius.circular(spec.barRadius)));
+    final shape = Path.combine(PathOperation.difference, outer, tabPath);
+    final sheen = spec.sheen;
+    if (sheen != null) {
+      canvas.drawPath(
+        shape,
+        Paint()
+          ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.center, colors: [sheen, sheen.withValues(alpha: 0)]).createShader(bar),
+      );
+    }
+    canvas.drawPath(Path.combine(PathOperation.intersect, outer, tabPath), Paint()..color = spec.tab);
+    final line = spec.line;
+    if (line != null) {
+      canvas.drawPath(
+        shape,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = line,
+      );
+    }
+    return;
+  }
+  canvas.drawPath(tabPath, Paint()..color = spec.tab);
+}
+
+/// 1.34.0 Inlet：第 [index] 格被选中块盖住了多少（0..1，弹簧经过时连续变化）。不在透镜组里时按 [selected]。
+/// 用来让格子的字和图标跟着选中块变色（在深玻璃上是白、在页面色的缺口里是主题字色），而不是一点就跳。
+class MuseLensTint extends StatelessWidget {
+  const MuseLensTint({super.key, required this.index, required this.selected, required this.builder});
+
+  final int index;
+  final bool selected;
+  final Widget Function(BuildContext context, double cover) builder;
+
+  /// 位置 [position] 离第 [index] 格多近 → 盖住多少：差 0.35 格以内全盖、0.65 格以外不盖。
+  static double coverAt(double position, int index) => ((MuseInlet.coverOut - (position - index).abs()) / (MuseInlet.coverOut - MuseInlet.coverIn)).clamp(0.0, 1.0);
+
+  @override
+  Widget build(BuildContext context) {
+    final g = context.dependOnInheritedWidgetOfExactType<_MuseLensScope>()?.state;
+    if (g == null || g.widget.index < 0) return builder(context, selected ? 1 : 0);
+    return RepaintBoundary(
+      child: AnimatedBuilder(animation: g.motion, builder: (context, _) => builder(context, coverAt(g.motion.position, index))),
+    );
+  }
 }
