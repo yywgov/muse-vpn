@@ -11,7 +11,7 @@ void main() {
     expect(src, isNot(contains('leading: const Icon(')));
   });
   test('搜索框与四个分组错峰入场', () {
-    expect(src, contains('MuseStagger(index: 0'));
+    expect(src, contains(RegExp(r'MuseStagger\(\s*index: 0,'))); 
     for (final i in [1, 2, 3, 4]) {
       expect(src, contains('index: $i,'));
     }

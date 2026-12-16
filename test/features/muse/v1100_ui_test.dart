@@ -31,7 +31,7 @@ void main() {
       expect(museSettingsHomeRows(android: false, developer: false), isNot(contains('分应用代理')));
       // 1.25.0：开发者选项打开后在「帮助与关于」组末尾
       expect(museSettingsHomeRows(android: true, developer: true).last, '开发者选项');
-      expect(_src('lib/features/settings/overview/settings_page.dart'), matches(RegExp(r"if \(devMode\)\s+MuseTile\(\s+key: const ValueKey\('settings_developer'\)")));
+      expect(_src('lib/features/settings/overview/settings_page.dart'), contains(RegExp(r"if \(devMode\)\s+MuseTile\(\s+key: const ValueKey\('settings_developer'\)")));
     });
     test('the removed rows are not on the page any more', () {
       final page = _src('lib/features/settings/overview/settings_page.dart');
