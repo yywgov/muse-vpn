@@ -7,6 +7,7 @@ import 'package:flutter/semantics.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/core/theme/app_theme.dart';
 import 'package:hiddify/core/theme/app_theme_mode.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/home/first_guide.dart';
 import 'package:hiddify/features/muse/home/home_data.dart' show museHasProfileProvider;
 import 'package:hiddify/features/muse/data/secure_screen.dart';
@@ -79,9 +80,9 @@ void main() {
       expect(b(AppThemeMode.light, true, Brightness.dark), isFalse);
     });
 
-    test('the dark scheme surface is #000000, the light one is not', () {
+    test('the dark scheme surface is near black (1.35.0 深色：明度 4), the light one is not', () {
       final t = AppTheme(AppThemeMode.system, '', blackWhenSystemDark: true);
-      expect(t.scheme(Brightness.dark).surface, const Color(0xFF000000));
+      expect(museTone(t.scheme(Brightness.dark).surface), closeTo(MuseDeepTone.page, 0.6));
       expect(t.scheme(Brightness.light).surface, isNot(const Color(0xFF000000)));
       expect(AppTheme(AppThemeMode.system, '').scheme(Brightness.dark).surface, isNot(const Color(0xFF000000)));
     });

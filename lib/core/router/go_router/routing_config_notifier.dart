@@ -39,7 +39,6 @@ part 'routing_config_notifier.g.dart';
 final branchesScope = <String, FocusScopeNode>{
   'home': FocusScopeNode(),
   'nodes': FocusScopeNode(),
-  'traffic': FocusScopeNode(),
   'settings': FocusScopeNode(),
 };
 
@@ -52,7 +51,8 @@ final loadingConfig = RoutingConfig(
 // 1.20.2：三栏 首页 / 节点 / 设置——订阅并入节点页（标题「订阅名 ▾」打开订阅弹层），订阅子页挂在 /nodes 下，
 // 旧地址 /config（快捷方式、托盘、冒烟脚本、旧深链）重定向到 /nodes 并打开弹层（只开一次）。
 // 1.22.0 F1-A：四栏 首页 / 节点 / 流量 / 设置——「流量」= 原 设置 › 活动（连接）+ 设置 › 分流规则（规则）。
-const mobileBranches = ['home', 'nodes', 'traffic', 'settings'];
+// 1.35.0：流量栏删去（用户要求），回到三栏 首页 / 节点 / 设置；活动与分流规则在 /settings/traffic 下。
+const mobileBranches = ['home', 'nodes', 'settings'];
 
 String getNameOfBranch(bool isMobileBreakpoint, bool showProfilesAction, int index) => mobileBranches[index];
 

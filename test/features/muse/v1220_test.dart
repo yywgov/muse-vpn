@@ -158,35 +158,40 @@ Future<ProviderContainer> _pumpTraffic(WidgetTester t, MuseTrafficPage page) asy
 
 void main() {
   group('F1-A 底栏四栏', () {
-    test('首页 / 节点 / 流量 / 设置；分支同序；剪贴板圆点仍在「节点」；侧栏没有附加项', () {
-      expect(museShellActions.map((a) => a.title), ['首页', '节点', '流量', '设置']);
-      expect(mobileBranches, ['home', 'nodes', 'traffic', 'settings']);
-      expect(getIndexOfBranch(true, false, 'traffic'), 2);
-      expect(getIndexOfBranch(true, false, 'settings'), 3);
+    // 1.35.0：流量栏删去（用户要求），回到三栏；活动与分流规则在设置里（功能不删）
+    test('1.35.0 首页 / 节点 / 设置；分支同序；剪贴板圆点仍在「节点」；侧栏没有附加项', () {
+      expect(museShellActions.map((a) => a.title), ['首页', '节点', '设置']);
+      expect(mobileBranches, ['home', 'nodes', 'settings']);
+      expect(getIndexOfBranch(true, false, 'traffic'), -1);
+      expect(getIndexOfBranch(true, false, 'settings'), 2);
       expect(museShellActions[museOfferTabIndex].title, '节点');
-      // 「流量」沿用原「活动」的图标
-      expect(museShellActions[2].icon, museShellActivity.icon);
+      expect(museShellActions.map((a) => a.icon), isNot(contains(museShellActivity.icon)));
       expect(museShellExtras(logCapture: true, logsAvailable: true), isEmpty);
       expect(branchesScope.keys, containsAll(mobileBranches));
     });
 
-    test('活动 → 流量 › 连接；旧地址跳到流量页（查询参数保留）', () {
-      expect(museActivityLocation(MuseActivityTab.dns), '/traffic?tab=dns');
-      expect(museActivityRedirect(Uri.parse('/settings/activity?tab=logs')), '/traffic?tab=logs');
-      expect(museActivityRedirect(Uri.parse('/settings/activity')), '/traffic?tab=connections');
-      expect(museTrafficSubLocation(Uri.parse('/settings/routing-options?routeRule=x')), '/traffic/routing-options?routeRule=x');
-      expect(museTrafficSubLocation(Uri.parse('/nodes/routing-options/rule/3/generic-list/domain')), '/traffic/routing-options/rule/3/generic-list/domain');
-      expect(museTrafficSubLocation(Uri.parse('/settings/per-app/app-list')), '/traffic/per-app/app-list');
-      expect(museSettingsRulesLocation(Uri.parse('/nodes/routing-options')), '/traffic/routing-options');
+    test('活动 → 设置 › 活动（1.35.0 /settings/traffic）；旧地址跳过去（查询参数保留）', () {
+      expect(museActivityLocation(MuseActivityTab.dns), '/settings/traffic?tab=dns');
+      expect(museActivityRedirect(Uri.parse('/settings/activity?tab=logs')), '/settings/traffic?tab=logs');
+      expect(museActivityRedirect(Uri.parse('/settings/activity')), '/settings/traffic?tab=connections');
+      expect(museTrafficSubLocation(Uri.parse('/settings/routing-options?routeRule=x')), '/settings/traffic/routing-options?routeRule=x');
+      expect(museTrafficSubLocation(Uri.parse('/nodes/routing-options/rule/3/generic-list/domain')), '/settings/traffic/routing-options/rule/3/generic-list/domain');
+      expect(museTrafficSubLocation(Uri.parse('/settings/per-app/app-list')), '/settings/traffic/per-app/app-list');
+      expect(museSettingsRulesLocation(Uri.parse('/nodes/routing-options')), '/settings/traffic/routing-options');
+      // 1.22–1.34 流量栏的旧地址 /traffic… 也跳过去
+      expect(museOldTrafficLocation(Uri.parse('/traffic?tab=dns')), '/settings/traffic?tab=dns');
+      expect(museOldTrafficLocation(Uri.parse('/traffic/per-app/app-list')), '/settings/traffic/per-app/app-list');
       expect(MuseTrafficSeg.fromKey('rules'), MuseTrafficSeg.rules);
       expect(MuseTrafficSeg.fromKey(null), MuseTrafficSeg.connections);
-      expect(museTrafficRulesLocation, '/traffic?seg=rules');
+      expect(museTrafficRulesLocation, '/settings/traffic?seg=rules');
     });
 
     test('路由：/traffic 一个分支，我的规则与分应用代理挂在下面；旧 /settings 路由名不变、只跳转', () {
       final r = _src('lib/core/router/go_router/routing_config_notifier.dart');
       expect(r, contains('name: museTrafficRoute'));
-      expect(r, contains('path: museTrafficPath'));
+      // 1.35.0：挂在 /settings 下（path: 'traffic'），旧 /traffic 只跳转
+      expect(r, contains("path: 'traffic',"));
+      expect(r, contains('museOldTrafficLocation(state.uri)'));
       expect(r, contains("name: 'routingOptions'"));
       expect("name: 'routingOptions'".allMatches(r).length, 1);
       expect("'perAppProxy'".allMatches(r).length, 1);
@@ -198,19 +203,18 @@ void main() {
       expect(_src('lib/features/muse/desktop/smoke_control.dart'), contains("'traffic'"));
     });
 
-    testWidgets('流量页「连接」段：标题「流量」，两排分段（连接 / 规则，实时 / 日志 / DNS / 统计）', (t) async {
+    testWidgets('1.35.0 设置 › 活动：标题「活动」，一排分段（实时 / 日志 / DNS / 统计）；设置 › 分流规则单独一页', (t) async {
       await _pumpTraffic(t, const MuseTrafficPage());
-      expect(find.text('流量'), findsWidgets);
-      expect(find.byKey(const ValueKey('traffic_seg')), findsOneWidget);
+      expect(find.text('活动'), findsWidgets);
+      expect(find.byKey(const ValueKey('traffic_seg')), findsNothing, reason: '没有「连接 / 规则」分段了');
       expect(find.byKey(const ValueKey('activity_tabs')), findsOneWidget);
       expect(find.descendant(of: find.byKey(const ValueKey('activity_tabs')), matching: find.text('实时')), findsOneWidget);
-      expect(find.descendant(of: find.byKey(const ValueKey('traffic_seg')), matching: find.text('规则')), findsOneWidget);
-      // 切到「规则」段：分流规则页（分流模式、我的规则…），切换条还在顶上
-      await t.tap(find.descendant(of: find.byKey(const ValueKey('traffic_seg')), matching: find.text('规则')));
-      await t.pump();
-      await t.pump(const Duration(milliseconds: 50));
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 2));
+      // 「规则」段：分流规则页（分流模式、我的规则…）
+      await _pumpTraffic(t, const MuseTrafficPage(seg: MuseTrafficSeg.rules));
       expect(find.byKey(const ValueKey('traffic_rules')), findsOneWidget);
-      expect(find.byKey(const ValueKey('traffic_seg')), findsOneWidget);
+      expect(find.text(museRulesPageTitle), findsWidgets);
       expect(find.byKey(const ValueKey('routing_mode')), findsOneWidget);
       expect(find.text(museRouteModeTitle), findsOneWidget);
       expect(find.byType(MuseRoutingMoreMenu), findsOneWidget);
@@ -270,7 +274,7 @@ void main() {
 
     test('新名字搜得到，路径是新位置', () {
       for (final (q, page) in [
-        ('流量', MuseSettingPage.activity),
+        ('活动', MuseSettingPage.activity),
         ('连接与网络', MuseSettingPage.network),
         ('订阅与节点', MuseSettingPage.subscriptions),
         ('自动化', MuseSettingPage.autoConnect),
@@ -281,13 +285,13 @@ void main() {
         expect(museSearchSettings(q, android: true, windows: false).first.page, page, reason: q);
       }
       expect(museSearchSettings('接管方式', android: false, windows: true).first.title, '接管方式');
-      expect(MuseSettingPage.routing.path, '流量 › 规则');
-      expect(MuseSettingPage.activity.path, '流量 › 连接');
+      // 1.35.0：流量栏删去，回到 设置 › 分流规则 / 设置 › 活动
+      expect(MuseSettingPage.routing.path, '设置 › 分流规则');
+      expect(MuseSettingPage.activity.path, '设置 › 活动');
       expect(MuseSettingPage.network.path, '设置 › 网络');
       expect(MuseSettingPage.autoConnect.path, '设置 › 自动化');
       for (final p in MuseSettingPage.values) {
-        expect(p.path, isNot(contains('设置 › 活动')), reason: p.name);
-        expect(p.path, isNot(contains('设置 › 分流规则')), reason: p.name);
+        expect(p.path, isNot(startsWith('流量')), reason: p.name);
         expect(p.path, isNot(contains('启动与断线')), reason: p.name);
       }
       expect(museActivityTabForSetting('流量'), MuseActivityTab.connections);

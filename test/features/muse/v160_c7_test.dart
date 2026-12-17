@@ -113,9 +113,11 @@ void main() {
       expect(AppThemeMode.black.trueBlack, isTrue);
       expect(AppThemeMode.choices, isNot(contains(AppThemeMode.black)));
       // 1.6.1: the page colour comes from the seeded scheme; 纯黑 makes the dark page #000
+      // 1.35.0：纯黑并入深色，页面是近黑（明度 4），比普通深色页面更暗
       final black = AppTheme(AppThemeMode.black, '').darkTheme(null);
       final dark = AppTheme(AppThemeMode.dark, '').darkTheme(null);
-      expect(black.scaffoldBackgroundColor.toARGB32(), 0xFF000000);
+      expect(museTone(black.scaffoldBackgroundColor), closeTo(MuseDeepTone.page, 0.6));
+      expect(museTone(black.scaffoldBackgroundColor), lessThan(museTone(dark.scaffoldBackgroundColor)));
       expect(dark.scaffoldBackgroundColor, MuseSurface.page.color(dark.colorScheme));
       expect(dark.scaffoldBackgroundColor.toARGB32(), isNot(0xFF000000));
       final light = AppTheme(AppThemeMode.black, '').lightTheme(null);
@@ -137,8 +139,8 @@ void main() {
       expect(c.read(themePreferencesProvider), AppThemeMode.black);
       final sem = tester.widget<Semantics>(find.ancestor(of: find.byKey(const ValueKey('color_choice_black')), matching: find.byType(Semantics)).first);
       expect(sem.properties.selected, isTrue);
-      // the theme the app builds for 纯黑 paints the page true black
-      expect(AppTheme(c.read(themePreferencesProvider), '').darkTheme(null).scaffoldBackgroundColor.toARGB32(), 0xFF000000);
+      // the theme the app builds for 纯黑（1.35.0 深色）paints the page near black
+      expect(museTone(AppTheme(c.read(themePreferencesProvider), '').darkTheme(null).scaffoldBackgroundColor), closeTo(MuseDeepTone.page, 0.6));
     });
   });
 

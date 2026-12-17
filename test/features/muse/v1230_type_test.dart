@@ -15,8 +15,9 @@ void main() {
       MuseTextLevel.headline: (17.0, 22.0, FontWeight.w600),
       MuseTextLevel.body: (16.0, 24.0, FontWeight.w400),
       MuseTextLevel.secondary: (14.0, 20.0, FontWeight.w400),
-      MuseTextLevel.footnote: (13.0, 18.0, FontWeight.w400),
-      MuseTextLevel.tag: (11.0, 14.0, FontWeight.w500),
+      // 1.35.0：最小字号上调（footnote 13/18 → 14/20，tag 11/14 → 12/16，设计规格 §1.1）
+      MuseTextLevel.footnote: (14.0, 20.0, FontWeight.w400),
+      MuseTextLevel.tag: (12.0, 16.0, FontWeight.w500),
     };
     expect(MuseTextLevel.values.toSet(), spec.keys.toSet());
     for (final e in spec.entries) {
@@ -24,7 +25,7 @@ void main() {
     }
   });
 
-  test('中文档最小 13、只用 400 / 600；只有 tag 小于 13，且是 Inter', () {
+  test('中文档最小 14（1.35.0，原 13）、只用 400 / 600；只有 tag 小于 14，且是 Inter', () {
     for (final l in MuseTextLevel.values) {
       if (l == MuseTextLevel.tag) continue;
       expect(l.size, greaterThanOrEqualTo(MuseTextLevel.cjkMin), reason: l.name);
@@ -41,7 +42,7 @@ void main() {
     expect(MuseTextLevel.tag.style(ctx).fontFamily, MuseFont.family);
     expect(MuseTextLevel.body.style(ctx).fontFamily, isNull);
     // ignore: deprecated_member_use_from_same_package
-    expect(MuseType.caption(ctx).fontSize, 13);
+    expect(MuseType.caption(ctx).fontSize, 14); // 1.35.0：13 → 14
     // ignore: deprecated_member_use_from_same_package
     expect(MuseType.body(ctx).fontSize, 16);
     // ignore: deprecated_member_use_from_same_package
@@ -50,21 +51,22 @@ void main() {
     expect(MuseType.largeTitle(ctx).fontWeight, FontWeight.w600);
   });
 
-  test('列表行与底栏引用令牌：标题 16/24、副文字与底栏标签 13、未选中 400', () {
+  test('列表行与底栏引用令牌：标题 16/24、副文字与底栏标签 14（1.35.0）、未选中 400', () {
     final theme = AppTheme(AppThemeMode.light, 'MuseHei').lightTheme(null);
     expect(theme.listTileTheme.titleTextStyle!.fontSize, MuseTextLevel.body.size);
     expect(theme.listTileTheme.subtitleTextStyle!.fontSize, MuseTextLevel.footnote.size);
     final nav = theme.navigationBarTheme.labelTextStyle!;
-    expect(nav.resolve({})!.fontSize, 13);
+    expect(nav.resolve({})!.fontSize, MuseTextLevel.footnote.size);
     expect(nav.resolve({})!.fontWeight, FontWeight.w400);
     expect(nav.resolve({WidgetState.selected})!.fontWeight, FontWeight.w600);
-    expect(theme.navigationRailTheme.unselectedLabelTextStyle!.fontSize, 13);
+    expect(theme.navigationRailTheme.unselectedLabelTextStyle!.fontSize, MuseTextLevel.footnote.size);
   });
 
   test('代码里不再有中文用的 500 / 700（数字的 Inter 例外写在白名单）', () {
     const allowed = {
       'lib/features/muse/widget/muse_tokens.dart', // MuseType.number（Inter 数字 700）
       'lib/features/muse/home/muse_home_page.dart', // 协议标签、延迟数字、单位（Inter）
+      'lib/features/muse/widget/muse_split_flap.dart', // 1.35.0 翻页钟数字（Inter 700 等宽，设计规格 §1.1）
     };
     final hits = <String>[];
     for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {

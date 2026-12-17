@@ -79,6 +79,8 @@ const museSettingEntries = <MuseSettingEntry>[
   // 1.20.3：深浅色 / 纯黑 / 主题 / 外观 四条并成一条靠关键词命中（旧名都在关键词里）
   MuseSettingEntry('外观', MuseSettingPage.appearance, keywords: ['主题', '深色', '浅色', '夜间', '深浅色', '纯黑', '黑色', '配色']),
   MuseSettingEntry('深浅色', MuseSettingPage.appearance, keywords: ['深色模式', '浅色模式', '配色']),
+  // 1.35.0：纯黑并入深色；旧名「纯黑」那条留着（搜旧名先出旧名）
+  MuseSettingEntry('纯黑', MuseSettingPage.appearance, keywords: ['黑色', 'OLED', '省电', '深色模式', 'AMOLED', '配色', '深色']),
   MuseSettingEntry('深色', MuseSettingPage.appearance, keywords: ['纯黑', '黑色', 'OLED', '省电', '深色模式', 'AMOLED', '配色']),
   // 1.18.0 P6
   // 1.19.0 P5

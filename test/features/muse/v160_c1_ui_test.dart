@@ -62,10 +62,12 @@ void main() {
       expect(a.secondSeries.a, closeTo(0.45, 0.01));
     });
 
-    test('pure black lowers dark surfaces only', () {
+    test('pure black (1.35.0 深色) lowers the page to near black, dark surfaces only', () {
       final d = museSeededScheme(brightness: Brightness.dark, pureBlack: true);
-      expect(d.surface.toARGB32(), 0xFF000000);
-      expect(museTone(d.surfaceContainer), lessThan(MuseTone.darkCard));
+      // 1.35.0：近黑页面（明度 4，非纯黑）+ 深灰拟物卡（12）
+      expect(museTone(d.surface), closeTo(MuseDeepTone.page, 0.6));
+      expect(museTone(d.surface), lessThan(museTone(museSeededScheme(brightness: Brightness.dark).surface)));
+      expect(museTone(d.surfaceContainer), closeTo(MuseDeepTone.card, 0.6));
       final l = museSeededScheme(brightness: Brightness.light, pureBlack: true);
       expect(l.surface, museSeededScheme(brightness: Brightness.light).surface);
     });
@@ -105,10 +107,10 @@ void main() {
   });
 
   test('type ladder line heights', () {
-    // 1.23.0 P4：13 档合并为 7 档；正文 16/24，标签 11/14
+    // 1.23.0 P4：13 档合并为 7 档；正文 16/24，标签 11/14；1.35.0 标签 12/16
     expect(MuseTextLevel.values.length, 7);
     expect(MuseTextLevel.body.size, 16);
-    expect(MuseTextLevel.tag.lineHeight, 14);
+    expect(MuseTextLevel.tag.lineHeight, 16);
   });
 
   testWidgets('MuseCard nests one level up and shows selection by outline', (t) async {
