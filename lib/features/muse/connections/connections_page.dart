@@ -38,7 +38,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// Row height of a connection (fixed: the list uses itemExtent).
 /// 1.23.0 P4：主文字 body 行高 21 → 24，行高加 4（320 宽、字号 1.3 时不溢出）。
-const museConnRowHeight = MuseSize.rowMin + MuseSpace.s16 + MuseSpace.s4;
+/// 1.35.0：字阶统一后 footnote 行高略增，再加 4（320 宽、字号 1.3 时仍不溢出）。
+const museConnRowHeight = MuseSize.rowMin + MuseSpace.s16 + MuseSpace.s8;
 
 final museConnSortProvider = StateProvider<MuseConnSort>((ref) => MuseConnSort.speed);
 

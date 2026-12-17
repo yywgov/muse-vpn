@@ -18,6 +18,7 @@ import 'package:hiddify/features/muse/logic/resources.dart' show museCoreRelease
 import 'package:hiddify/features/muse/logic/settings_index.dart';
 import 'package:hiddify/features/muse/logic/stats_tools.dart';
 import 'package:hiddify/features/muse/logic/subscription_bar.dart';
+import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart' show MuseGroupedBody;
 import 'dart:async';
 
@@ -363,11 +364,13 @@ void main() {
 
     test('migration 3→4 hides 内网 IP once, leaves everything else (removed settings are ignored, not deleted)', () {
       final prefs = <String, Object?>{'muse_prefs_version': 3, 'muse_home_tiles_hidden': 'adblock', 'muse_text_scale_on': true, 'muse_color_style': 'vibrant'};
-      expect(musePrefsMigrate(prefs), 4);
+      // 1.35.0：迁移链延到 5（4→5 配色迁移），3→4 的效果不变
+      expect(musePrefsMigrate(prefs), musePrefsVersionCurrent);
+      expect(musePrefsVersionCurrent, 5);
       expect(prefs['muse_home_tiles_hidden'], 'adblock,lanip');
       expect(prefs['muse_text_scale_on'], true);
       expect(prefs['muse_color_style'], 'vibrant');
-      expect(musePrefsMigrate(prefs), 4);
+      expect(musePrefsMigrate(prefs), musePrefsVersionCurrent);
       expect(prefs['muse_home_tiles_hidden'], 'adblock,lanip');
       final fresh = <String, Object?>{'muse_prefs_version': 3};
       musePrefsMigrate(fresh);
@@ -535,41 +538,33 @@ void main() {
         final ctx = t.element(find.byType(MuseNodeCard).first);
         final mt = MuseTheme.of(ctx);
         final scheme = Theme.of(ctx).colorScheme;
-        ({TextStyle number, Color? dot})? delayOf(String tag, String number) {
+        // 1.35.0 需求 6/15：卡上的延迟改为翻牌格（MuseFlipCell，等宽、不着色），状态只靠前面的彩色圆点
+        // （绿=低、橙=中、红=高）；断言随改为「翻牌格里的数字 + 圆点颜色」
+        ({String number, Color? dot})? delayOf(String tag, String number) {
           final card = find.ancestor(of: find.text(museStripFlags(tag)), matching: find.byType(MuseNodeCard));
           if (card.evaluate().isEmpty) return null;
-          for (final e in find.descendant(of: card.first, matching: find.byType(RichText)).evaluate()) {
-            final kids = <InlineSpan>[];
-            (e.widget as RichText).text.visitChildren((k) {
-              kids.add(k);
-              return true;
-            });
-            final numSpan = kids.whereType<TextSpan>().where((k) => k.text == number).firstOrNull;
-            if (numSpan == null) continue;
-            final row = find.ancestor(of: find.byWidget(e.widget), matching: find.byType(Row)).first;
-            final dot = find.descendant(of: row, matching: find.byKey(const ValueKey('node_delay_dot')));
-            Color? dotColor;
-            if (dot.evaluate().isNotEmpty) {
-              dotColor = (t.widget<Container>(dot).decoration! as BoxDecoration).color;
-            }
-            return (number: numSpan.style!, dot: dotColor);
+          final cell = find.descendant(of: card.first, matching: find.byKey(const ValueKey('node_card_delay')));
+          if (cell.evaluate().isEmpty) return null;
+          final text = t.widget<MuseFlipCell>(cell).text;
+          if (text != number) return null;
+          final dot = find.descendant(of: card.first, matching: find.byKey(const ValueKey('node_card_dot')));
+          Color? dotColor;
+          if (dot.evaluate().isNotEmpty) {
+            dotColor = (t.widget<Container>(dot).decoration! as BoxDecoration).color;
           }
-          return null;
+          return (number: text, dot: dotColor);
         }
 
+        expect(mt.text1, isNotNull);
+        expect(scheme.errorText, isNotNull);
         final fast = delayOf('🇭🇰 香港 01', '42')!;
-        expect(fast.number.color, mt.text1);
-        expect(fast.number.fontWeight, FontWeight.w600);
-        expect(fast.number.fontFeatures, MuseType.tabular);
         expect(fast.dot, MusePalette.green);
         final slow = delayOf('🇺🇸 洛杉矶 01', '386')!;
-        expect(slow.number.color, scheme.warningText);
         expect(slow.dot, MusePalette.orange);
         final bad = delayOf('🇹🇼 台北 01', '652')!;
-        expect(bad.number.color, scheme.errorText);
         expect(bad.dot, MusePalette.red);
-        final dot = find.byKey(const ValueKey('node_delay_dot')).first;
-        expect(t.getSize(dot), const Size(MuseHomeA.delayDot, MuseHomeA.delayDot));
+        final dot = find.byKey(const ValueKey('node_card_dot')).first;
+        expect(t.getSize(dot), const Size(MuseSize.dot, MuseSize.dot));
         _clean(t);
         await _done(t);
       });
@@ -584,8 +579,8 @@ void main() {
           expect(find.textContaining('自动最快'), findsWidgets);
           expect(find.byType(MuseNodeCard), findsWidgets);
           expect(find.byType(MuseNodeRow), findsNothing);
-          // the selected card: tick + accent fill
-          expect(find.byKey(const ValueKey('node_card_tick')), findsOneWidget);
+          // the selected card: 1.35.0 需求 6 选中卡整张翻成反色面（不再有勾）
+          expect(find.byKey(const ValueKey('node_card_selected')), findsOneWidget);
           expect(find.byKey(const ValueKey('node_test_button')), findsOneWidget);
           // 1.20.1：标题下不再有「订阅名 · N 个节点」；搜索 / 测速 / ⋯ 右对齐，左侧不留文字；「自动最快」不带数字
           expect(find.textContaining('个节点'), findsNothing);
@@ -622,28 +617,38 @@ void main() {
       await _done(t);
     });
 
+    // 1.35.0 需求 3/6：正面只留 国旗+国家、节点名、延迟（协议标签移到详情面「传输」），选中卡翻成反色面
     testWidgets('a card: region, bold name, protocol tag, coloured delay + small ms', (t) async {
       SharedPreferences.setMockInitialValues({});
-      await t.pumpWidget(MaterialApp(
-        home: Scaffold(
-          body: SizedBox(
-            width: 170,
-            height: museNodeCardExtentA((v) => v),
-            child: MuseNodeCard(
-              proxy: OutboundInfo(tag: 'x', tagDisplay: '🇺🇸 DediRock-HY2', type: 'hysteria2', urlTestDelay: 167, urlTestTime: Timestamp.fromDateTime(DateTime.now())),
-              since: null,
-              selected: true,
-              onTap: () {},
+      await t.pumpWidget(ProviderScope(
+        child: MaterialApp(
+          home: Scaffold(
+            // 1.35.0：节点卡按内容定高（详情面变高、同行拉齐），不再塞进固定高度
+            body: Align(
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+              width: 170,
+              child: MuseNodeCard(
+                proxy: OutboundInfo(tag: 'x', tagDisplay: '🇺🇸 DediRock-HY2', type: 'hysteria2', urlTestDelay: 167, urlTestTime: Timestamp.fromDateTime(DateTime.now())),
+                since: null,
+                selected: true,
+                onTap: () {},
+              ),
+            ),
             ),
           ),
         ),
       ));
+      await t.pumpAndSettle();
       expect(find.text('DediRock-HY2'), findsOneWidget);
       expect(find.text('美国'), findsOneWidget);
-      expect(find.byKey(const ValueKey('node_protocol_tag')), findsOneWidget);
-      expect(find.byKey(const ValueKey('node_card_tick')), findsOneWidget);
-      expect(find.textContaining('167'), findsOneWidget);
+      expect(find.byKey(const ValueKey('node_protocol_tag')), findsNothing, reason: '正面不再有协议标签');
+      expect(find.byKey(const ValueKey('node_card_selected')), findsOneWidget);
+      expect(t.widget<MuseFlipCell>(find.byKey(const ValueKey('node_card_delay'))).text, '167');
+      expect(find.text('ms'), findsOneWidget);
       expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+      await t.pump(const Duration(seconds: 5));
     });
 
     test('the sheet and the side column keep rows; layout menu item gone from the page', () {

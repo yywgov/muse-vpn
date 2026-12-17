@@ -24,6 +24,7 @@ import 'package:hiddify/features/muse/widget/muse_common.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/hiddifycore/generated/google/protobuf/timestamp.pb.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
+import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -231,9 +232,11 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byKey(const ValueKey('home_node_list')), findsOneWidget);
       // 1.11.0 (A): two-column cards; the node in use has a filled, outlined card with a tick
+      // 1.35.0 需求 6：选中卡翻成反色面（不再有勾）
       expect(find.byKey(const ValueKey('node_card_selected')), findsOneWidget);
-      expect(find.byKey(const ValueKey('node_card_tick')), findsOneWidget);
-      expect(find.text('86 ms', findRichText: true), findsWidgets);
+      // 1.35.0 需求 15：延迟数字是翻牌格（每字一块），单位 ms 另起
+      expect(find.byWidgetPredicate((w) => w is MuseFlipCell && w.text == '86'), findsWidgets);
+      expect(find.text('ms'), findsWidgets);
       expect(find.text('超时', findRichText: true), findsOneWidget);
       await _shot(tester, 'phone-$label-nodes');
       await _done(tester);
@@ -244,7 +247,8 @@ void main() {
     await _pump(tester, page: const MuseHomePage(), brightness: Brightness.light, size: phone, connected: false);
     expect(tester.takeException(), isNull);
     expect(find.text('未连接'), findsWidgets);
-    expect(find.byKey(const ValueKey('home_current_node')), findsOneWidget);
+    // 1.35.0 需求 1/17：浮条删去，节点在出发板「节点」行就地切换
+    expect(find.byKey(const ValueKey('home_board_node')), findsOneWidget);
     await _shot(tester, 'phone-light-home-disconnected');
     await _done(tester);
   });

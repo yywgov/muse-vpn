@@ -222,7 +222,8 @@ void main() {
       expect(museNodeSemanticsLabel('香港 01', '85 ms', selected: false), '节点 香港 01，延迟 85 ms');
       expect(museNodeSemanticsLabel('日本', '', selected: true), '当前节点，节点 日本');
       final src = _src('lib/features/muse/nodes/node_rows.dart');
-      expect(src, contains("hint: selected ? null : '点按切换到这个节点'"));
+      // 1.35.0：节点卡改为 StatefulWidget（翻牌），读的是 widget.selected
+      expect(src, contains("hint: widget.selected ? null : '点按切换到这个节点'"));
     });
 
     test('the big connect switch speaks 连接 / 断开 / 取消连接', () {

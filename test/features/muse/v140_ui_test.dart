@@ -261,10 +261,11 @@ void main() {
   testWidgets('settings has the 1.10.0 rows (节点 / 分流 / 统计 moved off the home page)', (tester) async {
     await _pump(tester, page: const SettingsPage(), brightness: Brightness.light, size: phone, tab: 3);
     // 1.25.0：设置首页直接四组（连接 / 订阅与节点 / 外观与隐私 / 帮助与关于），去掉一级中转页；活动在底栏「流量」
-    for (final k in ['settings_search', 'settings_section_connect', 'settings_section_subs', 'settings_section_look', 'settings_network', 'settings_auto_connect', 'settings_resources']) {
+    // 1.35.0 需求 11：底栏「流量」去掉，活动（连接 / 统计）入口回到设置（功能不删）
+    for (final k in ['settings_search', 'settings_section_connect', 'settings_section_subs', 'settings_section_look', 'settings_network', 'settings_auto_connect', 'settings_resources', 'settings_activity', 'settings_rules']) {
       expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
     }
-    for (final k in ['settings_group_net', 'settings_group_subs', 'settings_group_about', 'settings_activity', 'settings_rules', 'settings_backup']) {
+    for (final k in ['settings_group_net', 'settings_group_subs', 'settings_group_about', 'settings_backup']) {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
     }
     // 1.11.0: 备份与同步 removed (导出 / 导入配置 on 关于)
