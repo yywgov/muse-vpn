@@ -39,6 +39,7 @@ import 'package:hiddify/features/muse/settings/settings_search.dart';
 import 'package:hiddify/features/muse/settings/theme_preview_page.dart';
 import 'package:hiddify/features/muse/settings/diagnose_sheet.dart' show museDiagnosePath, museDiagnoseLocation;
 import 'package:hiddify/features/muse/settings/wifi_mode_page.dart' show MuseWifiRulesPage;
+import 'package:hiddify/features/muse/traffic/traffic_page.dart' show museRulesPageTitle, museTrafficRulesLocation;
 import 'package:hiddify/features/settings/data/config_option_repository.dart' show ConfigOptions;
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
@@ -200,6 +201,19 @@ class SettingsPage extends HookConsumerWidget {
                   subtitleMaxLines: 1,
                   chevron: true,
                   onTap: () => musePushPage(context, const MuseResourcesPage()),
+                ),
+                // 1.35.0：流量栏删去，原来的「规则」与「连接」两段回到这里（功能不删）
+                MuseTile(
+                  key: const ValueKey('settings_rules'),
+                  title: museRulesPageTitle,
+                  chevron: true,
+                  onTap: () => context.go(museTrafficRulesLocation),
+                ),
+                MuseTile(
+                  key: const ValueKey('settings_activity'),
+                  title: '活动',
+                  chevron: true,
+                  onTap: () => context.go(museActivityLocation(MuseActivityTab.connections)),
                 ),
               ],
             ),
@@ -405,25 +419,3 @@ class MuseStatusDot extends StatelessWidget {
   );
 }
 
-/// 1.33.0：设置首页每一行前的图标底——主题色 12% 淡底 + 圆角方块 + 主题色图标（原来是灰色裸图标，一排灰，看不出层次）。
-class MuseIconBadge extends StatelessWidget {
-  const MuseIconBadge(this.icon, {super.key});
-
-  static const box = 32.0;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = Theme.of(context).colorScheme.primary;
-    return Container(
-      width: box,
-      height: box,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: c.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(MuseSpace.s8 + 2),
-      ),
-      child: Icon(icon, size: MuseIconSize.small, color: c),
-    );
-  }
-}

@@ -5,7 +5,6 @@
 
 import 'dart:math';
 
-import 'package:flutter/foundation.dart' show clampDouble;
 import 'package:flutter/material.dart';
 import 'package:material_color_utilities/material_color_utilities.dart';
 
@@ -260,25 +259,33 @@ Color museSwitchThumbOn(Color primary, Color onPrimary) {
   return (primary, museOnExact(primary));
 }
 
-Color _shift(Color c, double delta) {
-  final h = Hct.fromInt(c.toARGB32());
-  return Color(Hct.from(h.hue, h.chroma, clampDouble(h.tone + delta, 0, 100)).toInt());
+
+/// 1.35.0 深色（原纯黑并入）：近黑页面 + 深灰拟物卡（锤子式：卡片比页面亮一档、浮起靠柔影与顶边高光）。
+/// 色相跟主题色的中性阶走，色度压到 ≤ [MuseDeepTone.chroma]，几乎是中性灰。
+ColorScheme _pureBlack(ColorScheme s) {
+  final hue = Hct.fromInt(s.surface.toARGB32()).hue;
+  Color t(double tone) => Color(Hct.from(hue, MuseDeepTone.chroma, tone).toInt());
+  return s.copyWith(
+    surface: t(MuseDeepTone.page),
+    surfaceDim: t(MuseDeepTone.page),
+    surfaceContainerLowest: t(MuseDeepTone.page),
+    surfaceContainerLow: t(MuseDeepTone.low),
+    surfaceContainer: t(MuseDeepTone.card),
+    surfaceContainerHigh: t(MuseDeepTone.block),
+    surfaceContainerHighest: t(MuseDeepTone.inset),
+    surfaceBright: t(MuseDeepTone.bright),
+  );
 }
 
-ColorScheme _pureBlack(ColorScheme s) {
-  final shift = Hct.fromInt(s.surface.toARGB32()).tone;
-  Color lower(Color c) => _shift(c, -shift);
-  const black = Color(0xFF000000);
-  return s.copyWith(
-    surface: black,
-    surfaceDim: black,
-    surfaceContainerLowest: black,
-    surfaceContainerLow: lower(s.surfaceContainerLow),
-    surfaceContainer: lower(s.surfaceContainer),
-    surfaceContainerHigh: lower(s.surfaceContainerHigh),
-    surfaceContainerHighest: lower(s.surfaceContainerHighest),
-    surfaceBright: lower(s.surfaceBright),
-  );
+/// 1.35.0 深色表面阶（HCT 明度）：页面 4（近黑，非纯黑）/ 卡片 12 / 内嵌 17 / 凹槽 22。
+abstract final class MuseDeepTone {
+  static const chroma = 1.5;
+  static const page = 4.0;
+  static const low = 8.0;
+  static const card = 12.0;
+  static const block = 17.0;
+  static const inset = 22.0;
+  static const bright = 26.0;
 }
 
 /// Tone of a colour (0 = black, 100 = white).

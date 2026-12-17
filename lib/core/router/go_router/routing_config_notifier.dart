@@ -188,6 +188,12 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
             return '/nodes';
           },
         ),
+        // 1.35.0：旧的 /traffic[/…][?…]（1.22–1.34 的流量栏）→ /settings/traffic[/…]（查询参数保留）
+        GoRoute(
+          path: '/traffic',
+          redirect: (_, state) => museOldTrafficLocation(state.uri),
+          routes: <GoRoute>[GoRoute(path: ':rest(.*)', redirect: (_, state) => museOldTrafficLocation(state.uri))],
+        ),
         StatefulShellRoute.indexedStack(
           builder: (_, state, navigationShell) => MyAdaptiveLayout(
             navigationShell: navigationShell,
@@ -215,32 +221,6 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
                 ),
               ],
             ),
-            // 1.22.0 F1-A：流量（连接 / 规则）
-            StatefulShellBranch(
-              routes: <GoRoute>[
-                GoRoute(
-                  name: museTrafficRoute,
-                  path: museTrafficPath,
-                  builder: (_, state) => FocusScope(
-                    node: branchesScope['traffic'],
-                    child: MuseTrafficPage(
-                      seg: MuseTrafficSeg.fromKey(state.uri.queryParameters['seg']),
-                      tab: MuseActivityTab.fromKey(state.uri.queryParameters['tab']),
-                    ),
-                  ),
-                  routes: <GoRoute>[
-                    ...rulesChildren,
-                    // 1.20.3：分应用代理进了分流规则页；1.22.0：随规则搬到 /traffic/per-app（旧 /settings/per-app 跳过来）
-                    _slide(
-                      'perAppProxy',
-                      'per-app',
-                      (_) => const PerAppProxyPage(),
-                      routes: [_slide('appList', 'app-list', (_) => const AppListPage())],
-                    ),
-                  ],
-                ),
-              ],
-            ),
             StatefulShellBranch(
               routes: <GoRoute>[
                 GoRoute(
@@ -248,6 +228,24 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
                   path: '/settings',
                   builder: (_, _) => FocusScope(node: branchesScope['settings'], child: const SettingsPage()),
                   routes: <GoRoute>[
+                    // 1.35.0：流量栏删去，活动（连接 / 日志 / DNS / 统计）与分流规则回到设置下：/settings/traffic?seg=…
+                    GoRoute(
+                      name: museTrafficRoute,
+                      path: 'traffic',
+                      builder: (_, state) => MuseTrafficPage(
+                        seg: MuseTrafficSeg.fromKey(state.uri.queryParameters['seg']),
+                        tab: MuseActivityTab.fromKey(state.uri.queryParameters['tab']),
+                      ),
+                      routes: <GoRoute>[
+                        ...rulesChildren,
+                        _slide(
+                          'perAppProxy',
+                          'per-app',
+                          (_) => const PerAppProxyPage(),
+                          routes: [_slide('appList', 'app-list', (_) => const AppListPage())],
+                        ),
+                      ],
+                    ),
                     GoRoute(
                       path: 'per-app',
                       redirect: (_, state) => museTrafficSubLocation(state.uri),
@@ -285,6 +283,12 @@ class RoutingConfigNotifier extends _$RoutingConfigNotifier {
       ],
     );
   }
+}
+
+/// 1.35.0：1.22–1.34 流量栏的地址 /traffic… → /settings/traffic…（查询参数保留）。
+String museOldTrafficLocation(Uri old) {
+  final path = old.path.replaceFirst(RegExp(r'^/traffic'), museTrafficPath);
+  return old.hasQuery ? '$path?${old.query}' : path;
 }
 
 /// 1.20.3：旧的 /nodes/routing-options[/…][?routeRule=] → 我的规则（查询参数保留）。

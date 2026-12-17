@@ -33,7 +33,6 @@ class MuseAppearancePage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = ref.watch(museColorChoiceProvider);
     return MuseScaffold(
       title: '外观',
       body: MuseGroupedBody(
@@ -44,7 +43,7 @@ class MuseAppearancePage extends HookConsumerWidget {
           // 1.25.0 配色：浅色 / 纯黑 / 暖纸
           const MuseSection(header: '配色', children: [MuseColorChoicePicker()]),
           // 主题色紧跟配色；暖纸用自带配色，主题色不生效，整块不显示
-          if (!colors.ownPalette) const MuseSection(key: ValueKey('appearance_accent'), header: '主题色', children: [MuseAccentPicker()]),
+          const MuseSection(key: ValueKey('appearance_accent'), header: '主题色', children: [MuseAccentPicker()]),
           // 1.10.0: the platform rows that used to be groups on the 设置 home page
           // 1.20.3：Android「通知与图标」搬到 设置 › 隐私与通知
           if (windows ?? PlatformUtils.isWindows) MuseWindowsWindowSection(advancedOpen: windowAdvancedOpen),

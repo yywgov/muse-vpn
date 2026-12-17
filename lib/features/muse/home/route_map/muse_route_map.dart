@@ -24,12 +24,18 @@ import 'package:flutter/services.dart';
 import 'package:hiddify/features/muse/home/route_map/route_countries.dart';
 import 'package:hiddify/features/muse/home/route_map/route_geo.dart';
 import 'package:hiddify/features/muse/home/route_map/route_share.dart';
+import 'package:hiddify/features/muse/home/route_map/world_map.dart';
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 
 /// 弧线图动效时长。
 abstract final class MuseRouteMotion {
+  /// 1.35.0 虚线弧线：一段长、间隔（逻辑像素）与线宽倍数
+  static const dash = 6.0;
+  static const dashGap = 4.0;
+  static const dashWidth = 0.75;
+
   /// 弧线画出的上限（1.21.0 方向 B：900ms；1.23.0 N22 三拍：720ms，实际时长按距离算，见 [museArcDrawDuration]）
   static const draw = Duration(milliseconds: 720);
 
@@ -355,9 +361,20 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
   MuseMapView? _viewNow() {
     final a = _viewFrom;
     final b = _viewTo;
-    if (a == null || b == null || _view.value >= 1) return b;
-    return museViewLerp(a, b, MuseRouteMotion.curve.transform(_view.value));
+    final v = a == null || b == null || _view.value >= 1 ? b : museViewLerp(a, b, MuseRouteMotion.curve.transform(_view.value));
+    // 1.35.0：用户拖动平移的经度偏移（换节点 / 换取景时归零）
+    return v == null || _pan == 0 ? v : v.centered(v.center + _pan);
   }
+
+  /// 1.35.0 拖动平移：经度偏移（度）与是否正在拖
+  double _pan = 0;
+  bool _dragging = false;
+
+  /// 测试用：当前平移量（度）。
+  double get pan => _pan;
+
+  /// 1.35.0 国家轮廓（实心底图）；为 null 时退回点阵
+  MuseWorldShapes? _shapes;
 
   /// 1.20.1：过渡起止两个取景的底图抽稀档位（交叉淡化用；静止时两者相等）
   int? _kFrom;
@@ -394,6 +411,7 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
     if (size == null || _viewTo == null) return;
     final target = _targetView(size);
     if (target == _viewTo) return;
+    _pan = 0;
     if (_instant) {
       _viewFrom = _viewTo = target;
       _kFrom = _kTo = _strideFor(target, size);
@@ -485,6 +503,12 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
   @override
   void initState() {
     super.initState();
+    _shapes = museWorldShapesLoaded;
+    if (_shapes == null) {
+      museLoadWorldShapes().then((d) {
+        if (mounted && d != null) setState(() => _shapes = d);
+      });
+    }
     _dots = widget.dots ?? _dotsLoaded;
     if (_dots == null) {
       museLoadWorldDots().then((d) {
@@ -697,7 +721,17 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
             builder: (context, c) {
               final w = c.maxWidth.isFinite ? c.maxWidth : 0.0;
               final h = widget.height ?? museRouteMapHeight(w, widget.aspectRatio, widget.maxHeight);
-              return SizedBox(
+              // 1.35.0：横向拖动平移（只在拖动时逐帧重画路径，松手后回到预渲染图）
+              return GestureDetector(
+                key: const ValueKey('muse_route_map_pan'),
+                behavior: HitTestBehavior.opaque,
+                onHorizontalDragStart: _shapes == null ? null : (_) => setState(() => _dragging = true),
+                onHorizontalDragUpdate: _shapes == null || w <= 0
+                    ? null
+                    : (d) => setState(() => _pan = museWrapLon(_pan - d.delta.dx / w * (_viewTo?.span ?? 360), center: 0)),
+                onHorizontalDragEnd: _shapes == null ? null : (_) => setState(() => _dragging = false),
+                onHorizontalDragCancel: _shapes == null ? null : () => setState(() => _dragging = false),
+                child: SizedBox(
                 key: const ValueKey('muse_route_map_box'),
                 width: w,
                 height: h,
@@ -723,10 +757,17 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
                         // during a reframe the dots are drawn straight (one draw call per frame); at rest
                         // they are the one pre-rendered image of the final view
                         final moving = _view.isAnimating;
-                        final img = dots == null || size.isEmpty || moving
+                        // 1.35.0：有国家轮廓时画实心国家（静止一张图、拖动 / 取景过渡中直接画路径）
+                        final shapes = _shapes;
+                        final world = museWorldColors(scheme, bg, dotColor);
+                        final img = shapes != null || dots == null || size.isEmpty || moving
                             ? null
                             : museDotMapImage(dots, size, dpr, dotColor, view: view, share: share);
-                        final Widget? base = img != null
+                        final Widget? base = shapes != null && !size.isEmpty
+                            ? (moving || _dragging
+                                  ? CustomPaint(key: const ValueKey('muse_world_moving'), painter: MuseWorldPainter(shapes: shapes, view: view, colors: world))
+                                  : CustomPaint(key: const ValueKey('muse_world_base'), painter: _ImagePainter(museWorldImage(shapes, size, dpr, world, view))))
+                            : img != null
                             ? CustomPaint(key: const ValueKey('muse_route_base'), painter: _ImagePainter(img))
                             : dots != null && moving
                             ? CustomPaint(
@@ -769,12 +810,13 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
                                   bg: bg,
                                 ),
                               ),
-                            if (dots != null && widget.highlightRegion != null)
+                            if ((dots != null || shapes != null) && widget.highlightRegion != null)
                               CustomPaint(
                                 key: const ValueKey('muse_route_highlight'),
                                 painter: _HighlightPainter(
                                   state: this,
                                   dots: dots,
+                                  shapes: shapes,
                                   view: view,
                                   color: museLinkedColor(
                                     scheme,
@@ -809,6 +851,7 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
                     );
                   },
                 ),
+              ),
               );
             },
           ),
@@ -935,6 +978,10 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
     ];
   }
 }
+
+/// 1.35.0 实心世界地图的颜色：陆地 = 点阵色（正文色淡）；国界 = 地图底色（细缝）；出口国 = 绿。
+MuseWorldColors museWorldColors(ColorScheme s, Color bg, Color dot) =>
+    MuseWorldColors(land: Color.alphaBlend(dot, bg), border: bg, lit: MusePalette.green);
 
 /// 1.19.2: the map's height for a card [width] wide — width / [aspectRatio], no more than [maxHeight]
 /// (computer windows); the map always spans the full width.
@@ -1102,9 +1149,13 @@ class _ArcPainter extends CustomPainter {
       return paint;
     }
 
-    // 三层柔光：宽淡底 + 中层 + 细亮芯（同一条 Path 画三次，不用模糊滤镜）
-    final layers = [layer(core * 4, 0.10), layer(core * 2, 0.22), layer(core, 0.95)];
-    final drawn = metric.extractPath(0, metric.length * progress);
+    // 1.35.0：一条虚线（设计规格 §3.1，参考图的虚线弧线），不再三层柔光
+    final layers = [layer(core * MuseRouteMotion.dashWidth, 0.95)];
+    final drawnTo = metric.length * progress;
+    final drawn = Path();
+    for (var at = 0.0; at < drawnTo; at += MuseRouteMotion.dash + MuseRouteMotion.dashGap) {
+      drawn.addPath(metric.extractPath(at, math.min(drawnTo, at + MuseRouteMotion.dash)), Offset.zero);
+    }
     final shifts = [-size.width * 360 / view.span, 0.0, size.width * 360 / view.span];
     // 1.19.2: an arc that runs past the map's east / west edge comes back in on the other side
     for (final dx in shifts) {
@@ -1617,18 +1668,28 @@ class _EndRingPainter extends CustomPainter {
 }
 
 class _HighlightPainter extends CustomPainter {
-  _HighlightPainter({required this.state, required this.dots, required this.view, required this.color, this.look})
+  _HighlightPainter({required this.state, required this.dots, required this.view, required this.color, this.look, this.shapes})
     : super(repaint: state._hl);
 
   final MuseMapLook? look;
 
   final MuseRouteMapState state;
-  final MuseWorldDots dots;
+  final MuseWorldDots? dots;
+
+  /// 1.35.0：有国家轮廓时整块着色
+  final MuseWorldShapes? shapes;
   final MuseMapView view;
   final Color color;
 
   void _region(Canvas canvas, Size size, String region, double alpha) {
     if (alpha <= 0) return;
+    final sh = shapes;
+    if (sh != null && sh.byCode(region) != null) {
+      museDrawLitCountry(canvas, size, sh, region, view, MusePalette.green, alpha);
+      return;
+    }
+    final dots = this.dots;
+    if (dots == null) return;
     final paint = Paint()..color = color.withValues(alpha: color.a * alpha);
     // 1.20.1 M9: a region's own city (the fading-out old country used the new node's city)
     final own = museCityForRegion(region)?.point ??
@@ -1650,5 +1711,5 @@ class _HighlightPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_HighlightPainter old) => old.color != color || old.view != view || old.dots != dots;
+  bool shouldRepaint(_HighlightPainter old) => old.color != color || old.view != view || old.dots != dots || old.shapes != shapes;
 }

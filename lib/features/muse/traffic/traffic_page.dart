@@ -6,13 +6,10 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
-import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/features/muse/activity/activity_page.dart';
 import 'package:hiddify/features/muse/settings/more_settings.dart' show MuseRoutingPage, MuseRoutingMoreMenu;
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
-import 'package:hiddify/features/muse/widget/muse_segmented.dart';
-import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// 流量页的两段。
@@ -31,7 +28,8 @@ enum MuseTrafficSeg {
 
 /// Route name / path of 流量 (a shell branch of its own).
 const museTrafficRoute = 'traffic';
-const museTrafficPath = '/traffic';
+/// 1.35.0：搬到设置下（/settings/traffic）；旧的 /traffic 跳过来。
+const museTrafficPath = '/settings/traffic';
 
 /// 打开流量页的「规则」段。
 const museTrafficRulesLocation = '$museTrafficPath?seg=rules';
@@ -50,41 +48,22 @@ class MuseTrafficPage extends HookConsumerWidget {
   /// the block of 连接 that opens first
   final MuseActivityTab tab;
 
+  /// 1.35.0：「流量」不再是底栏一栏（用户 2026-12-17 要求删掉流量页）。原来的两段功能不删，搬回设置：
+  /// 设置 › 活动（实时 / 日志 / DNS / 统计）与 设置 › 分流规则，各自一页、没有顶上的「连接 / 规则」分段。
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final current = useState(seg);
-    useEffect(() {
-      current.value = seg;
-      return null;
-    }, [seg, tab]);
-
-    final segmented = MuseSegmented<MuseTrafficSeg>(
-      key: const ValueKey('traffic_seg'),
-      values: MuseTrafficSeg.values,
-      selected: current.value,
-      label: (s) => s.title,
-      onChanged: (s) => current.value = s,
-    );
-    return MuseTrafficScope(
-      segmented: segmented,
-      child: switch (current.value) {
-        MuseTrafficSeg.connections => MuseActivityPage(key: const ValueKey('traffic_connections'), initial: tab),
-        MuseTrafficSeg.rules => MuseScaffold(
-          key: const ValueKey('traffic_rules'),
-          title: museTrafficTitle,
-          actions: const [MuseRoutingMoreMenu()],
-          body: MuseRoutingPage(
-            embedded: true,
-            header: Padding(
-              padding: EdgeInsets.fromLTRB(MuseSpace.page(context), 0, MuseSpace.page(context), MuseSpace.s8),
-              child: segmented,
-            ),
-          ),
-        ),
-      },
-    );
-  }
+  Widget build(BuildContext context, WidgetRef ref) => switch (seg) {
+    MuseTrafficSeg.connections => MuseActivityPage(key: const ValueKey('traffic_connections'), initial: tab),
+    MuseTrafficSeg.rules => const MuseScaffold(
+      key: ValueKey('traffic_rules'),
+      title: museRulesPageTitle,
+      actions: [MuseRoutingMoreMenu()],
+      body: MuseRoutingPage(embedded: true),
+    ),
+  };
 }
+
+/// 1.35.0：分流规则页的标题（设置里那一行同名）。
+const museRulesPageTitle = '分流规则';
 
 /// 1.22.0：活动的四块放在流量页里时，页标题改叫「流量」，顶上多一排「连接 / 规则」。
 class MuseTrafficScope extends InheritedWidget {

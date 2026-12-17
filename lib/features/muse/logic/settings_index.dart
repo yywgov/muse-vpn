@@ -77,14 +77,14 @@ class MuseSettingEntry {
 
 const museSettingEntries = <MuseSettingEntry>[
   // 1.20.3：深浅色 / 纯黑 / 主题 / 外观 四条并成一条靠关键词命中（旧名都在关键词里）
-  MuseSettingEntry('外观', MuseSettingPage.appearance, keywords: ['主题', '深色', '浅色', '夜间', '深浅色', '纯黑', '配色']),
+  MuseSettingEntry('外观', MuseSettingPage.appearance, keywords: ['主题', '深色', '浅色', '夜间', '深浅色', '纯黑', '黑色', '配色']),
   MuseSettingEntry('深浅色', MuseSettingPage.appearance, keywords: ['深色模式', '浅色模式', '配色']),
-  MuseSettingEntry('纯黑', MuseSettingPage.appearance, keywords: ['黑色', 'OLED', '省电', '深色模式', 'AMOLED', '配色']),
+  MuseSettingEntry('深色', MuseSettingPage.appearance, keywords: ['纯黑', '黑色', 'OLED', '省电', '深色模式', 'AMOLED', '配色']),
   // 1.18.0 P6
   // 1.19.0 P5
-  MuseSettingEntry('主题', MuseSettingPage.appearance, keywords: ['浅色', '纯黑', '暖纸', '配色', '皮肤', '米色', '纸']),
+  MuseSettingEntry('主题', MuseSettingPage.appearance, keywords: ['浅色', '深色', '纯黑', '暖纸', '配色', '皮肤']),
   // 1.20.3：深浅色、纯黑、主题合成「配色」一组；旧名字的条目放在前面，搜旧名先出旧名
-  MuseSettingEntry('配色', MuseSettingPage.appearance, keywords: ['深浅色', '深色模式', '浅色模式', '纯黑', '黑色', 'OLED', '省电', 'AMOLED', '主题', '暖纸', '皮肤', '米色', '纸']),
+  MuseSettingEntry('配色', MuseSettingPage.appearance, keywords: ['深浅色', '深色模式', '浅色模式', '纯黑', '黑色', 'OLED', '省电', 'AMOLED', '主题', '暖纸', '皮肤']),
   // 1.20.3：首页样式（新首页 / 经典首页）并入首页风格，「经典」是第四张
   MuseSettingEntry('首页风格', MuseSettingPage.appearance, keywords: ['细线', '航图', '地图', '留白', '数字', '经典', '风格', '首页外观', '密度', '大字时长', '首页样式', '经典首页', '旧首页']),
   MuseSettingEntry('首页样式', MuseSettingPage.appearance, keywords: ['新首页', '经典首页', '旧首页', '路由图', '弧线图', '地图', '首页', '首页风格']),

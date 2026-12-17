@@ -64,34 +64,25 @@ class MuseDepartureBoard extends ConsumerWidget {
     final cityShown = city.characters.take(MuseBoard.cityMax).toString();
     final protocol = item == null ? '' : (item.isGroup ? '自动' : museNodeProtocolShort(item));
     final colors = MuseFlapColors.of(scheme, board);
-    final caption = MuseTextLevel.footnote.style(context, color: mt.text2);
+    final subName = ref.watch(museActiveProfileNameProvider)?.trim() ?? '';
     Widget fit(Widget child, {AlignmentGeometry align = AlignmentDirectional.centerStart}) => FittedBox(fit: BoxFit.scaleDown, alignment: align, child: child);
-    Widget labelled(String text, Widget child) => Row(
-      children: [
-        SizedBox(
-          width: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: MuseBoard.maxScale).scale(MuseBoard.labelW),
-          child: Text(text, maxLines: 1, style: caption),
-        ),
-        Expanded(child: child),
-      ],
-    );
-    final summary = ['出口 $city', if (delayText.isNotEmpty) '延迟 $delayText 毫秒', '节点 ${label.text}', if (protocol.isNotEmpty) '协议 $protocol'].join('，');
-    return Semantics(
-      key: const ValueKey('home_board'),
-      container: true,
-      label: summary,
-      excludeSemantics: true,
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(pad, MuseBoard.padTop, pad, MuseBoard.padBottom),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
+    final summary = ['出口 $city', if (delayText.isNotEmpty) '延迟 $delayText 毫秒', if (subName.isNotEmpty) '订阅 $subName', '节点 ${label.text}', if (protocol.isNotEmpty) '协议 $protocol'].join('，');
+    return Padding(
+      padding: EdgeInsets.fromLTRB(pad, MuseBoard.padTop, pad, MuseBoard.padBottom),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(
+            key: const ValueKey('home_board'),
+            container: true,
+            label: summary,
+            excludeSemantics: true,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
                   child: fit(
-                    MuseSplitFlap(
+                    MuseFlipCell(
                       key: const ValueKey('home_board_city'),
                       text: cityShown,
                       colors: colors,
@@ -105,27 +96,19 @@ class MuseDepartureBoard extends ConsumerWidget {
                   ),
                 ),
                 const SizedBox(width: MuseSpace.s12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                // 延迟：彩色小点 + 三位翻牌 + ms（不再有「延迟 ms」小标题）
+                Row(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (delayText.isNotEmpty) ...[
-                          Container(
-                            key: const ValueKey('home_board_delay_dot'),
-                            width: MuseHomeA.delayDot,
-                            height: MuseHomeA.delayDot,
-                            decoration: BoxDecoration(color: MuseColors.delay(context, delay), shape: BoxShape.circle),
-                          ),
-                          const SizedBox(width: MuseSpace.s4 + MuseSpace.s4 / 2),
-                        ],
-                        Text('延迟 ms', maxLines: 1, style: caption),
-                      ],
+                    Container(
+                      key: const ValueKey('home_board_delay_dot'),
+                      width: MuseHomeA.delayDot,
+                      height: MuseHomeA.delayDot,
+                      decoration: BoxDecoration(color: delayText.isEmpty ? mt.text3 : MuseColors.delay(context, delay), shape: BoxShape.circle),
                     ),
-                    const SizedBox(height: MuseSpace.s4 + MuseSpace.s4 / 2),
+                    const SizedBox(width: MuseSpace.s8),
                     fit(
-                      MuseSplitFlap(
+                      MuseFlipCell(
                         key: const ValueKey('home_board_delay'),
                         text: delayText,
                         colors: colors,
@@ -139,29 +122,184 @@ class MuseDepartureBoard extends ConsumerWidget {
                       ),
                       align: AlignmentDirectional.centerEnd,
                     ),
+                    const SizedBox(width: MuseSpace.s4),
+                    Text('ms', style: MuseTextLevel.tag.style(context, color: mt.text2)),
                   ],
                 ),
               ],
             ),
-            const SizedBox(height: MuseBoard.sectionGap),
-            Divider(height: MuseSize.hairline, thickness: MuseSize.hairline, color: mt.hairline),
-            const SizedBox(height: MuseBoard.sectionGap),
-            labelled('节点', MuseSplitFlap(key: const ValueKey('home_board_node'), text: label.text, colors: colors, cells: false)),
-            if (protocol.isNotEmpty) ...[
-              const SizedBox(height: MuseBoard.rowGap),
-              labelled(
-                '协议',
-                Align(
-                  alignment: AlignmentDirectional.centerStart,
-                  child: fit(MuseSplitFlap(key: const ValueKey('home_board_protocol'), text: protocol, colors: colors)),
+          ),
+          const SizedBox(height: MuseBoard.sectionGap),
+          Divider(height: MuseSize.hairline, thickness: MuseSize.hairline, color: mt.hairline),
+          const SizedBox(height: MuseBoard.sectionGap),
+          // 1.35.0 出发板「订阅」「节点」两行：⇅ 就地弹出列表切换，不跳页（设计规格 §3.1）
+          if (subName.isNotEmpty) ...[
+            const MuseBoardSubRow(),
+            const SizedBox(height: MuseBoard.rowGap),
+          ],
+          MuseBoardNodeRow(text: label.text, flag: label.flag),
+          if (protocol.isNotEmpty) ...[
+            const SizedBox(height: MuseBoard.rowGap),
+            MuseBoardLabelled(
+              label: '协议',
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: fit(MuseFlipCell(key: const ValueKey('home_board_protocol'), text: protocol, colors: colors)),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// 出发板一行：左边固定宽的行名（订阅 / 节点 / 协议），右边内容。
+class MuseBoardLabelled extends StatelessWidget {
+  const MuseBoardLabelled({super.key, required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      SizedBox(
+        width: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: MuseBoard.maxScale).scale(MuseBoard.labelW),
+        child: Text(label, maxLines: 1, style: MuseTextLevel.secondary.style(context, color: MuseTheme.of(context).text2)),
+      ),
+      Expanded(child: child),
+    ],
+  );
+}
+
+/// 出发板的值框：凹槽底（比板面低一级）+ 值（headline）+ 右侧信号箭头 ⇅；点按弹出 [items]。
+class MuseBoardPickBox extends StatelessWidget {
+  const MuseBoardPickBox({super.key, required this.tapKey, required this.text, required this.items, required this.semantics, this.flag});
+
+  final Key tapKey;
+  final String text;
+  final String? flag;
+  final String semantics;
+  final List<MuseMenuItem> items;
+
+  @override
+  Widget build(BuildContext context) {
+    final mt = MuseTheme.of(context);
+    final shape = MuseShape.of(MuseDSRadius.md);
+    return MuseAnchorMenu(
+      items: items,
+      builder: (context, toggle) => Semantics(
+        button: true,
+        label: semantics,
+        excludeSemantics: true,
+        child: Material(
+          color: mt.inner,
+          shape: shape,
+          child: InkWell(
+            key: tapKey,
+            customBorder: shape,
+            onTap: items.isEmpty ? null : toggle,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: MuseBoard.pickH),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s12),
+                child: Row(
+                  children: [
+                    if (flag != null) ...[
+                      Text(flag!, style: const TextStyle(fontSize: MuseIconSize.flag, height: 1)),
+                      const SizedBox(width: MuseSpace.s8),
+                    ],
+                    Expanded(
+                      child: Text(
+                        text,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: MuseTextLevel.headline.style(context, color: mt.text1).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
+                      ),
+                    ),
+                    const SizedBox(width: MuseSpace.s8),
+                    const SignalArrow(kind: SignalArrowKind.swapVertical),
+                  ],
                 ),
               ),
-            ],
-          ],
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+/// 出发板「订阅」行：点 ⇅ 就地列出全部订阅，点一项切过去。
+class MuseBoardSubRow extends ConsumerWidget {
+  const MuseBoardSubRow({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final profiles = ref.watch(profilesNotifierProvider).valueOrNull ?? const <ProfileEntity>[];
+    final byId = {for (final p in profiles) p.id: p};
+    final ordered = [for (final id in museOrderIds(profiles.map((e) => e.id).toList(), ref.watch(MusePrefs.profileOrder))) ?byId[id]];
+    final name = ref.watch(museActiveProfileNameProvider)?.trim() ?? '';
+    return MuseBoardLabelled(
+      label: '订阅',
+      child: MuseBoardPickBox(
+        key: const ValueKey('home_board_sub'),
+        tapKey: const ValueKey('home_board_sub_pick'),
+        text: name,
+        semantics: '切换订阅，当前 $name',
+        items: [
+          for (final p in ordered)
+            MuseMenuItem(
+              label: p.name,
+              checked: p.active,
+              onTap: p.active ? () {} : () => unawaited(ref.read(profilesNotifierProvider.notifier).selectActiveProfile(p.id)),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 出发板「节点」行：点 ⇅ 就地列出当前分组的节点（带延迟），点一项切过去（内核 selector 热切换，不重连）。
+class MuseBoardNodeRow extends ConsumerWidget {
+  const MuseBoardNodeRow({super.key, required this.text, this.flag});
+
+  final String text;
+  final String? flag;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final group = ref.watch(museNodeGroupProvider).valueOrNull;
+    final since = ref.watch(museConnectedSinceProvider).valueOrNull;
+    final shown = ref.watch(museShownPickProvider);
+    final items = <MuseMenuItem>[
+      if (group != null)
+        for (final e in group.items)
+          MuseMenuItem(
+            label: museBoardPickLabel(museStripFlags(shown(museNodeName(e))), museFreshDelay(e, since), flag: museFlagEmoji(shown(museNodeName(e))) ?? museFlagEmoji(museNodeName(e))),
+            checked: e.tag == group.selected,
+            onTap: e.tag == group.selected ? () {} : () => unawaited(musePickNode(ref, group.tag, e.tag)),
+          ),
+    ];
+    return MuseBoardLabelled(
+      label: '节点',
+      child: MuseBoardPickBox(
+        key: const ValueKey('home_board_node'),
+        tapKey: const ValueKey('home_board_node_pick'),
+        text: text,
+        flag: flag,
+        semantics: '切换节点，当前 $text',
+        items: items,
+      ),
+    );
+  }
+}
+
+/// 节点列表里一项的文字：旗帜 名字 · 延迟（未测不写延迟）。
+String museBoardPickLabel(String name, int delay, {String? flag}) {
+  final d = museBoardDelay(delay);
+  return [if (flag != null) flag, name, if (d.isNotEmpty) '· $d ms'].join(' ');
 }
 
 /// 「换乘」时刻表的行：同一分组里除当前节点外、测过速的节点，按延迟从低到高取前 [MuseBoard.transferMax] 个。
@@ -203,7 +341,6 @@ class MuseTransferRows extends ConsumerWidget {
                 '换乘',
                 style: MuseTextLevel.headline.style(context, color: mt.text1, weight: FontWeight.w600),
               ),
-              Text('同一分组里延迟最低的几个', style: MuseTextLevel.footnote.style(context, color: mt.text2)),
             ],
           ),
         ),

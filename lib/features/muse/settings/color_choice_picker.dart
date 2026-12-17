@@ -1,4 +1,4 @@
-// 穿云 1.20.3 外观 › 配色；1.25.0 三张小预览（浅色 / 纯黑 / 暖纸），和首页风格同一种卡片。
+// 穿云 1.20.3 外观 › 配色；1.25.0 三张小预览；1.35.0 两张（浅色 / 深色），和首页风格同一种卡片。
 // 预览按各自配色现画（页面底、一张卡片、两行字、一个主题色按钮）。
 // 点一下即时生效，切换时沿用 1.19.0 的圆形揭开（只播一次，受动效档位控制）。
 // Part of 穿云 (GPLv3).
@@ -79,19 +79,17 @@ class MuseColorChoicePreview extends StatelessWidget {
   final MuseColorChoice choice;
 
   static ColorScheme schemeOf(MuseColorChoice c, Brightness b) {
-    final own = museThemeOwnScheme(c == MuseColorChoice.paper ? MuseThemeStyle.paper : MuseThemeStyle.auto);
-    if (own != null) return own;
     return museSeededScheme(
       seed: MusePalette.seed,
       brightness: b,
       style: MuseColorStyle.fromKey(MusePalette.colorStyle),
-      pureBlack: c == MuseColorChoice.black,
+      pureBlack: c == MuseColorChoice.dark,
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final first = schemeOf(choice, choice == MuseColorChoice.black ? Brightness.dark : Brightness.light);
+    final first = schemeOf(choice, choice == MuseColorChoice.dark ? Brightness.dark : Brightness.light);
     return CustomPaint(painter: MuseColorChoicePainter(first, null));
   }
 }

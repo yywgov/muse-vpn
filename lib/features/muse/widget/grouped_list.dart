@@ -158,7 +158,7 @@ class MuseGroupedBody extends StatelessWidget {
 /// 1.5.0: the footer (an explanation) is folded behind an ⓘ on the header row.
 /// Rows are separated by hairline dividers inset to the label column.
 class MuseSection extends HookWidget {
-  const MuseSection({super.key, this.header, this.headerTrailing, this.footer, required this.children, this.dividerIndent = 52});
+  const MuseSection({super.key, this.header, this.headerTrailing, this.footer, required this.children, this.dividerIndent = MuseSpace.s16});
 
   final String? header;
   final Widget? headerTrailing;
@@ -245,8 +245,12 @@ class MuseRowIcon extends StatelessWidget {
   Widget build(BuildContext context) => Icon(icon, size: MuseIconSize.regular, color: color ?? MuseTheme.of(context).text2);
 }
 
-Widget? _leadingOf(Widget? leading) =>
-    leading is Icon && leading.size == null && leading.color == null && leading.icon != null ? MuseRowIcon(leading.icon!) : leading;
+/// 1.35.0 清爽列表（设计规格 §3.3）：装饰性的前置图标（Icon、MuseIconBadge）不再显示；旗帜、应用图标等
+/// 带信息的前置部件照旧。
+Widget? _leadingOf(Widget? leading) => leading == null || museDecorativeLeading(leading) ? null : leading;
+
+/// 前置部件是不是只是装饰（一个图标 / 图标块）。
+bool museDecorativeLeading(Widget leading) => leading is Icon || leading is MuseIconBadge || leading is MuseRowIcon;
 
 /// A row with a title, an optional grey line and an optional trailing widget.
 class MuseTile extends StatelessWidget {
@@ -283,7 +287,8 @@ class MuseTile extends StatelessWidget {
       minVerticalPadding: MuseSpace.s12,
       leading: _leadingOf(leading),
       title: info == null ? Text(title, style: MuseTextLevel.body.style(context)) : MuseInfoTitle(title: title, info: info!),
-      subtitle: subtitle == null
+      // 1.35.0：导航行（›）只留标题，副标题不显示（下一页自己会说）
+      subtitle: subtitle == null || chevron
           ? null
           : Text(
               subtitle!,
@@ -333,8 +338,8 @@ class MuseSwitchTile extends StatelessWidget {
         horizontalTitleGap: MuseSpace.s16,
         minVerticalPadding: MuseSpace.s12,
         leading: _leadingOf(leading),
-        title: info == null ? Text(title, style: MuseTextLevel.body.style(context)) : MuseInfoTitle(title: title, info: info!),
-        subtitle: subtitle == null ? null : Text(subtitle!, style: MuseTextLevel.footnote.style(context, color: MuseTheme.of(context).text2)),
+        // 1.35.0：说明小字收进标题旁的 ⓘ（点开才显示），行里只留标题和开关
+        title: (info ?? subtitle) == null ? Text(title, style: MuseTextLevel.body.style(context)) : MuseInfoTitle(title: title, info: info ?? subtitle!),
         // 1.6.1: the Material 3 switch from the theme (accent track, tonal off state)
         trailing: Switch(value: value, onChanged: onChanged),
         enabled: onChanged != null,
@@ -521,6 +526,30 @@ class MuseGlassBarBackground extends StatelessWidget {
         duration: museMotion(context),
         child: const GlassSurface(edge: MuseGlassEdge.bottom, region: MuseGlassRegion.bar, child: SizedBox.expand()),
       ),
+    );
+  }
+}
+
+/// 1.35.0：从设置页搬来；清爽列表下它是装饰，MuseTile 不再显示（[museDecorativeLeading]）。
+/// 1.33.0：设置首页每一行前的图标底——主题色 12% 淡底 + 圆角方块 + 主题色图标（原来是灰色裸图标，一排灰，看不出层次）。
+class MuseIconBadge extends StatelessWidget {
+  const MuseIconBadge(this.icon, {super.key});
+
+  static const box = 32.0;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = Theme.of(context).colorScheme.primary;
+    return Container(
+      width: box,
+      height: box,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(MuseSpace.s8 + 2),
+      ),
+      child: Icon(icon, size: MuseIconSize.small, color: c),
     );
   }
 }

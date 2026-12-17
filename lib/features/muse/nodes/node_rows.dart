@@ -86,7 +86,47 @@ class _NodeSection extends StatelessWidget {
       final k = children[i].key;
       return k == null || !unique ? child : KeyedSubtree(key: _NodeSlotKey(k), child: child);
     }
-    if ((cols > 1 || selfDecorated) && children.isNotEmpty) {
+    // 1.35.0：节点卡（自己画卡片的）按行排：一行 [cols] 张，翻到详情面的那张变高、同行其他卡拉齐（设计规格 §3.2）
+    if (selfDecorated && children.isNotEmpty) {
+      final rows = (children.length + cols - 1) ~/ cols;
+      final rowSlots = <Key, int>{
+        for (var r = 0; r < rows; r++)
+          if (children[r * cols].key != null) children[r * cols].key!: r,
+      };
+      return SliverPadding(
+        key: key,
+        padding: EdgeInsets.fromLTRB(margin, MuseSpace.s8, margin, 0),
+        sliver: SliverMainAxisGroup(
+          slivers: [
+            if (header != null) SliverToBoxAdapter(child: _header(context)),
+            SliverList.builder(
+              itemCount: rows,
+              findChildIndexCallback: unique ? (k) => k is _NodeSlotKey ? rowSlots[k.row] : null : null,
+              itemBuilder: (context, r) {
+                final cards = [for (var i = r * cols; i < math.min(children.length, (r + 1) * cols); i++) children[i]];
+                final row = Padding(
+                  padding: EdgeInsets.only(top: r == 0 ? 0 : MuseSpace.s8),
+                  child: IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = 0; i < cols; i++) ...[
+                          if (i > 0) const SizedBox(width: MuseSpace.s8),
+                          Expanded(child: i < cards.length ? cards[i] : const SizedBox.shrink()),
+                        ],
+                      ],
+                    ),
+                  ),
+                );
+                final k = cards.first.key;
+                return k == null || !unique ? row : KeyedSubtree(key: _NodeSlotKey(k), child: row);
+              },
+            ),
+          ],
+        ),
+      );
+    }
+    if (cols > 1 && children.isNotEmpty) {
       return SliverPadding(
         key: key,
         padding: EdgeInsets.fromLTRB(margin, MuseSpace.s8, margin, 0),
@@ -535,11 +575,38 @@ int museNodeColumnsA(double width, {double textScale = 1}) {
   _ => (number: view.text, unit: ''),
 };
 
-/// 1.11.0 (A): one node as a card — flag + region (small), the name (bold), the protocol as a
-/// small tag and the delay bottom right (number coloured by speed, small grey 「ms」). Selected =
-/// tonal accent fill + accent outline + a round tick top right. [inUse] = the node a group (自动最快 /
-/// 负载均衡) is using right now: outline only.
-class MuseNodeCard extends StatelessWidget {
+/// 1.35.0 节点卡的三面（设计规格 §3.2）：正面、选中后的反色面、详情面。
+enum MuseNodeFace { front, inverse, back }
+
+/// 1.35.0：地址打码——域名只留最后两段（`••••.example.com`），IPv4 只留后两段（`•••.•••.12.34`），其余整段打码。
+String museMaskHost(String host) {
+  final h = host.trim();
+  if (h.isEmpty) return '—';
+  final v4 = RegExp(r'^\d{1,3}(\.\d{1,3}){3}$');
+  if (v4.hasMatch(h)) {
+    final p = h.split('.');
+    return '•••.•••.${p[2]}.${p[3]}';
+  }
+  if (h.contains(':')) return '••••:${h.split(':').last}';
+  final p = h.split('.');
+  if (p.length <= 2) return '••••.${p.last}';
+  return '••••.${p.sublist(p.length - 2).join('.')}';
+}
+
+/// 1.35.0：节点的传输（按协议判断：基于 QUIC 的是 UDP · QUIC，WireGuard 是 UDP，其余 TCP；有 TLS 的协议加 TLS）。
+String museNodeTransport(String type) {
+  final t = type.toLowerCase();
+  if (t == 'hysteria' || t == 'hysteria2' || t == 'tuic') return 'UDP · QUIC';
+  if (t == 'wireguard') return 'UDP';
+  if (t == 'trojan' || t == 'anytls') return 'TCP · TLS';
+  return 'TCP';
+}
+
+/// 1.11.0 (A) / 1.35.0 翻牌节点卡：正面只有 国旗 + 国家、节点名、实时延迟（彩色小点 + 翻牌数字 + ms）；
+/// 单击 = 选中（卡片绕横轴翻到反色面，只翻一次）；长按或卡角 ⓘ = 翻到详情面（地址打码、端口、传输、流量，
+/// 卡片变高、同行的卡拉齐），详情面上「更多」打开原来的节点详情。系统「移除动画」时直接换面。
+/// [inUse] = 分组（自动最快 / 负载均衡）此刻正在用的节点：主题色描边。
+class MuseNodeCard extends ConsumerStatefulWidget {
   const MuseNodeCard({
     super.key,
     required this.proxy,
@@ -573,187 +640,275 @@ class MuseNodeCard extends StatelessWidget {
   /// 多选: null = not selecting, else whether this card is picked
   final bool? checked;
   final VoidCallback onTap;
+
+  /// 1.35.0：详情面上的「更多」（原来长按打开的节点详情）
   final VoidCallback? onLongPress;
+
+  /// 测试用：翻面动画启动次数。
+  @visibleForTesting
+  static int debugFlips = 0;
+
+  @override
+  ConsumerState<MuseNodeCard> createState() => MuseNodeCardState();
+}
+
+class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerProviderStateMixin {
+  late final AnimationController _flip = AnimationController(vsync: this, duration: MuseNodeCardFlip.duration, value: 1);
+  bool _details = false;
+  late MuseNodeFace _from = _faceNow;
+  late MuseNodeFace _to = _faceNow;
+
+  /// 测试用：现在显示（或正翻向）的面。
+  MuseNodeFace get face => _to;
+
+  /// 测试用：是否正在翻。
+  bool get flipping => _flip.isAnimating;
+
+  MuseNodeFace get _faceNow => _details ? MuseNodeFace.back : ((widget.selected || (widget.checked ?? false)) ? MuseNodeFace.inverse : MuseNodeFace.front);
+
+  void _turnTo(MuseNodeFace next) {
+    if (next == _to) return;
+    final level = museMotionLevel(context);
+    if (level == MuseMotionLevel.off || MuseE2eFlags.lite) {
+      _from = _to = next;
+      _flip.value = 1;
+      return;
+    }
+    _from = _flip.isAnimating && _flip.value < 0.5 ? _from : _to;
+    _to = next;
+    MuseNodeCard.debugFlips++;
+    _flip.duration = museScaleDuration(level, MuseNodeCardFlip.duration);
+    _flip.forward(from: 0);
+  }
+
+  @override
+  void didUpdateWidget(MuseNodeCard old) {
+    super.didUpdateWidget(old);
+    if (widget.checked != null && _details) _details = false;
+    final next = _faceNow;
+    if (next != _to) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? setState(() => _turnTo(_faceNow)) : null);
+  }
+
+  @override
+  void dispose() {
+    _flip.dispose();
+    super.dispose();
+  }
+
+  void _toggleDetails() {
+    if (widget.checked != null) return;
+    setState(() {
+      _details = !_details;
+      _turnTo(_faceNow);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     MuseNodeRow.debugBuilds++;
     final mt = MuseTheme.of(context);
+    final scheme = Theme.of(context).colorScheme;
     final brand = museBrandOf(context);
+    final proxy = widget.proxy;
     final view = museDelayView(
       delay: proxy.urlTestDelay,
       testedAt: proxy.hasUrlTestTime() ? proxy.urlTestTime.toDateTime() : null,
-      since: since,
-      testStarted: testStarted,
-      cached: cachedDelay,
+      since: widget.since,
+      testStarted: widget.testStarted,
+      cached: widget.cachedDelay,
       reason: proxy.urlTestError,
     );
-    // 1.23.0 P11：数字正文色 600，状态在 6dp 圆点上；慢 / 超时才给数字着色
-    final delayStyle = museNodeDelayStyle(context, view);
-    final delayColor = delayStyle.text;
-    final parts = museDelayParts(view);
-    final name = displayName ?? museNodeName(proxy);
+    final name = widget.displayName ?? museNodeName(proxy);
     final invalid = museIsInvalidNodeType(proxy.type);
-    final type = proxy.type.toLowerCase();
-    final protocol = invalid || type == 'direct' || type == 'block' ? '' : museProtocolShort(proxy.type);
-    final own = region ?? '';
+    final own = widget.region ?? '';
     final code = own.isNotEmpty ? own : museRegionCode(name) ?? museRegionCode(museNodeName(proxy));
     final flag = own.isNotEmpty ? museCountryFlag(own) : (museFlagEmoji(name) ?? museFlagEmoji(museNodeName(proxy)));
-    final regionText = invalid ? museInvalidNodeSubtitle(proxy.type) : (note.isNotEmpty ? note : (code == null ? '' : museCountryLabel(code)));
-    final highlighted = selected || (checked ?? false);
-    final meter = view.kind == MuseDelayKind.live || view.kind == MuseDelayKind.cached ? museLatencyMeter(view.delay) : 0.0;
-
-    final Widget corner = checked != null
-        ? Icon(
-            checked! ? Icons.check_circle_outlined : Icons.radio_button_unchecked_outlined,
-            key: ValueKey('node_check_${proxy.tag}'),
-            size: MuseSize.nodeCardCheck,
-            color: checked! ? brand : mt.text3,
-          )
-        : selected
-        ? Container(
-            key: const ValueKey('node_card_tick'),
-            width: MuseSize.nodeCardCheck,
-            height: MuseSize.nodeCardCheck,
-            decoration: BoxDecoration(color: brand, shape: BoxShape.circle),
-            child: Icon(Icons.check_outlined, size: MuseIconSize.tiny, color: museOnColor(brand)),
-          )
-        : favorite
-        ? const Icon(Icons.star_rounded, size: MuseIconSize.tiny, color: MusePalette.star, key: ValueKey('node_star'))
-        : const SizedBox.shrink();
-
-    // 1.31.0 细边仪表：未选中 = 卡片色 + 1 px 细边；选中 = 主题色 10% 淡底 + 主题色描边；正在用 = 主题色描边
-    final cardShape = RoundedSuperellipseBorder(
+    final regionText = invalid ? museInvalidNodeSubtitle(proxy.type) : (widget.note.isNotEmpty ? widget.note : (code == null ? '' : museCountryLabel(code)));
+    final shownName = flag == null ? name : museStripFlags(name);
+    final sub = ref.watch(museSubInfoProvider);
+    final remaining = sub == null || sub.total <= 0 ? '—' : museBytes(math.max(0, sub.total - sub.upload - sub.download).toInt());
+    final shape = RoundedSuperellipseBorder(
       borderRadius: MuseRadius.cardAll,
-      side: highlighted || inUse ? BorderSide(color: brand, width: MuseSize.nodeCardBorder) : BorderSide(color: mt.hairline),
+      side: widget.inUse ? BorderSide(color: brand, width: MuseSize.nodeCardBorder) : BorderSide(color: mt.hairline),
     );
-    final card = Material(
-      key: ValueKey(highlighted ? 'node_card_selected' : 'node_card'),
-      color: highlighted ? Color.alphaBlend(brand.withValues(alpha: MuseDSBorder.selectedFill), mt.card) : mt.card,
-      shape: cardShape,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        onLongPress: onLongPress,
-        child: Stack(
-          children: [
-            Padding(
-          padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s12, vertical: MuseSpace.s12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  if (flag != null) ...[
-                    Text(flag, style: const TextStyle(fontSize: MuseIconSize.flag, height: 1)),
-                    const SizedBox(width: MuseSpace.s8),
-                  ],
-                  Expanded(
-                    child: Text(regionText, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseType.caption(context)),
-                  ),
-                  corner,
-                ],
-              ),
-              Text(
-                flag == null ? name : museStripFlags(name),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: MuseTextLevel.secondary.style(context, color: mt.text1, weight: FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  if (protocol.isNotEmpty)
-                    Flexible(
-                      child: Container(
-                        key: const ValueKey('node_protocol_tag'),
-                        padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s4),
-                        // 1.31.0：协议标签改成细边小标签（shadcn 的 outline badge），选中卡上描边用主题色
-                        decoration: ShapeDecoration(
-                          shape: MuseShape.of(MuseDSRadius.xs, side: BorderSide(color: highlighted ? brand.withValues(alpha: MuseDSBorder.selectedAlpha) : mt.hairline)),
-                        ),
-                        child: Text(
-                          protocol,
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
-                          // 1.19.2: on the selected card the tag text is the card's own text colour (the accent on its
-                          // 16 % tint read about 1.5:1 on the dark theme)
-                          style: MuseTextLevel.tag.style(context, color: highlighted ? mt.text1 : mt.text2),
-                        ),
-                      ),
-                    )
-                  else
-                    const SizedBox.shrink(),
-                  const SizedBox(width: MuseSpace.s4),
-                  AnimatedSwitcher(
-                    duration: museMotion(context),
-                    transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
-                    child: Row(
-                      key: ValueKey(view.text),
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (delayStyle.dot != null) museNodeDelayDot(delayStyle.dot!),
-                        Text.rich(
-                          TextSpan(
-                            children: [
-                              TextSpan(
-                                text: parts.number,
-                                style: MuseTextLevel.secondary.style(context, color: delayColor, weight: parts.unit.isEmpty ? FontWeight.w400 : FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, fontFeatures: MuseType.tabular),
-                              ),
-                              if (parts.unit.isNotEmpty)
-                                TextSpan(text: ' ${parts.unit}', style: MuseTextLevel.tag.style(context, color: mt.text2)),
-                            ],
-                          ),
-                          maxLines: 1,
-                        ),
-                      ],
+
+    Widget faceOf(MuseNodeFace f) {
+      final inverse = f == MuseNodeFace.inverse;
+      final bg = inverse ? scheme.inverseSurface : mt.card;
+      final ink = inverse ? scheme.onInverseSurface : mt.text1;
+      final ink2 = inverse ? scheme.onInverseSurface.withValues(alpha: MuseNodeCardFlip.inverseSecondary) : mt.text2;
+      final flaps = inverse ? MuseFlapColors.inverse(scheme, bg) : MuseFlapColors.of(scheme, bg);
+      final parts = museDelayParts(view);
+      final dot = museNodeDelayStyle(context, view).dot;
+      final Widget corner = widget.checked != null
+          ? Icon(
+              widget.checked! ? Icons.check_circle_outlined : Icons.radio_button_unchecked_outlined,
+              key: ValueKey('node_check_${proxy.tag}'),
+              size: MuseSize.nodeCardCheck,
+              color: widget.checked! ? (inverse ? ink : brand) : mt.text3,
+            )
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (widget.favorite) const Icon(Icons.star_rounded, size: MuseIconSize.tiny, color: MusePalette.star, key: ValueKey('node_star')),
+                Semantics(
+                  button: true,
+                  label: f == MuseNodeFace.back ? '收起详情' : '节点详情',
+                  child: InkResponse(
+                    key: ValueKey('node_card_info_${proxy.tag}'),
+                    onTap: _toggleDetails,
+                    radius: MuseIconSize.small,
+                    child: Padding(
+                      padding: const EdgeInsets.all(MuseSpace.s4),
+                      child: Icon(f == MuseNodeFace.back ? Icons.close_rounded : Icons.info_outline_rounded, size: MuseIconSize.tiny, color: ink2),
                     ),
                   ),
-                ],
-              ),
+                ),
+              ],
+            );
+      final head = Row(
+        children: [
+          if (flag != null) ...[
+            Text(flag, style: const TextStyle(fontSize: MuseIconSize.flag, height: 1)),
+            const SizedBox(width: MuseSpace.s8),
+          ],
+          Expanded(child: Text(regionText, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseTextLevel.secondary.style(context, color: ink2))),
+          corner,
+        ],
+      );
+      final title = Text(
+        shownName,
+        key: const ValueKey('node_card_name'),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: MuseTextLevel.body.style(context, color: ink, weight: FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
+      );
+      final delay = Row(
+        mainAxisAlignment: MainAxisAlignment.end,
+        children: [
+          if (dot != null) ...[
+            Container(key: const ValueKey('node_card_dot'), width: MuseSize.dot, height: MuseSize.dot, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
+            const SizedBox(width: MuseSpace.s8),
+          ],
+          if (parts.unit.isEmpty)
+            Text(parts.number, maxLines: 1, style: MuseTextLevel.secondary.style(context, color: ink2))
+          else ...[
+            MuseFlipCell(
+              key: const ValueKey('node_card_delay'),
+              text: parts.number,
+              colors: flaps,
+              cellWidth: MuseBoard.cardDelayW,
+              height: MuseBoard.cardDelayH,
+              fontSize: MuseBoard.cardDelayFont,
+              gap: MuseBoard.smallGap,
+              semanticsLabel: '${parts.number} 毫秒',
+            ),
+            const SizedBox(width: MuseSpace.s4),
+            Text(parts.unit, style: MuseTextLevel.tag.style(context, color: ink2)),
+          ],
+        ],
+      );
+      final List<Widget> body;
+      if (f == MuseNodeFace.back) {
+        Widget kv(String k, String v, String key) => Padding(
+          padding: const EdgeInsets.only(top: MuseSpace.s4),
+          child: Row(
+            key: ValueKey(key),
+            children: [
+              SizedBox(width: MuseNodeCardFlip.keyW, child: Text(k, style: MuseTextLevel.secondary.style(context, color: ink2))),
+              Expanded(child: Text(v, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseTextLevel.secondary.style(context, color: ink).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback))),
             ],
           ),
-        ),
-            // 1.26.0：卡片底边的延迟刻度条——越快越长，一眼看出哪几个节点快；未测 / 超时不画
-            if (meter > 0)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 0,
-                height: MuseSize.nodeMeter,
-                child: ColoredBox(
-                  key: const ValueKey('node_meter_track'),
-                  color: highlighted ? brand.withValues(alpha: 0.12) : mt.inner,
-                  child: AnimatedFractionallySizedBox(
-                    duration: museMotion(context),
-                    curve: MuseMotion.curve,
-                    alignment: Alignment.centerLeft,
-                    widthFactor: meter,
-                    child: ColoredBox(key: const ValueKey('node_meter_fill'), color: delayStyle.dot ?? mt.text3),
+        );
+        body = [
+          head,
+          const SizedBox(height: MuseSpace.s8),
+          title,
+          const SizedBox(height: MuseSpace.s8),
+          Divider(height: MuseSize.hairline, thickness: MuseSize.hairline, color: mt.hairline),
+          const SizedBox(height: MuseSpace.s4),
+          kv('地址', proxy.isGroup ? '—' : museMaskHost(proxy.host), 'node_card_addr'),
+          kv('端口', proxy.port > 0 ? '${proxy.port}' : '—', 'node_card_port'),
+          kv('传输', proxy.isGroup ? '—' : museNodeTransport(proxy.type), 'node_card_transport'),
+          kv('流量', remaining, 'node_card_traffic'),
+          if (widget.onLongPress != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: TextButton(key: const ValueKey('node_card_more'), onPressed: widget.onLongPress, child: const Text('更多')),
+            ),
+        ];
+      } else {
+        body = [head, const SizedBox(height: MuseSpace.s8), title, const SizedBox(height: MuseSpace.s8), const Spacer(), delay];
+      }
+      return Material(
+        key: ValueKey(f == MuseNodeFace.inverse ? 'node_card_selected' : (f == MuseNodeFace.back ? 'node_card_back' : 'node_card')),
+        color: bg,
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: f == MuseNodeFace.back ? _toggleDetails : widget.onTap,
+          onLongPress: widget.checked == null ? _toggleDetails : null,
+          child: Padding(
+            padding: const EdgeInsets.all(MuseNodeCardFlip.pad),
+            child: f == MuseNodeFace.back
+                ? Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: body)
+                : ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: MuseNodeCardFlip.frontMin),
+                    child: IntrinsicHeight(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: body)),
                   ),
-                ),
-              ),
-          ],
+          ),
         ),
-      ),
+      );
+    }
+
+    final card = AnimatedBuilder(
+      animation: _flip,
+      builder: (context, _) {
+        final v = _flip.value;
+        if (v >= 1 || _from == _to) return faceOf(_to);
+        // 前半程旧面绕横轴翻走（0 → 90°），后半程新面从 -90° 翻回 0°（rotateX，带一点透视）
+        final first = v < 0.5;
+        final angle = first ? v * math.pi : (v - 1) * math.pi;
+        return Transform(
+          alignment: Alignment.center,
+          transform: Matrix4.identity()
+            ..setEntry(3, 2, MuseNodeCardFlip.perspective)
+            ..rotateX(angle),
+          child: faceOf(first ? _from : _to),
+        );
+      },
     );
     // 1.16.0 B11: 读屏读「节点 名称，延迟」，并说明点按的作用
     return Semantics(
       button: true,
-      selected: selected,
-      label: museNodeSemanticsLabel(museStripFlags(name), view.text, selected: selected),
-      hint: selected ? null : '点按切换到这个节点',
-      // 1.31.0：按下像实体按键一样下沉（缩 0.97、下移 1、顶边内阴影），松开弹回，可打断
+      selected: widget.selected,
+      label: museNodeSemanticsLabel(museStripFlags(name), view.text, selected: widget.selected),
+      hint: widget.selected ? null : '点按切换到这个节点',
       child: MuseTactile(
         key: ValueKey('node_tactile_${proxy.tag}'),
-        shape: cardShape,
+        shape: shape,
         dark: mt.dark,
-        child: dimmed ? Opacity(opacity: 0.55, child: card) : card,
+        child: RepaintBoundary(child: widget.dimmed ? Opacity(opacity: 0.55, child: card) : card),
       ),
     );
   }
+}
+
+/// 1.35.0 翻牌节点卡的尺寸与动效。
+abstract final class MuseNodeCardFlip {
+  /// 翻一次（两个半程）
+  static const duration = Duration(milliseconds: 420);
+
+  /// 透视强度（Matrix4 第 3 行第 2 列）
+  static const perspective = 0.0015;
+
+  /// 卡片内边距、正面最小高度、详情面左列宽
+  static const pad = 14.0;
+  static const frontMin = 92.0;
+  static const keyW = 40.0;
+
+  /// 反色面上次要文字的透明度
+  static const inverseSecondary = 0.72;
 }
 
 /// 1.11.0 (A): one mode of the 节点 page's top bar — 手动选择, or a group of the main selector.

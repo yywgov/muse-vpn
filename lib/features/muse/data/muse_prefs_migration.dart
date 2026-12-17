@@ -8,7 +8,7 @@ import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const musePrefsVersionKey = 'muse_prefs_version';
-const musePrefsVersionCurrent = 4;
+const musePrefsVersionCurrent = 5;
 
 typedef MusePrefsStep = void Function(Map<String, Object?> prefs);
 
@@ -21,7 +21,15 @@ typedef MusePrefsStep = void Function(Map<String, Object?> prefs);
 /// 3→4 (1.11.0): the 内网 IP card on 首页 is hidden (also for a saved layout that showed it). The
 /// removed settings (配色风格, 文字缩放, 连接质量提醒, 每周本地快照, WebDAV / 局域网同步) are not
 /// touched: their stored values stay where they are and are simply never read again.
-final Map<int, MusePrefsStep> musePrefsSteps = {1: museMigrate1to2, 2: museMigrate2to3, 3: museMigrate3to4};
+/// 4→5 (1.35.0): 配色只留浅色 / 深色——暖纸（muse_theme_style = paper）改成浅色；纯黑（black）保持键不变、
+/// 读作深色；终端绿（terminal，1.25.0 起读作纯黑）写成 black。
+final Map<int, MusePrefsStep> musePrefsSteps = {1: museMigrate1to2, 2: museMigrate2to3, 3: museMigrate3to4, 4: museMigrate4to5};
+
+void museMigrate4to5(Map<String, Object?> prefs) {
+  final style = prefs['muse_theme_style'];
+  if (style == 'paper') prefs['muse_theme_style'] = 'light';
+  if (style == 'terminal') prefs['muse_theme_style'] = 'black';
+}
 
 void museMigrate3to4(Map<String, Object?> prefs) {
   final hidden = prefs['muse_home_tiles_hidden'];

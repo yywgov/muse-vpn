@@ -46,7 +46,7 @@ abstract final class MuseBoard {
   static const narrowShare = 0.5;
 
   /// 翻牌片圆角
-  static const tileRadius = 5.0;
+  static const tileRadius = 6.0;
 
   /// 中缝粗细（小片更细）
   static const splitLine = 1.2;
@@ -66,10 +66,18 @@ abstract final class MuseBoard {
   static const stripPad = 8.0;
 
   /// 翻牌行左侧小标题宽度（节点 / 协议）
-  static const labelW = 40.0;
+  static const labelW = 48.0;
+
+  /// 1.35.0 出发板 ⇅ 值框的高度
+  static const pickH = 44.0;
 
   /// 系统字号最多跟到多少倍（再大就整组缩放，不溢出）
   static const maxScale = 1.3;
+
+  /// 1.35.0 节点卡右下角的延迟翻牌（一位一格）
+  static const cardDelayW = 15.0;
+  static const cardDelayH = 24.0;
+  static const cardDelayFont = 15.0;
 
   /// 出发板翻牌区的内边距
   static const padTop = 4.0;
@@ -97,14 +105,37 @@ abstract final class MuseBoard {
 
   // ---- 颜色
   /// 翻牌片底：浅色 / 暖纸 = 正文色淡底；深色 = 白色淡底（都叠在板面上）
+  /// 1.35.0：翻页钟格是实体卡片——浅色 = 近白卡（比板面略灰一点）；深色 = 深灰卡（比板面亮一档）
   static Color tile(ColorScheme s, Color board) =>
-      Color.alphaBlend((s.brightness == Brightness.dark ? MusePalette.white : s.onSurface).withValues(alpha: s.brightness == Brightness.dark ? 0.085 : 0.06), board);
+      Color.alphaBlend((s.brightness == Brightness.dark ? MusePalette.white : s.onSurface).withValues(alpha: s.brightness == Brightness.dark ? 0.11 : 0.05), board);
 
   /// 翻牌字
   static Color ink(ColorScheme s) => s.onSurface;
 
-  /// 中缝：板面色
-  static Color split(Color board) => board;
+  /// 中缝：1.35.0 翻页钟的暗缝（板面色再压暗一点，深浅色都看得出两片）
+  static Color split(ColorScheme s, Color board) =>
+      Color.alphaBlend(MusePalette.black.withValues(alpha: s.brightness == Brightness.dark ? 0.55 : 0.16), board);
+
+  /// 中缝下方的细高光
+  static Color shine(ColorScheme s) => MusePalette.white.withValues(alpha: s.brightness == Brightness.dark ? 0.06 : 0.7);
+
+  /// 格子底下的实体按键投影（硬影色；柔影按 [keySoftShare] 取它的一部分）
+  static Color keyShadow(ColorScheme s) => MusePalette.black.withValues(alpha: s.brightness == Brightness.dark ? 0.55 : 0.12);
+
+  /// 硬影下移、柔影下移与模糊、柔影浓度占硬影的比例
+  static const keyDrop = 1.0;
+  static const keySoftDrop = 2.0;
+  static const keyBlur = 2.0;
+  static const keySoftShare = 0.6;
+
+  /// 中缝下高光线粗细
+  static const shineLine = 0.6;
+
+  /// 翻落时的透视强度（按格高归一：setEntry(3, 2, perspective / 高)）
+  static const perspective = 0.9;
+
+  /// 反色面上翻牌格底的叠色浓度
+  static const inverseTile = 0.12;
 
   /// 铰链：正文色淡
   static Color hinge(ColorScheme s) => s.onSurface.withValues(alpha: s.brightness == Brightness.dark ? 0.30 : 0.22);

@@ -60,8 +60,6 @@ class AppTheme {
   /// 1.6.1: the Material 3 colour scheme seeded by 主题色 in the chosen 配色风格 (纯黑 lowers the
   /// dark surfaces). Material You wallpaper colours are ignored on purpose.
   ColorScheme scheme(Brightness brightness) {
-    final own = museThemeOwnScheme(style);
-    if (own != null && own.brightness == brightness) return own;
     return museSeededScheme(
       seed: seed,
       brightness: brightness,

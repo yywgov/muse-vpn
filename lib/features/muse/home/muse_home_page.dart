@@ -9,7 +9,6 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 
 import 'package:hiddify/features/muse/data/port_override.dart';
-import 'package:hiddify/features/muse/home/node_memory.dart' show museNodeSwitchingProvider;
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
 import 'package:flutter/material.dart';
@@ -51,6 +50,7 @@ import 'package:hiddify/features/muse/logic/stats_tools.dart' show MuseTrafficLo
 import 'package:hiddify/features/muse/logic/home_tiles.dart';
 import 'package:hiddify/features/muse/logic/node_order.dart';
 import 'package:hiddify/features/muse/logic/node_prefs.dart';
+import 'package:hiddify/features/muse/logic/profile_tools.dart' show museOrderIds;
 import 'package:hiddify/features/muse/logic/service_probe.dart';
 import 'package:hiddify/features/muse/logic/unlock_check.dart';
 import 'package:hiddify/features/muse/model/route_mode.dart';
@@ -64,6 +64,8 @@ import 'package:hiddify/features/muse/widget/muse_common.dart';
 import 'package:hiddify/features/muse/widget/muse_e2e_flags.dart';
 import 'package:hiddify/features/muse/widget/muse_segmented.dart';
 import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
+import 'package:hiddify/features/muse/widget/signal_arrow.dart';
+import 'package:hiddify/features/profile/overview/profiles_notifier.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hiddify/features/muse/widget/muse_sheet.dart';
 import 'package:hiddify/features/muse/widget/muse_skeleton.dart';
@@ -147,7 +149,8 @@ class MuseHomePage extends HookConsumerWidget {
     // is one 48 high tool row (subscription · nodes, and 编辑首页) in its place.
     final desk = museDeskWide(context) && hasProfile == true;
     // 1.24.0：手机 / 窄窗的首页 = 航图 + 底部连接条（电脑双栏不变）；1.25.0 经典首页已删
-    final dock = !desk && hasProfile == true && MediaQuery.sizeOf(context).width < museHomeSideListWidth;
+    // 1.35.0：底部「当前节点」浮条删去（与出发板「节点」行重复，且压住下方卡片）；连接键回到出发板
+    const dock = false;
     final Widget body;
     if (desk) {
       body = const MuseDeskHome();
@@ -172,7 +175,8 @@ class MuseHomePage extends HookConsumerWidget {
           ? Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const MuseDeskToolRow(speedTest: false),
+                // 1.35.0：订阅名在出发板「订阅」行里，手机顶上只留「编辑首页」
+                const MuseDeskToolRow(speedTest: false, subscription: false),
                 Expanded(child: list),
               ],
             )
@@ -187,14 +191,7 @@ class MuseHomePage extends HookConsumerWidget {
         bottom: false,
         left: false,
         right: false,
-        child: dock
-            ? Stack(
-                children: [
-                  Positioned.fill(child: body),
-                  const MuseConnectDock(),
-                ],
-              )
-            : body,
+        child: body,
       ),
     );
   }
@@ -310,7 +307,10 @@ class MuseDeskHome extends ConsumerWidget {
 /// 1.19.1 A6: the desk 首页's top row in place of the big 「穿云」 title: 「订阅名 · 38 个节点」 on the
 /// left, 测速 and 编辑首页 on the right (48 high).
 class MuseDeskToolRow extends ConsumerWidget {
-  const MuseDeskToolRow({super.key, this.speedTest = true});
+  const MuseDeskToolRow({super.key, this.speedTest = true, this.subscription = true});
+
+  /// 1.35.0：手机首页不显示订阅名（出发板有「订阅」行）
+  final bool subscription;
 
   /// 1.19.2: the row also tops a phone's 首页 (in place of the 「穿云」 title), without 测速 there
   final bool speedTest;
@@ -322,7 +322,7 @@ class MuseDeskToolRow extends ConsumerWidget {
     final running = ref.watch(museRunningProvider);
     final testing = ref.watch(museNodeTestStartedProvider) != null;
     // 1.20.2：只留订阅名，可点（▾ 打开与节点页标题同一个订阅弹层，就地、不切页）；节点数去掉
-    final summary = name ?? '';
+    final summary = subscription ? (name ?? '') : '';
     final margin = MuseSpace.page(context);
     return SizedBox(
       key: const ValueKey('home_desk_toolbar'),
@@ -622,15 +622,6 @@ class MuseHeroCard extends HookConsumerWidget {
         );
     // 1.34.0：时长是一排翻牌字（每秒只换字、不翻动）
     final uptime = since == null ? null : MuseUptimeText(since: since, style: uptimeStyle, flaps: flaps);
-    final testingNote = stage == MuseConnectStage.testing && connected
-        ? Text(
-            '${stage!.title}…',
-            key: const ValueKey('home_stage_testing'),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: MuseTextLevel.footnote.style(context, color: fg2),
-          )
-        : null;
     final modePill = stage == null || connected ? _ModePill(mode: mode, look: look) : null;
     final Widget startButton = dock
         ? const SizedBox.shrink()
@@ -663,7 +654,7 @@ class MuseHeroCard extends HookConsumerWidget {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     spacing: MuseSpace.s12,
                     runSpacing: MuseSpace.s4,
-                    children: [?stageText ?? uptime, ?modePill, ?testingNote],
+                    children: [?modePill, ?stageText ?? uptime],
                   ),
                 ],
               ),
@@ -682,7 +673,7 @@ class MuseHeroCard extends HookConsumerWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: MuseSpace.s8,
                 runSpacing: MuseSpace.s4,
-                children: [statusRow, ?stageText ?? uptime, ?modePill, ?testingNote],
+                children: [statusRow, ?modePill, ?stageText ?? uptime],
               ),
             ),
             const SizedBox(width: MuseSpace.s8),
@@ -755,7 +746,6 @@ class MuseHeroCard extends HookConsumerWidget {
             MuseHeroRouteNotes(padding: pad),
             // 1.34.0：航图下面的翻牌区（出口城市、延迟、节点、协议）
             RepaintBoundary(child: MuseDepartureBoard(pad: pad, board: board)),
-            if (!dock) _HeroNodeRow(large: desk, pad: pad, look: look),
           ],
         ),
             // 1.34.0 玻璃：顶边一道高光带（画在最上面，不挡点按）；e2e 对照构建不画
@@ -783,70 +773,6 @@ class MuseHeroCard extends HookConsumerWidget {
   }
 }
 
-/// 1.24.0 方向 B 底部连接条：浮在底栏上方的一条——左边当前节点（点开选节点，名字 / 延迟里程表沿用），右边连接钮。
-/// 连接中的阶段、状态与时长仍在连接卡里；这条只负责「去哪、连不连」，拇指够得着。
-class MuseConnectDock extends ConsumerWidget {
-  const MuseConnectDock({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mt = MuseTheme.of(context);
-    final status = ref.watch(museConnectionProvider).valueOrNull;
-    final connected = status is Connected;
-    final preparing = ref.watch(museConnectPreparingProvider) && !(status?.isConnected ?? false) && !(status?.isSwitching ?? false);
-    final link = museLinkStateOf(status, preparing: preparing);
-    final busy = link == MuseLinkState.connecting || link == MuseLinkState.disconnecting;
-    final action = museConnectActionFor(link);
-    final look = ref.watch(museHomeLookProvider);
-    final dockLook = look;
-    final margin = MuseSpace.page(context);
-    return Positioned(
-      left: margin,
-      right: margin,
-      bottom: MediaQuery.paddingOf(context).bottom + MuseDockSize.gap,
-      child: DecoratedBox(
-        key: const ValueKey('home_connect_dock'),
-        // 1.31.0 细边仪表：和底栏同一块浮条——1 px 细边 + 浮起投影，圆角 20
-        // 1.34.0：底色是出发板同一种伪玻璃（上亮下暗），和下面的深玻璃底栏分出层次
-        decoration: ShapeDecoration(
-          color: MuseE2eFlags.lite ? mt.card : null,
-          gradient: MuseE2eFlags.lite ? null : MuseBoard.glass(Theme.of(context).colorScheme, mt.card),
-          shadows: MuseDSShadow.float(mt.dark),
-          shape: RoundedSuperellipseBorder(
-            borderRadius: BorderRadius.circular(MuseDockSize.radius),
-            side: BorderSide(color: mt.hairline),
-          ),
-        ),
-        // 条是固定高度的操作区：系统字号最多放大到 1.3 倍，再大时节点名省略、连接钮不被挤出
-        child: MediaQuery.withClampedTextScaling(
-          maxScaleFactor: 1.3,
-          child: ClipRSuperellipse(
-            borderRadius: BorderRadius.circular(MuseDockSize.radius),
-            child: Row(
-              children: [
-                Expanded(child: _HeroNodeRow(pad: MuseSpace.s12, bar: true)),
-                MuseStartButton(
-                  key: const ValueKey('home_connect_switch'),
-                  on: connected || busy,
-                  look: dockLook,
-                  // 1.31.0：键帽 44（48 点击区），上下右离条边各 10
-                  size: dockLook.button == MuseHomeButton.square ? MuseDockSize.key : null,
-                  semanticLabel: switch (action) {
-                    MuseConnectAction.cancel => '取消连接',
-                    MuseConnectAction.disconnect => '断开',
-                    _ => '连接',
-                  },
-                  onTap: action == MuseConnectAction.ignore ? null : () => _museToggleConnect(ref, action),
-                ),
-                const SizedBox(width: MuseSpace.s8),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 /// 「规则模式」 / 「全局模式」: tap to switch.
 /// 1.6.0 C11: 已连接 time, ticking once a second on its own (only this text rebuilds).
@@ -952,7 +878,7 @@ class _ModePill extends ConsumerWidget {
                   ),
                 ],
                 const SizedBox(width: MuseSpace.s4),
-                Icon(Icons.swap_horiz_outlined, size: MuseHomeA.pillIcon, color: mt.text2),
+                const SignalArrow(kind: SignalArrowKind.swapHorizontal, size: MuseHomeA.pillIcon),
               ],
             ),
           ),
@@ -1170,195 +1096,6 @@ Widget museMaybeTooltip(String? message, Widget child) => message == null ? chil
 /// 1.18.0 P3: the node-name sweep stops after this even if the core never answers.
 const museSwitchSweepTimeout = Duration(seconds: 10);
 
-/// Bottom row of the hero card: flag | current node | latency ›  (opens the node picker).
-/// 1.20.0 方向 A: name 16 / w600 over 「地区 · 协议」 13, a status dot + the delay 15 with 「ms」 13 apart.
-class _HeroNodeRow extends ConsumerWidget {
-  const _HeroNodeRow({this.large = false, required this.pad, this.look = MuseHomeLook.deck, this.bar = false});
-
-  /// 1.31.0：放在底部连接条里——条是固定高度的一行，上下不留卡片里那种「上 4 / 下 16」的不对称内边距，
-  /// 内容（旗帜、两行字、延迟、箭头）以条的中线为中心。1.24.0–1.30.0 连接条沿用卡片里的内边距，内容整体
-  /// 比条的中线高约 6 dp（用户截图实测 13 px ÷ 2.2 倍），这才是「底部文字不居中」的根因。
-  final bool bar;
-
-  /// 1.20.1：细线 = 顶上一条细线、方形旗帜框、协议做成名字后的小细线标签；数字 = 延迟 20 号
-  final MuseHomeLook look;
-
-  /// 1.19.1 A5: the desk card's row (name 17, delay 17; the full name on hover)
-  final bool large;
-
-  /// the card's side padding (the row lines up with the status above)
-  final double pad;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final mt = MuseTheme.of(context);
-    final group = ref.watch(museNodeGroupProvider).valueOrNull;
-    final since = ref.watch(museConnectedSinceProvider).valueOrNull;
-    final item = group?.items.where((e) => e.tag == group.selected).firstOrNull;
-    final shown = ref.watch(museShownPickProvider);
-    final switching = ref.watch(museNodeSwitchingProvider);
-    final fg = mt.text1;
-    final fg2 = mt.text2;
-    // 1.34.0：名字 / 旗帜 / 图标与出发板共用一个算法（[museCurrentNodeLabel]）
-    final current = museCurrentNodeLabel(item, shown);
-    final text = current.text;
-    final flag = current.flag;
-    final icon = current.icon;
-    final delay = item == null ? 0 : museFreshDelay(item, since);
-    final showDelay = delay > 0 && ConnectionConst.isValidDelay(delay);
-    // 1.11.0: the same look as a card on 节点 (A): region small above the bold name, the protocol
-    // as a small tag, the delay as a coloured number with a small 「ms」
-    final regionCode = item == null || item.isGroup ? null : museRegionCode(museNodeName(item));
-    final protocol = item == null || item.isGroup ? '' : museNodeProtocolShort(item);
-    final caption = item == null
-        ? ''
-        : item.isGroup
-        ? '自动选择'
-        : [if (regionCode != null) museCountryLabel(regionCode), if (protocol.isNotEmpty) protocol].join(' · ');
-    final digits = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback);
-    var nameStyle = (large ? MuseTextLevel.headline : MuseTextLevel.body).style(context, color: fg, weight: FontWeight.w600).merge(digits);
-    // 1.31.0：连接条里两行字的上下留白相等（名字行距收到字号 + 5，和下面 13/18 的小字一样各留 2.5），
-    // 两行字的墨迹整体才落在条的中线上
-    if (bar) nameStyle = nameStyle.copyWith(height: (MuseTextLevel.body.size + MuseHomeA.barNameLeading) / MuseTextLevel.body.size);
-    final lined = look.kind == MuseHomeLookKind.line;
-    // 1.18.0 P3: the name rolls when it changes and sweeps while switching
-    // 1.19.1 A5: the full name on hover when the desk row cuts it
-    final nameWidget = museMaybeTooltip(
-      large ? text : null,
-      MuseRoll(
-        value: text,
-        child: MuseSweep(
-          active: switching != null,
-          timeout: museSwitchSweepTimeout,
-          child: Text(text, key: const ValueKey('home_node_name'), maxLines: 1, overflow: TextOverflow.ellipsis, style: nameStyle),
-        ),
-      ),
-    );
-    return Material(
-      type: MaterialType.transparency,
-      shape: lined ? Border(top: BorderSide(color: mt.hairline)) : null,
-      child: InkWell(
-        key: const ValueKey('home_current_node'),
-        onTap: () => showMuseNodePicker(context),
-        child: ConstrainedBox(
-          constraints: bar ? const BoxConstraints.tightFor(height: MuseDockSize.bar) : const BoxConstraints(minHeight: MuseSize.heroRow),
-          child: Padding(
-            padding: bar
-                ? EdgeInsets.fromLTRB(pad, 0, pad - MuseHomeA.nodeRowEndTrim, 0)
-                : lined
-                ? EdgeInsets.fromLTRB(pad, MuseSpace.s8, pad - MuseHomeA.nodeRowEndTrim, MuseSpace.s8)
-                : EdgeInsets.fromLTRB(pad, MuseHomeA.nodeRowTop, pad - MuseHomeA.nodeRowEndTrim, MuseHomeA.nodeRowBottom),
-            child: Row(
-              children: [
-                MuseFlagBox(flag: flag, icon: icon, circle: !lined),
-                const SizedBox(width: MuseSpace.s12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // 1.18.0 P3: the name rolls when it changes and sweeps while switching
-                      // 1.19.1 A5: the full name on hover when the desk row cuts it
-                      if (lined && protocol.isNotEmpty)
-                        // the protocol tag only when the name still has room (narrow card, large text: name only)
-                        LayoutBuilder(
-                          builder: (context, c) {
-                            final room = c.maxWidth >= MediaQuery.textScalerOf(context).scale(MuseHomeA.tagRoom);
-                            return Row(
-                              children: [
-                                Flexible(child: nameWidget),
-                                if (room) ...[
-                                  const SizedBox(width: MuseSpace.s8),
-                                  Container(
-                                    key: const ValueKey('home_node_caption'),
-                                    padding: const EdgeInsets.symmetric(horizontal: MuseHomeA.tagPadH),
-                                    decoration: ShapeDecoration(
-                                      shape: MuseShape.of(MuseRadiusScale.xs, side: BorderSide(color: mt.hairline)),
-                                    ),
-                                    child: Text(
-                                      protocol,
-                                      maxLines: 1,
-                                      style: MuseTextLevel.footnote.style(context, color: fg2, weight: FontWeight.w500).merge(digits),
-                                    ),
-                                  ),
-                                ],
-                              ],
-                            );
-                          },
-                        )
-                      else
-                        nameWidget,
-                      if (caption.isNotEmpty && !lined) ...[
-                        const SizedBox(height: MuseSpace.s4 / 2),
-                        Text(
-                          caption,
-                          key: const ValueKey('home_node_caption'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: MuseTextLevel.footnote.style(context, color: fg2).merge(digits),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                if (showDelay) ...[
-                  const SizedBox(width: MuseSpace.s8),
-                  // 1.23.0 N15：圆点颜色档和数字一起变（200ms，精简 ×0.6，关闭直接换）
-                  TweenAnimationBuilder<Color?>(
-                    tween: ColorTween(end: MuseColors.delay(context, delay)),
-                    duration: museDuration(context, MuseMotion.digit),
-                    curve: museCurve(context),
-                    builder: (context, c, _) => Container(
-                      key: const ValueKey('home_delay_dot'),
-                      width: MuseHomeA.delayDot,
-                      height: MuseHomeA.delayDot,
-                      decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-                    ),
-                  ),
-                  const SizedBox(width: MuseSpace.s4 + MuseSpace.s4 / 2),
-                  // 1.20.1: the delay grows with the system font size up to 1.3× (at 2× the node name
-                  // keeps its room; 320 wide no longer overflows)
-                  // 1.23.0 N15：只有变了的那几位滚动（变快往下、变慢往上），「ms」不动
-                  MediaQuery.withClampedTextScaling(
-                    maxScaleFactor: MuseHomeA.delayMaxScale,
-                    child: Semantics(
-                      key: const ValueKey('home_node_delay'),
-                      label: '$delay ms',
-                      child: ExcludeSemantics(
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.baseline,
-                          textBaseline: TextBaseline.alphabetic,
-                          children: [
-                            MuseOdometer(
-                              value: delay,
-                              style: (large ? MuseTextLevel.headline : MuseTextLevel.secondary)
-                                  .style(context, color: fg, weight: FontWeight.w500)
-                                  .merge(digits)
-                                  .copyWith(fontSize: large ? math.max(look.delay, MuseTextLevel.headline.size) : look.delay, fontFeatures: MuseType.tabular),
-                            ),
-                            Text.rich(
-                              TextSpan(
-                                text: '\u00A0ms',
-                                style: MuseTextLevel.footnote.style(context, color: fg2).merge(digits),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-                const SizedBox(width: MuseSpace.s4 / 2),
-                Icon(Icons.chevron_right_outlined, size: MuseIconSize.small, color: mt.text3),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
 
 // ---------------------------------------------------------------- tiles
 

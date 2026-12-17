@@ -30,11 +30,10 @@ const desktopContentMaxWidth = MuseDesk.contentMax;
 const desktopHomeMaxWidth = 1280.0;
 
 /// 首页 / 节点 / 流量 / 设置 (icon + label). 1.20.2：「订阅」并入节点页（标题「订阅名 ▾」与订阅弹层），底栏 4→3。
-/// 1.22.0 F1-A：加「流量」（原 设置 › 活动 + 设置 › 分流规则），沿用原「活动」的图标。手机底栏与电脑侧栏同样四项。
+/// 1.22.0 F1-A：加「流量」；1.35.0 删掉流量栏（用户要求），活动与分流规则回到设置。手机底栏与电脑侧栏同样三项。
 final museShellActions = [
   ShellRouteAction(Icons.home_outlined, '首页'),
   ShellRouteAction(Icons.language_outlined, '节点'),
-  ShellRouteAction(Icons.swap_vert_outlined, '流量'),
   ShellRouteAction(Icons.settings_outlined, '设置'),
 ];
 
