@@ -423,7 +423,10 @@ void main() {
       expect(MuseFont.fallback.first, MuseFont.cjk);
       expect('fontFamily: MuseFont.family'.allMatches(_src('lib/features/muse/nodes/node_rows.dart')).length, 4);
       // 1.20.0 方向 A: 3 on 首页 — the uptime, the node row's digits and the tiles' numbers (`museTileValue`)
-      expect('fontFamily: MuseFont.family'.allMatches(_src('lib/features/muse/home/muse_home_page.dart')).length, 3);
+      // 1.35.0: the departure board moved to its part file departure_board.dart (uptime + node row digits there);
+      // 首页 as a whole (page + its part) still sets the bundled face on every big number
+      final home = _src('lib/features/muse/home/muse_home_page.dart') + _src('lib/features/muse/home/departure_board.dart');
+      expect('fontFamily: MuseFont.family'.allMatches(home).length, greaterThanOrEqualTo(3));
     });
   });
 

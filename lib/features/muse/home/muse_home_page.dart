@@ -39,6 +39,7 @@ import 'package:hiddify/features/muse/nodes/subs_sheet.dart' show museOpenSubscr
 import 'package:hiddify/features/muse/home/keep_alive_guide.dart';
 import 'package:hiddify/features/muse/home/node_failover.dart';
 import 'package:hiddify/features/muse/home/node_label.dart';
+import 'package:hiddify/features/muse/home/node_memory.dart';
 import 'package:hiddify/features/muse/home/reachability.dart';
 import 'package:hiddify/features/muse/home/route_map/muse_route_map.dart';
 import 'package:hiddify/features/muse/home/route_map/route_geo.dart';
