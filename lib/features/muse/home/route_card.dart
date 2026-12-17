@@ -58,28 +58,27 @@ class MuseHeroMap extends ConsumerWidget {
     ref.watch(museRouteShareProvider.select((s) => s.signature));
     final shares = connected ? ref.read(museRouteShareProvider).shares() : const <(MuseRouteKind, double)>[];
     return LayoutBuilder(
-      builder: (context, c) => IgnorePointer(
-        child: MuseRouteMap(
-          key: const ValueKey('home_hero_map'),
-          connected: connected,
-          connecting: link == MuseLinkState.connecting,
-          exit: exit,
-          shares: shares,
-          height: museHeroMapHeight(c.maxWidth, dock: dock, deck: deck),
-          showCaption: false,
-          dotColor: mt.text1.withValues(alpha: mt.dark ? MuseHomeA.dotAlphaDark : MuseHomeA.dotAlphaLight),
-          surface: surface,
-          labelColor: mt.text2,
-          centerLon: MuseHomeA.centerLon,
-          fit: true,
-          highlightRegion: museHeroRegion(exit, nodeName),
-          look: MuseMapLook.card,
-          baseMask: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [for (final a in MuseHomeA.maskAlpha) MuseHomeA.maskInk.withValues(alpha: a)],
-            stops: MuseHomeA.maskStops,
-          ),
+      // 1.35.0：地图可横向拖动平移（设计规格 §2 MuseWorldMap），不再整块忽略指针；地图只认横向拖动，点按与上下滚动照常
+      builder: (context, c) => MuseRouteMap(
+        key: const ValueKey('home_hero_map'),
+        connected: connected,
+        connecting: link == MuseLinkState.connecting,
+        exit: exit,
+        shares: shares,
+        height: museHeroMapHeight(c.maxWidth, dock: dock, deck: deck),
+        showCaption: false,
+        dotColor: mt.text1.withValues(alpha: mt.dark ? MuseHomeA.dotAlphaDark : MuseHomeA.dotAlphaLight),
+        surface: surface,
+        labelColor: mt.text2,
+        centerLon: MuseHomeA.centerLon,
+        fit: true,
+        highlightRegion: museHeroRegion(exit, nodeName),
+        look: MuseMapLook.card,
+        baseMask: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [for (final a in MuseHomeA.maskAlpha) MuseHomeA.maskInk.withValues(alpha: a)],
+          stops: MuseHomeA.maskStops,
         ),
       ),
     );

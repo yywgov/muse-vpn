@@ -75,6 +75,10 @@ Duration museFlapTotal(int n) => MuseBoard.flap + _stagger(n) * math.max(0, n - 
 /// 1.35.0：全局统一的翻页钟格组件名（首页计时 / 延迟 / 城市 / 协议、节点卡延迟都用它）。
 typedef MuseFlipCell = MuseSplitFlap;
 
+/// 1.35.0：字在格里的位置（左上角）。逐字格水平居中、垂直居中后按 [MuseBoard.inkDrop] 微调；整条从左内边距起。
+Offset museFlipInkAt({required Size cell, required Size ink, required bool strip}) =>
+    Offset(strip ? MuseBoard.stripPad : (cell.width - ink.width) / 2, (cell.height - ink.height) / 2 + cell.height * MuseBoard.inkDrop);
+
 /// 冒号 / 小数点：不是一格，是夹在两格之间的窄字（翻页钟的分隔点）。
 bool museFlipSeparator(String c) => c == ':' || c == '.';
 
@@ -320,7 +324,7 @@ class _FlapPainter extends CustomPainter {
     return _tps[key] = tp;
   }
 
-  Offset _inkAt(TextPainter tp, Size size) => Offset(strip ? MuseBoard.stripPad : (size.width - tp.width) / 2, (size.height - tp.height) / 2 + size.height * MuseBoard.inkDrop);
+  Offset _inkAt(TextPainter tp, Size size) => museFlipInkAt(cell: size, ink: tp.size, strip: strip);
 
   RRect _card(Size size) => RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(math.min(MuseBoard.tileRadius, size.width * 0.2)));
 

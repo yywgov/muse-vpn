@@ -657,9 +657,29 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
     if (next != _to) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? setState(() => _turnTo(_faceNow)) : null);
   }
 
+  /// 1.35.0：从详情面翻回时，前半程画的还是高的详情面——列表要等翻完再回到固定行高的网格（否则那一下溢出）。
+  bool _closing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _flip.addStatusListener(_onFlipStatus);
+  }
+
+  void _onFlipStatus(AnimationStatus s) {
+    if (s == AnimationStatus.completed) _releaseClose();
+  }
+
+  void _releaseClose() {
+    if (!_closing) return;
+    _closing = false;
+    MuseNodeCardFlip.openDetails.value--;
+  }
+
   @override
   void dispose() {
     if (_details) MuseNodeCardFlip.openDetails.value--;
+    _releaseClose();
     _flip.dispose();
     super.dispose();
   }
@@ -670,7 +690,13 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
       _details = !_details;
       _turnTo(_faceNow);
     });
-    MuseNodeCardFlip.openDetails.value += _details ? 1 : -1;
+    if (_details) {
+      MuseNodeCardFlip.openDetails.value++;
+    } else if (_flip.isAnimating) {
+      _closing = true;
+    } else {
+      MuseNodeCardFlip.openDetails.value--;
+    }
   }
 
   @override

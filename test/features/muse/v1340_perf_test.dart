@@ -2,6 +2,7 @@
 // 重绘层；翻牌字静止时不裁剪、不重排字；Inlet 路径按位置缓存。
 // Part of 穿云 (GPLv3).
 
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -10,7 +11,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/home/muse_home_page.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
+import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
 import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
+import 'package:hiddify/features/muse/widget/signal_arrow.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'shot_harness.dart';
@@ -159,6 +162,53 @@ void main() {
       expect(_hasBoundaryBetween(t, find.byKey(const ValueKey('home_board')), find.byKey(const ValueKey('home_hero_card'))), isTrue, reason: '翻牌区有自己的重绘层');
       expect(_hasBoundaryBetween(t, find.byKey(const ValueKey('home_hero_card')), find.byKey(const ValueKey('home_hero_shadow'))), isTrue, reason: '板面与投影分层');
       await _done(t);
+    });
+  });
+  // 1.35.0：「无常驻动画」的白名单只放行信号箭头 SignalArrow（用户 2026-12-17 授权的唯一例外）。
+  group('常驻动画白名单（1.35.0）', () {
+    test('界面代码里无终点的循环：只有 SignalArrow 交替；其余定时 / 重复都有终点或不是动画', () {
+      // 界面文件（State / 组件）里的 Timer.periodic 与 .repeat(
+      const allowed = {
+        // 唯一的常驻动画例外：前台 + 有流量 + 标准动效时两半交替
+        'lib/features/muse/widget/signal_arrow.dart': 'Timer.periodic',
+        // 连接时长的文字每秒走一次（只换字、不是动画；离开首页 / 切后台即停）
+        'lib/features/muse/home/muse_home_page.dart': 'Timer.periodic',
+        // 等待态扫光：有超时（museSwitchSweepTimeout），到点即停
+        'lib/features/muse/widget/muse_motion_widgets.dart': '.repeat(',
+        // 骨架屏闪光：repeat(count: maxPasses)，有次数上限
+        'lib/core/widget/shimmer_skeleton.dart': '.repeat(',
+      };
+      final found = <String>{};
+      for (final f in Directory('lib').listSync(recursive: true).whereType<File>().where((f) => f.path.endsWith('.dart'))) {
+        final src = f.readAsStringSync();
+        if (!RegExp(r'extends (Consumer)?State<|StatefulWidget|HookWidget|HookConsumerWidget').hasMatch(src)) continue;
+        if (src.contains('Timer.periodic') || src.contains('.repeat(')) found.add(f.path);
+      }
+      expect(found, unorderedEquals(allowed.keys), reason: '新的循环动画 / 周期定时器不进白名单');
+      expect(File('lib/core/widget/shimmer_skeleton.dart').readAsStringSync(), contains('repeat(count:'));
+      expect(File('lib/features/muse/widget/muse_motion_widgets.dart').readAsStringSync(), contains('widget.timeout'));
+      final arrow = File('lib/features/muse/widget/signal_arrow.dart').readAsStringSync();
+      expect(arrow, isNot(contains('AnimationController')), reason: '箭头不用逐帧 Ticker');
+      expect(arrow, contains('museSignalShouldBlink('));
+    });
+
+    testWidgets('首页已连接有流量：只有信号箭头在交替（扫光不跑）；切后台全部停下', (t) async {
+      SignalArrow.enabled = true;
+      addTearDown(() => SignalArrow.enabled = false);
+      final base = SignalArrow.debugActiveTimers;
+      await _home(t);
+      final arrows = t.stateList<SignalArrowState>(find.byType(SignalArrow)).toList();
+      expect(arrows, isNotEmpty);
+      expect(arrows.where((a) => a.blinking), isNotEmpty);
+      expect(SignalArrow.debugActiveTimers, greaterThan(base));
+      expect(MuseSweep.debugRunning, 0);
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+      await t.pump();
+      expect(SignalArrow.debugActiveTimers, base, reason: '后台不交替、不留定时器');
+      t.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await t.pump();
+      await _done(t);
+      expect(SignalArrow.debugActiveTimers, base);
     });
   });
 }
