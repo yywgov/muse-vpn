@@ -13,6 +13,8 @@ diag() {
   echo "--- free -m"; free -m
   echo "--- OOM / killed (kernel log)"; (sudo -n dmesg -T 2>/dev/null || dmesg -T 2>/dev/null) | grep -iE 'out of memory|oom|killed process' | tail -20 || true
   (sudo -n journalctl -k --since '-40 min' --no-pager 2>/dev/null | grep -iE 'out of memory|oom|killed process' | tail -20) || true
+  echo "--- kernel: segfault / qemu / traps"; (sudo -n dmesg -T 2>/dev/null || dmesg -T 2>/dev/null) | grep -iE 'segfault|qemu|emulator|general protection|traps:' | tail -20 || true
+  echo "--- emulator crash reports"; ls -la /tmp/android-runner /tmp/android-$USER 2>/dev/null | tail -20; find /tmp -maxdepth 3 \( -name '*.dmp' -o -name 'emu-crash*' \) 2>/dev/null | head -20
   echo "--- adb"; timeout 10 adb devices -l; timeout 10 adb get-state 2>&1 || true
   echo "--- host memory (last 12 samples)"; tail -12 out/e2e/host_mem.txt 2>/dev/null || true
 }
