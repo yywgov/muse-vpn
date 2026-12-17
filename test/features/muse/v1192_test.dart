@@ -332,7 +332,10 @@ void main() {
       testWidgets('卡片宽 ${w.toInt()}：地图与卡片同宽', (t) async {
         await _pumpMap(t, city: _cities['伦敦']!, width: w, maxHeight: w > 400 ? 224 : null);
         expect(t.getSize(find.byKey(const ValueKey('muse_route_map_box'))).width, w);
-        expect(t.getSize(find.byKey(const ValueKey('muse_route_base'))).width, w);
+        // 1.35.0：国家轮廓（Natural Earth）载入后底图是实心国家（muse_world_base），否则仍是点阵（muse_route_base）
+        final world = find.byKey(const ValueKey('muse_world_base'));
+        final base = world.evaluate().isNotEmpty ? world : find.byKey(const ValueKey('muse_route_base'));
+        expect(t.getSize(base).width, w);
       });
     }
   });
@@ -525,9 +528,13 @@ void main() {
       }
     });
 
-    test('选中节点卡的协议标签用卡片正文色（深色主题下主色字在主色底上只有约 1.5:1）', () {
+    // 1.35.0：节点卡正面不再有协议标签（只在详情面写传输）；选中 = 翻到反色面，字一律用反色面上的前景色，
+    // 不会出现主色字压主色底（原来约 1.5:1）的情况
+    test('选中节点卡（反色面）的文字用反色前景色（不再主色字压主色底）', () {
       final src = File('lib/features/muse/nodes/node_rows.dart').readAsStringSync();
-      expect(src, contains('color: highlighted ? mt.text1 : mt.text2'));
+      expect(src, contains('final bg = inverse ? scheme.inverseSurface : mt.card;'));
+      expect(src, contains('final ink = inverse ? scheme.onInverseSurface : mt.text1;'));
+      expect(src, contains('final ink2 = inverse ? scheme.onInverseSurface.withValues(alpha: MuseNodeCardFlip.inverseSecondary) : mt.text2;'));
     });
 
     test('电脑窗口页面标题行 56；Windows 冒烟脚本点击侧栏的 x 落在 64 宽图标栏内', () {

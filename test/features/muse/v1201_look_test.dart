@@ -216,24 +216,24 @@ void main() {
       expect(heroShape.side.width, 1);
       expect(heroShape.borderRadius, MuseHomeLook.line.cardAll);
       expect(find.byKey(const ValueKey('home_status_dot')), findsOneWidget);
-      // 1.31.0：连接条里是 44 的实体按键（点击区仍 ≥ 48）
-      expect(tester.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(MuseDockSize.key));
+      // 1.31.0：连接条里是 44 的实体按键（点击区仍 ≥ 48）；1.35.0：连接条删去，出发板状态行里是细线风格的 40 方钮
+      expect(tester.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(40));
       expect(tester.getSize(find.byKey(const ValueKey('home_connect_switch'))).width, greaterThanOrEqualTo(48));
       // 状态、时长、模式与按钮同一行
       final dot = tester.getCenter(find.byKey(const ValueKey('home_status_dot')));
       final timer = tester.getCenter(find.byKey(const ValueKey('home_timer')));
       final pill = tester.getCenter(find.byKey(const ValueKey('home_mode_pill')));
       final button = tester.getCenter(find.byKey(const ValueKey('home_connect_shape')));
-      // 1.24.0：连接钮在底部连接条里，不再与状态同一行
-      expect(button.dy, greaterThan(dot.dy));
-      for (final c in [timer, pill]) {
+      // 1.24.0：连接钮在底部连接条里，不再与状态同一行；1.35.0：连接条删去，连接钮回到状态行右侧
+      for (final c in [timer, pill, button]) {
         expect((c.dy - dot.dy).abs(), lessThan(6));
       }
       // 1.30.0：细线也是独立圆角卡，不再合成一块带分隔线的面板
       expect(find.byKey(const ValueKey('home_tiles_rule_1')), findsNothing);
       expect(find.byKey(const ValueKey('home_tiles')), findsOneWidget);
       expect(find.byKey(const ValueKey('speed_bars')), findsOneWidget);
-      expect(find.byKey(const ValueKey('home_node_caption')), findsOneWidget); // HY2 小标签
+      // HY2 小标签；1.35.0：卡内节点行删去，协议在出发板的协议翻牌格里
+      expect(find.byKey(const ValueKey('home_board_protocol')), findsOneWidget);
       await _done(tester);
     });
 

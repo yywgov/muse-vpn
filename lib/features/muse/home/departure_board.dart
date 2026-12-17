@@ -175,9 +175,12 @@ class MuseBoardLabelled extends StatelessWidget {
 
 /// 出发板的值框：凹槽底（比板面低一级）+ 值（headline）+ 右侧信号箭头 ⇅；点按弹出 [items]。
 class MuseBoardPickBox extends StatelessWidget {
-  const MuseBoardPickBox({super.key, required this.tapKey, required this.text, required this.items, required this.semantics, this.flag});
+  const MuseBoardPickBox({super.key, required this.tapKey, required this.text, required this.items, required this.semantics, this.flag, this.busy = false});
 
   final Key tapKey;
+
+  /// 正在切换（节点热切换等内核回话）：值上走一道扫光（等待态，超时即停，不转圈）
+  final bool busy;
   final String text;
   final String? flag;
   final String semantics;
@@ -211,11 +214,18 @@ class MuseBoardPickBox extends StatelessWidget {
                       const SizedBox(width: MuseSpace.s8),
                     ],
                     Expanded(
-                      child: Text(
-                        text,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: MuseTextLevel.headline.style(context, color: mt.text1).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: MuseBoard.pickNameBalance),
+                        child: MuseSweep(
+                          active: busy,
+                          timeout: museSwitchSweepTimeout,
+                          child: Text(
+                            text,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: MuseTextLevel.headline.style(context, color: mt.text1).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: MuseSpace.s8),
@@ -273,6 +283,8 @@ class MuseBoardNodeRow extends ConsumerWidget {
     final group = ref.watch(museNodeGroupProvider).valueOrNull;
     final since = ref.watch(museConnectedSinceProvider).valueOrNull;
     final shown = ref.watch(museShownPickProvider);
+    // 1.18.0 P3 等待态扫光：切节点时（卡内节点行删去后）在出发板「节点」行上扫光
+    final switching = ref.watch(museNodeSwitchingProvider);
     final items = <MuseMenuItem>[
       if (group != null)
         for (final e in group.items)
@@ -291,6 +303,7 @@ class MuseBoardNodeRow extends ConsumerWidget {
         flag: flag,
         semantics: '切换节点，当前 $text',
         items: items,
+        busy: switching != null,
       ),
     );
   }

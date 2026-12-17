@@ -8,6 +8,7 @@ import 'package:hiddify/features/muse/home/muse_home_page.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
+import 'package:hiddify/features/muse/widget/signal_arrow.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'shot_harness.dart';
@@ -47,7 +48,7 @@ void main() {
   setUpAll(museLoadRealFonts);
 
   for (final style in [MuseThemeStyle.light, MuseThemeStyle.black]) {
-    testWidgets('底栏四格：文字墨迹水平居中、图标 + 文字整体在选中块 / 格子里垂直居中（${style.title}）', (tester) async {
+    testWidgets('底栏三格：文字墨迹水平居中、图标 + 文字整体在选中块 / 格子里垂直居中（${style.title}）', (tester) async {
       await _pumpPhone(tester, style);
       final shot = await museCapture(tester, find.byKey(const ValueKey('shot')), savePath: museShotPath('dock_${style.key}'));
       final slots = find.byKey(const ValueKey('muse_dock_indicator'));
@@ -98,29 +99,28 @@ void main() {
       await _done(tester);
     });
 
-    testWidgets('底部连接条：旗帜、节点名两行、箭头、连接钮都以条的中线为中心（${style.title}）', (tester) async {
+    // 1.35.0：底部连接条删去（与出发板节点行重复），连接键回到出发板状态行、当前节点在出发板「节点」行。
+    // 同样的居中检查改量新位置：键帽与状态块同一中线、键上图标墨迹在键帽中心、节点行里名字与 ⇅ 都在框的中线上。
+    testWidgets('出发板：连接键、状态块、节点行名字与 ⇅ 都以各自的中线为中心（${style.title}）', (tester) async {
       await _pumpPhone(tester, style);
       final shot = await museCapture(tester, find.byKey(const ValueKey('shot')), savePath: museShotPath('connect_${style.key}'));
-      final bar = tester.getRect(find.byKey(const ValueKey('home_connect_dock')));
-      final row = tester.getRect(find.byKey(const ValueKey('home_current_node')));
-      final name = tester.getRect(find.byKey(const ValueKey('home_node_name')));
-      final caption = find.byKey(const ValueKey('home_node_caption'));
-      final textTop = name.top;
-      final textBottom = caption.evaluate().isEmpty ? name.bottom : tester.getRect(caption).bottom;
-      final textInk = shot.ink(Rect.fromLTRB(name.left - 1, textTop - 1, row.right - 60, textBottom + 1))!;
-      // 键帽（实体按键）外形的中心 + 键上图标的墨迹中心
+      expect(find.byKey(const ValueKey('home_connect_dock')), findsNothing);
+      final block = tester.getRect(find.byKey(const ValueKey('home_status_block')));
       final key = tester.getRect(find.byKey(const ValueKey('home_connect_shape')));
       final glyph = tester.getRect(find.descendant(of: find.byKey(const ValueKey('home_connect_switch')), matching: find.byType(Icon)));
       final btnInk = shot.ink(glyph)!;
-      expect((key.center.dy - bar.center.dy).abs(), lessThanOrEqualTo(_tol), reason: '键帽');
-      final chevron = tester.getRect(find.descendant(of: find.byKey(const ValueKey('home_current_node')), matching: find.byIcon(Icons.chevron_right_outlined)));
-      final chevInk = shot.ink(chevron)!;
-      final c = bar.center.dy;
+      final pick = tester.getRect(find.byKey(const ValueKey('home_board_node_pick')));
+      final name = tester.getRect(find.descendant(of: find.byKey(const ValueKey('home_board_node_pick')), matching: find.byType(Text)).last);
+      final nameInk = shot.ink(name.inflate(1))!;
+      final arrow = tester.getRect(find.descendant(of: find.byKey(const ValueKey('home_board_node_pick')), matching: find.byType(SignalArrow)));
+      final arrowInk = shot.ink(arrow)!;
       // ignore: avoid_print
-      print('connect bar=$bar row=$row text=$textInk dy=${(textInk.center.dy - c).toStringAsFixed(2)} btn=${(btnInk.center.dy - c).toStringAsFixed(2)} chev=${(chevInk.center.dy - c).toStringAsFixed(2)}');
-      expect((textInk.center.dy - c).abs(), lessThanOrEqualTo(_tol), reason: '节点名两行');
-      expect((chevInk.center.dy - c).abs(), lessThanOrEqualTo(_tol), reason: '箭头');
-      expect((btnInk.center.dy - c).abs(), lessThanOrEqualTo(_tol), reason: '连接钮');
+      print('board block=$block key=$key btn=${(btnInk.center - key.center)} pick=$pick name=${(nameInk.center.dy - pick.center.dy).toStringAsFixed(2)} arrow=${(arrowInk.center.dy - pick.center.dy).toStringAsFixed(2)}');
+      expect((key.center.dy - block.center.dy).abs(), lessThanOrEqualTo(_tol), reason: '键帽与状态块');
+      expect((btnInk.center.dy - key.center.dy).abs(), lessThanOrEqualTo(_tol), reason: '键上图标垂直');
+      expect((btnInk.center.dx - key.center.dx).abs(), lessThanOrEqualTo(_tol), reason: '键上图标水平');
+      expect((nameInk.center.dy - pick.center.dy).abs(), lessThanOrEqualTo(_tol), reason: '节点名');
+      expect((arrowInk.center.dy - pick.center.dy).abs(), lessThanOrEqualTo(_tol), reason: '⇅');
       await _done(tester);
     });
   }

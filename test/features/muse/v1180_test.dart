@@ -311,14 +311,17 @@ void main() {
       });
     }
 
-    test('首页节点名与延迟滚动、使用等宽数字；实时速率不滚动', () {
+    // 1.35.0：卡内节点行删去，首页的节点名 / 延迟在出发板：延迟、出口城市、协议是经典翻页钟格（等宽、换值翻一次），
+    // 节点名在「节点」⇅ 行；首页不再用滚动（MuseRoll / MuseOdometer），实时速率仍不滚动
+    test('首页节点名与延迟（出发板翻牌）、使用等宽数字；实时速率不滚动', () {
       final home = _src('lib/features/muse/home/muse_home_page.dart');
-      expect(home, contains('value: text,'));
-      expect(home, contains('value: delay,'));
-      expect(home, contains("ValueKey('home_node_name')"));
-      // MuseRoll is used only for the node name on 首页; 1.23.0 N15: the delay rolls digit by digit (MuseOdometer)
-      expect('MuseRoll('.allMatches(home).length, 1);
-      expect('MuseOdometer('.allMatches(home).length, 1);
+      final board = _src('lib/features/muse/home/departure_board.dart');
+      expect(board, contains("ValueKey('home_board_delay')"));
+      expect(board, contains("ValueKey('home_board_city')"));
+      expect(board, contains("tapKey: const ValueKey('home_board_node_pick')"));
+      expect('MuseFlipCell('.allMatches(board).length, greaterThanOrEqualTo(3));
+      expect('MuseRoll('.allMatches(home).length, 0);
+      expect('MuseOdometer('.allMatches(home).length, 0);
       expect(_src('lib/features/muse/widget/muse_tokens.dart'), contains('static const tabular = [FontFeature.tabularFigures()];'));
     });
   });
@@ -374,7 +377,9 @@ void main() {
       expect(nodes, contains("ValueKey('node_test_sweep')"));
       expect(nodes, isNot(contains('CircularProgressIndicator')));
       final home = _src('lib/features/muse/home/muse_home_page.dart');
-      expect(home, contains('active: switching != null'));
+      // 1.35.0：卡内节点行删去，切节点的扫光在出发板「节点」行
+      expect(_src('lib/features/muse/home/departure_board.dart'), contains('busy: switching != null'));
+      expect(_src('lib/features/muse/home/departure_board.dart'), contains('MuseSweep(\n                          active: busy,'));
       expect(home, contains('active: link == MuseLinkState.connecting'));
       expect(museSwitchSweepTimeout, lessThanOrEqualTo(const Duration(seconds: 30)));
       final mem = _src('lib/features/muse/home/node_memory.dart');

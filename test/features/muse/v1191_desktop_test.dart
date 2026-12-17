@@ -275,10 +275,12 @@ void main() {
       expect(find.byKey(const ValueKey('home_desk_columns')), findsNothing);
       expect(find.byKey(const ValueKey('home_status_desk')), findsNothing);
       final w = t.getSize(find.byKey(const ValueKey('muse_route_arc'))).width;
-      expect(_mapHeight(t), closeTo(museHeroMapHeight(w, dock: true), 0.5));
+      // 1.35.0：底部连接条删去，航图回到普通高度（卡宽 / 2.6，148–220）
+      expect(_mapHeight(t), closeTo(museHeroMapHeight(w), 0.5));
       expect(t.getSize(find.byKey(const ValueKey('home_connect_press'))).width, 48);
-      // 1.31.0：连接条里是 44 的实体按键（点击区 48）
-      expect(t.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(MuseDockSize.key));
+      // 1.35.0：连接键回到出发板状态行——细线风格 40 方钮（实体按键，点击区 48）
+      expect(t.getSize(find.byKey(const ValueKey('home_connect_shape'))), const Size.square(40));
+      expect(find.descendant(of: find.byKey(const ValueKey('home_connect_section')), matching: find.byKey(const ValueKey('home_connect_switch'))), findsOneWidget);
       expect(find.byKey(const ValueKey('muse_route_caption')), findsNothing);
       await _done(t);
     });
@@ -293,7 +295,8 @@ void main() {
       final block = t.getCenter(find.byKey(const ValueKey('home_status_block')));
       expect((button.dy - block.dy).abs(), lessThan(8));
       expect(t.getSize(find.byKey(const ValueKey('home_connect_press'))).width, MuseDesk.startButton);
-      final name = t.widget<Text>(find.byKey(const ValueKey('home_node_name')));
+      // 1.35.0：卡内节点行删去（去重），节点名在出发板「节点」行（headline 17）
+      final name = t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('home_board_node_pick')), matching: find.byType(Text)).last);
       expect(name.style!.fontSize, greaterThanOrEqualTo(16));
       // 换行时不留孤零零的「·」
       expect(find.byKey(const ValueKey('home_status_dot')), findsNothing);
@@ -304,10 +307,12 @@ void main() {
       const long = '一个名字非常非常非常长的机场订阅（备用线路 · 每月 200 GB · 到期自动续费 · 客服 @example）';
       await _pumpHome(t, const Size(1000, 700), selected: _longName, profileName: long);
       expect(t.takeException(), isNull);
-      final name = t.widget<Text>(find.byKey(const ValueKey('home_node_name')));
-      expect(name.maxLines, 1);
-      expect(name.overflow, TextOverflow.ellipsis);
-      expect(t.widget<Text>(find.byKey(const ValueKey('home_desk_summary'))).overflow, TextOverflow.ellipsis);
+      // 1.35.0：节点名、订阅名都在出发板的 ⇅ 行里（一行省略）
+      for (final k in ['home_board_node_pick', 'home_board_sub_pick']) {
+        final name = t.widget<Text>(find.descendant(of: find.byKey(ValueKey(k)), matching: find.byType(Text)).last);
+        expect(name.maxLines, 1, reason: k);
+        expect(name.overflow, TextOverflow.ellipsis, reason: k);
+      }
       await _done(t);
     });
   });
@@ -318,8 +323,10 @@ void main() {
       expect(find.byKey(const ValueKey('muse_page_title')), findsNothing);
       expect(find.text('穿云'), findsNothing);
       // 1.20.2：只留订阅名（可点「订阅名 ▾」打开订阅弹层），节点数去掉
+      // 1.35.0 去重：订阅名只在出发板「订阅」行出现一次（⇅ 就地切换），工具行不再写；订阅弹层在节点页标题
       expect(find.text('机场订阅'), findsOneWidget);
-      expect(find.byKey(const ValueKey('home_sub_switcher')), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const ValueKey('home_board_sub_pick')), matching: find.text('机场订阅')), findsOneWidget);
+      expect(find.byKey(const ValueKey('home_sub_switcher')), findsNothing);
       expect(find.byKey(const ValueKey('home_desk_speedtest')), findsOneWidget);
       expect(find.byKey(const ValueKey('home_edit_button')), findsOneWidget);
       expect(t.getSize(find.byKey(const ValueKey('home_desk_toolbar'))).height, MuseDesk.toolRow);
@@ -354,21 +361,27 @@ void main() {
       expect(lensRect.size, block.size);
       expect(find.byKey(const ValueKey('muse_nav_indicator')), findsNothing);
       final scheme = Theme.of(t.element(find.byKey(const ValueKey('muse_nav_1')))).colorScheme;
-      expect(lens.fill, scheme.primary.withValues(alpha: MuseDesk.selectedAlpha));
-      expect(lens.fill, MuseNavItem.fillFor(scheme, selected: true));
+      // 1.35.0 新拟物侧栏：选中项 = 凹槽实色底（与手机浮条同一套）+ 左侧主题色竖条
+      expect(lens.fill, MuseNavBar.cell(scheme));
       Material fill(String k) => t.widget<Material>(find.descendant(of: find.byKey(ValueKey(k)), matching: find.byKey(const ValueKey('muse_nav_fill'))));
       expect(fill('muse_nav_1').color, MusePalette.transparent);
       expect(fill('muse_nav_0').color, MusePalette.transparent);
       expect(MuseDesk.navIndicatorWidth, 3);
       expect(MuseDesk.navIndicatorHeight, 16);
       // 1.22.0 玻璃：侧栏底是一块玻璃（GlassSurface）
-      // 1.34.0 Inlet：侧栏是主题色深玻璃，右边不再画细线——选中项是页面色的一块，从右沿接进内容区
+      // 1.34.0 Inlet：侧栏是主题色深玻璃，选中项从右沿接进内容区
+      // 1.35.0 新拟物：侧栏纯色底（两段渐变去掉）+ 右沿 1 px 细边；选中项是凹槽 + 左侧主题色竖条，不再接进内容区
       final side = t.widget<AnimatedContainer>(find.byKey(const ValueKey('muse_sidebar_expanded')));
       expect(find.descendant(of: find.byKey(const ValueKey('muse_sidebar_expanded')), matching: find.byKey(const ValueKey('muse_sidebar_glass'))), findsOneWidget);
       expect(side.foregroundDecoration, isNull);
-      expect(((side.decoration! as BoxDecoration).gradient! as LinearGradient).colors.last, MuseInlet.bar(scheme));
+      final deco = side.decoration! as BoxDecoration;
+      expect(deco.gradient, isNull);
+      expect(deco.color, MuseNavBar.bar(scheme));
+      expect((deco.border! as Border).right.width, greaterThan(0));
       final group = t.widget<MuseGlassLensGroup>(find.descendant(of: find.byKey(const ValueKey('muse_sidebar_expanded')), matching: find.byType(MuseGlassLensGroup)));
-      expect(group.style.inlet?.edge, MuseInletEdge.right);
+      expect(group.style.inlet, isNull);
+      expect(group.style.marker, scheme.primary);
+      expect(group.style.markerSize, const Size(MuseDesk.navIndicatorWidth, MuseDesk.navIndicatorHeight));
     });
 
     testWidgets('悬停改变底色（只靠指针事件，不起计时器）', (t) async {
@@ -381,9 +394,9 @@ void main() {
       await mouse.addPointer(location: Offset.zero);
       await mouse.moveTo(t.getCenter(find.byKey(const ValueKey('muse_nav_0'))));
       await t.pump();
-      // 1.34.0：深玻璃侧栏上的悬停是白色淡底
+      // 1.34.0：深玻璃侧栏上的悬停是白色淡底；1.35.0 纯色侧栏：悬停是正文色淡底（与列表行同一套）
       expect(scheme.brightness, isNotNull);
-      expect(fill().color, MusePalette.white.withValues(alpha: MuseDesk.hoverAlpha * 1.4));
+      expect(fill().color, MuseNavItem.fillFor(scheme, selected: false, hover: true));
       await mouse.moveTo(const Offset(900, 700));
       await t.pump();
       expect(fill().color, MusePalette.transparent);

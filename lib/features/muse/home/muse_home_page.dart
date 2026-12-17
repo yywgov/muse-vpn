@@ -279,7 +279,8 @@ class MuseDeskHome extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const MuseDeskToolRow(),
+        // 1.35.0 去重（规格 §5）：订阅名在出发板「订阅」行（⇅ 就地切换），工具行不再重复写订阅名
+        const MuseDeskToolRow(subscription: false),
         Expanded(
           // 1.19.2: two columns only when the page itself (window minus the side bar) has room for
           // them; a narrower one gets the single column under the same tool row

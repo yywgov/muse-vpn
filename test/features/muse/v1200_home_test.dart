@@ -306,8 +306,11 @@ void main() {
       expect(mid == a || mid == b, isFalse);
       // during the move the dots are drawn straight; at rest the pre-rendered image is back
       await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('muse_route_base')), findsOneWidget);
+      // 1.35.0：国家轮廓载入后静止时是实心国家的预渲染图（muse_world_base），过渡中直接画路径（muse_world_moving）
+      final world = find.byKey(const ValueKey('muse_world_base')).evaluate().isNotEmpty;
+      expect(find.byKey(ValueKey(world ? 'muse_world_base' : 'muse_route_base')), findsOneWidget);
       expect(find.byKey(const ValueKey('muse_route_base_moving')), findsNothing);
+      expect(find.byKey(const ValueKey('muse_world_moving')), findsNothing);
       expect(SchedulerBinding.instance.hasScheduledFrame, isFalse);
     });
 
@@ -345,14 +348,15 @@ void main() {
 
   group('连接卡', () {
     // 1.25.0：「状态之下」是细线的排法；航图风格是地图打头、状态压在地图下沿（v1201_look_test）
-    testWidgets('新首页：地图在连接卡里（状态之下、节点行之上），没有单独的路由卡', (tester) async {
+    testWidgets('新首页：地图在连接卡里（状态之下、出发板节点行之上），没有单独的路由卡', (tester) async {
       await _pumpHome(tester, prefs: {'muse_home_look': 'line'});
       final card = find.byKey(const ValueKey('home_connect_section'));
       expect(find.descendant(of: card, matching: find.byType(MuseRouteMap)), findsOneWidget);
       expect(find.byKey(const ValueKey('home_route_card')), findsNothing);
       final map = tester.getRect(find.byKey(const ValueKey('home_hero_map')));
       expect(map.top, greaterThan(tester.getRect(find.byKey(const ValueKey('home_status_block'))).bottom - 1));
-      expect(map.bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('home_current_node'))).top + 1));
+      // 1.35.0：卡内节点行删去，节点在出发板「节点」行——地图在它之上
+      expect(map.bottom, lessThanOrEqualTo(tester.getRect(find.byKey(const ValueKey('home_board_node'))).top + 1));
       // the 1.19 caption 「上海 → 东京 · 实测 · 86 ms」 repeated the node row: gone
       expect(find.byKey(const ValueKey('muse_route_caption')), findsNothing);
       // the node's country is lit, the view framed on it

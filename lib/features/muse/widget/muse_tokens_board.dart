@@ -71,6 +71,10 @@ abstract final class MuseBoard {
   /// 1.35.0 出发板 ⇅ 值框的高度
   static const pickH = 44.0;
 
+  /// 1.35.0：⇅ 值框里名字的光学配平——headline 档（MuseSans + 思源黑体回退）汉字墨迹在行框里偏上约 0.6，
+  /// 顶上补 1.0 让墨迹中心落在框的中线（v1310_center_test 真字体 412×915、2.2 倍实测，≤ 0.5）。
+  static const pickNameBalance = 1.0;
+
   /// 系统字号最多跟到多少倍（再大就整组缩放，不溢出）
   static const maxScale = 1.3;
 
