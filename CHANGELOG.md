@@ -10,10 +10,11 @@
 - 新组件 MuseSplitFlap（lib/features/muse/widget/muse_split_flap.dart）：值变了才翻，上半片落下、下半片展开，每片错峰 45 ms、一片 300 ms、整组 ≤ 600 ms，只播一次；首次出现、系统「移除动画」/ 关闭档直接换字；变短时多的片翻成空白、宽度不跳
 - 首页「换乘」MuseTransferRows：同分组其他已测速节点按延迟取前 3，点一行 musePickNode；旁边已有节点栏（宽窗 / 电脑三栏）时不显示
 - Inlet 液态选中块（muse_liquid.dart：MuseInletSpec / museInletPaint / MuseLensTint）：手机浮条与电脑侧栏改为主题色深玻璃（MuseInlet.bar，十个主题色 × 深浅白字 ≥ 4.6:1），选中块是页面色、用凹角从栏上沿 / 右沿接进来；换栏时前缘按速度先伸、后缘留在弹簧位置；字和图标跟着选中块变色
-- Glass Tabs：MuseSegmented 滑块叠玻璃层（顶边高光 + 主题色折射暗环），按速度横向拉长 ≤ 22% / 纵向挤扁 ≤ 12%，停下轻弹一次 160 ms，经过的字略放大；拖动 1:1 跟手不变
+- Glass Tabs：MuseSegmented 滑块叠玻璃层（顶边高光 + 内圈主题色细环，向内描边 1.5 dp），按速度横向拉长 ≤ 22% / 纵向挤扁 ≤ 12%，停下轻弹一次 160 ms，经过的字略放大；拖动 1:1 跟手不变
 - 令牌 muse_tokens_board.dart；新增 v1340_test；旧断言随新设计更新（glass_test 浮条选中块底色、v1191 侧栏底色与悬停、v1200 连接卡底色、v150_ui 小屏先滚到磁贴）
 - 减负（e2e 模拟器中途掉线后）：出发板与换乘的投影改为单独一层圆角矩形投影（解析式快路径，不再按超椭圆路径离屏模糊），板面、航图、翻牌区、换乘各自一个重绘层；翻牌字静止时不再按半片裁剪、排好的字全局缓存（TextPainter，最多 96 项）；Inlet 路径按「栏 + 位置 + 样式」缓存；守卫 v1340_perf_test
 - e2e 脚本 tool/emulator/run_e2e.sh：adb 调用都加超时、logcat 后台持续抓、设备连续两次离线即停 flutter drive 并打印诊断（模拟器进程、free -m、OOM、adb 状态、每 15 秒主机内存），检查不变；e2e 工作流启动模拟器前停掉 Gradle daemon
+- e2e 模拟器停摆修复：透镜内圈环原来是全 App 唯一的 RadialGradient（多段），Impeller GLES 在 SwiftShader 模拟器上跑它会让整台模拟器卡死约 80 秒后退出（e2e #58–#73 停 8 次；1.33 代码 + 新脚本 #69 / #70 全绿）；改为向内描边，守卫 v1340_lens_rim_test（lib 里不用径向 / 扫描渐变）。e2e 开测前等模拟器网络安静（≤ 300 秒），每 15 秒记内存，模拟器崩溃库进工件；手动 e2e 加 lite 对照与内存档位输入（MuseE2eFlags，生产默认关）
 
 ### 1.33.0 - 2026-12-16
 

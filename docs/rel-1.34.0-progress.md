@@ -46,11 +46,13 @@
   (b) 继续二分 lite 没关掉的 1.34 改动（MuseSegmented 玻璃透镜滑块、换乘、Inlet 字色过渡层）。
 
 ## 模拟器停摆根因与修复（2026-12-17 晚）
-- 对照：v1.33.0 代码 + 新 e2e 脚本 #69（50012308257）、#70（50012312315）都**全绿** → 新脚本（logcat 流、每 15 s adb）不是原因。
-  同时 1.34 完整构建 #71（50012315999）在模拟器 37.3.10 上再次停摆（1.34 代码在 37.3.10 上 9 次停 7 次）。
-- 停摆特征：logcat 戛然而止、qemu RSS 不再变化约 80 s、随后 qemu 无声退出，无 tombstone / OOM / minidump。与
-  模拟器 37.3.10 + Flutter 3.44 以上（Impeller GLES 走 SwiftShader）已知问题一致：leancodepl/patrol d03c2d4、#3466
-  （固定 37.4.2 后恢复）、flutter/flutter#192736（SwiftShader JIT 在多段渐变着色器里越界读，qemu SIGSEGV）。
-  1.34 新增的渐变（滑块透镜、Inlet 高光、出发板）只让这个模拟器 bug 更容易撞上；真机不受影响，帧耗时与 1.33 相同（中位 ~430 ms，SwiftShader）。
-- 修复：e2e workflow 的模拟器固定为 37.4.2（emulator-build 16982698），检查一条不改；测试 v1340_e2e_env_test。
-  验证：1.34 完整构建 + 37.4.2 #72（50013000555）全绿。门槛：rel-1.34.0 上完整构建连续 2 次全绿。
+- 对照：v1.33.0 代码 + 新 e2e 脚本 #69（50012308257）、#70（50012312315）都**全绿** → 新脚本不是原因。
+  1.34 完整构建 #71（50012315999）再次停摆。
+- 停摆特征：logcat 戛然而止、qemu RSS 不再变化约 80 s、随后 qemu 无声退出，无 tombstone / OOM / minidump——
+  与 Impeller GLES 在 SwiftShader 模拟器上的已知崩溃一致（flutter/flutter#192736：多段渐变着色器在 SwiftShader JIT 里越界读）。
+- 试过固定模拟器 37.4.2（83e79c5a，参考 leancodepl/patrol #3466）：#72（50013000555）绿、#73（50016688825）仍停摆
+  → 不是模拟器版本问题，已撤回（回到 37.3.10，与失败基线同一环境）。
+- 1.34 与 1.33 的渲染差异里，MuseSegmented 透镜内圈环是全 App 唯一的 RadialGradient（3 段），lite 对照构建也没关掉它
+  （lite #68 也停摆）。1.34 代码 11 次 e2e 停 8 次；1.33 代码 4 次 0 次。
+- 修复：内圈环改为向内描边（MuseGlassTabs.rimWidth 1.5、浅 0.14 / 深 0.24），不再用径向渐变；守卫 v1340_lens_rim_test。
+- 门槛：rel-1.34.0 完整构建（非 lite、4096M）连续 2 次全绿。

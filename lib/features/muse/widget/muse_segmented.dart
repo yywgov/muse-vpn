@@ -6,7 +6,7 @@
 // 深色 surfaceContainerHighest 滑块，字都是正文色 600；底轨都用 inner 色。节点页模式栏也用它。
 // 精简档：滑块换短弹簧、不放大；关闭档：直接到位；拖动始终 1:1 跟手（操控不是动画）。
 // 1.34.0 Glass Tabs 透镜滑块（方法参考 Scrolltide 组件页公开描述）：滑块外观照旧（键帽 + 细边 + 键帽影），叠一层玻璃
-// （顶边高光 + 内圈主题色折射暗环）；滑动途中按速度横向拉长、纵向挤扁，停下时轻弹一次（160 ms），经过的字略放大。
+// （顶边高光 + 内圈主题色细环）；滑动途中按速度横向拉长、纵向挤扁，停下时轻弹一次（160 ms），经过的字略放大。
 // 拖动仍 1:1 跟手；精简 / 关闭档不拉伸、不轻弹。静止时不要帧。
 // Part of 穿云 (GPLv3).
 
@@ -248,7 +248,7 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
                               shape: MuseShape.of(MuseRadius.full, side: BorderSide(color: mt.hairline)),
                               shadows: MuseDSShadow.key(mt.dark),
                             ),
-                            // 1.34.0 玻璃：顶边高光 + 内圈主题色折射暗环
+                            // 1.34.0 玻璃：顶边高光 + 内圈主题色细环
                             child: DecoratedBox(
                               key: const ValueKey('muse_seg_lens'),
                               decoration: ShapeDecoration(
@@ -262,17 +262,14 @@ class MuseSegmentedState<T> extends State<MuseSegmented<T>> with TickerProviderS
                                   ],
                                 ),
                               ),
+                              // 内圈主题色细环：用描边画（向内），不用径向渐变——Impeller 在 SwiftShader（e2e 模拟器）上跑多段
+                              // 径向渐变着色器会让整台模拟器卡死退出（e2e #58–#73）；真机上观感接近（细环代替边缘渐深）
                               child: DecoratedBox(
+                                key: const ValueKey('muse_seg_rim'),
                                 decoration: ShapeDecoration(
-                                  shape: MuseShape.full,
-                                  gradient: RadialGradient(
-                                    radius: 1.1,
-                                    colors: [
-                                      MusePalette.transparent,
-                                      MusePalette.transparent,
-                                      scheme.primary.withValues(alpha: mt.dark ? MuseGlassTabs.rimDark : MuseGlassTabs.rimLight),
-                                    ],
-                                    stops: const [0, 0.72, 1],
+                                  shape: MuseShape.of(
+                                    MuseRadius.full,
+                                    side: BorderSide(color: scheme.primary.withValues(alpha: mt.dark ? MuseGlassTabs.rimDark : MuseGlassTabs.rimLight), width: MuseGlassTabs.rimWidth),
                                   ),
                                 ),
                               ),

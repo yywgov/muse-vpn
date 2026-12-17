@@ -225,9 +225,10 @@ abstract final class MuseGlassTabs {
   /// 经过的字放大
   static const magnify = 0.06;
 
-  /// 透镜内圈主题色折射暗环
-  static const rimLight = 0.08;
-  static const rimDark = 0.16;
+  /// 透镜内圈主题色细环（向内描边，不用径向渐变）
+  static const rimLight = 0.14;
+  static const rimDark = 0.24;
+  static const rimWidth = 1.5;
 
   /// 顶边高光
   static const sheenLight = 0.55;
