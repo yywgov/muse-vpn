@@ -7,6 +7,7 @@ import 'package:hiddify/features/muse/home/muse_home_page.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/muse_e2e_flags.dart';
 import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 import 'shot_harness.dart';
@@ -97,10 +98,15 @@ void main() {
       _lite(null);
       await _home(t);
       expect(find.byKey(const ValueKey('home_board_sheen')), findsOneWidget);
-      expect(_lens(t, MuseDock).style.inlet?.edge, MuseInletEdge.top);
+      // 1.35.0 需求 9：手机浮条与电脑侧栏改为新导航栏（实色栏 + 凹槽选中块 MuseNavBar.cell），Inlet 退役
+      final dockScheme = Theme.of(t.element(find.byType(MuseDock))).colorScheme;
+      expect(_lens(t, MuseDock).style.inlet, isNull);
+      expect(_lens(t, MuseDock).style.fill, MuseNavBar.cell(dockScheme));
       await _done(t);
       await _home(t, size: const Size(1280, 800));
-      expect(_lens(t, MuseSidebar).style.inlet?.edge, MuseInletEdge.right);
+      final sideScheme = Theme.of(t.element(find.byType(MuseSidebar))).colorScheme;
+      expect(_lens(t, MuseSidebar).style.inlet, isNull);
+      expect(_lens(t, MuseSidebar).style.fill, MuseNavBar.cell(sideScheme));
       await _done(t);
     });
 
