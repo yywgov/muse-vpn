@@ -18,22 +18,22 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 String _src(String p) => File(p).readAsStringSync();
 
 void main() {
-  group('第 1 条 主题只留浅色 / 纯黑 / 暖纸', () {
-    test('三选一，顺序固定', () {
-      expect(MuseColorChoice.values.map((e) => e.title), ['浅色', '纯黑', '暖纸']);
-      expect(MuseThemeStyle.values.map((e) => e.key), ['auto', 'light', 'black', 'paper']);
+  group('第 1 条 主题只留浅色 / 纯黑 / 暖纸（1.35.0 起只留浅色 / 深色）', () {
+    test('二选一，顺序固定', () {
+      expect(MuseColorChoice.values.map((e) => e.title), ['浅色', '深色']);
+      expect(MuseThemeStyle.values.map((e) => e.key), ['auto', 'light', 'black']);
     });
 
-    test('旧值迁移：深色系 → 纯黑，浅色系 → 浅色，暖纸不变，跟随系统按当时系统深浅', () {
+    test('旧值迁移：深色系 → 深色，浅色系 / 暖纸 → 浅色，跟随系统按当时系统深浅', () {
       MuseColorChoice r(String style, AppThemeMode mode, {bool dark = false}) =>
           MuseColorChoice.read(mode: mode, style: MuseThemeStyle.fromKey(style), platformDark: dark);
-      expect(r('terminal', AppThemeMode.system), MuseColorChoice.black, reason: '终端绿 → 纯黑');
-      expect(r('paper', AppThemeMode.dark), MuseColorChoice.paper);
-      expect(r('auto', AppThemeMode.dark), MuseColorChoice.black, reason: '深色 → 纯黑');
-      expect(r('auto', AppThemeMode.black), MuseColorChoice.black);
+      expect(r('terminal', AppThemeMode.system), MuseColorChoice.dark, reason: '终端绿 → 深色');
+      expect(r('paper', AppThemeMode.dark), MuseColorChoice.light, reason: '暖纸 → 浅色');
+      expect(r('auto', AppThemeMode.dark), MuseColorChoice.dark);
+      expect(r('auto', AppThemeMode.black), MuseColorChoice.dark);
       expect(r('auto', AppThemeMode.light), MuseColorChoice.light);
       expect(r('auto', AppThemeMode.system), MuseColorChoice.light);
-      expect(r('auto', AppThemeMode.system, dark: true), MuseColorChoice.black);
+      expect(r('auto', AppThemeMode.system, dark: true), MuseColorChoice.dark);
       expect(r('奇怪的值', AppThemeMode.light), MuseColorChoice.light);
     });
 
@@ -43,8 +43,6 @@ void main() {
         expect(MuseColorChoice.read(mode: mode, style: style, platformDark: true), c, reason: c.title);
         expect(MuseColorChoice.read(mode: mode, style: style), c, reason: c.title);
       }
-      expect(MuseColorChoice.paper.ownPalette, isTrue);
-      expect(MuseColorChoice.black.ownPalette, isFalse);
     });
   });
 

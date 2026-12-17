@@ -39,8 +39,8 @@ void main() {
         expect(page, isNot(contains("ValueKey('$k')")), reason: k);
       }
       expect(page, isNot(contains("ValueKey('settings_sync')")));
-      // 1.22.0：活动成了底栏「流量」
-      expect(page, isNot(contains("ValueKey('settings_activity')")));
+      // 1.22.0：活动成了底栏「流量」；1.35.0 流量栏删去，活动回到设置首页（一行，功能不删）
+      expect(page, contains("ValueKey('settings_activity')"));
       for (final k in ['settings_auto_connect', 'settings_network', 'settings_resources', 'settings_about']) {
         expect(page, contains("ValueKey('$k')"), reason: k);
       }
@@ -66,7 +66,7 @@ void main() {
       moved.forEach((q, page) => expect(_first(q), page, reason: q));
       expect(_first('运行模式', android: false, windows: true), MuseSettingPage.network);
       expect(_first('窗口置顶', android: false, windows: true), MuseSettingPage.windowAdvanced);
-      expect(MuseSettingPage.stats.path, '流量 › 连接 › 统计');
+      expect(MuseSettingPage.stats.path, '设置 › 活动 › 统计');
       expect(MuseSettingPage.advanced.path, '设置 › 网络 › 高级');
       expect(MuseSettingPage.nodes.path, '设置 › 节点设置');
     });
@@ -110,7 +110,8 @@ void main() {
       expect(_first('分流'), MuseSettingPage.routing);
       // 1.20.2：订阅页并入节点页——分流规则在设置「网络」下面，订阅覆写跟着订阅的 ⋮
       // 1.22.0：分流规则在 流量 › 规则；订阅修改（原覆写）在 设置 › 订阅与节点（订阅弹层 ⋯ 里也有）
-      expect(MuseSettingPage.routing.path, '流量 › 规则');
+      // 1.35.0：流量栏删去，分流规则回到 设置 › 分流规则
+      expect(MuseSettingPage.routing.path, '设置 › 分流规则');
       expect(MuseSettingPage.overrides.path, '设置 › 订阅修改');
     });
     test('覆写 JSON is in 规则 › ⋯, not in 设置', () {

@@ -129,6 +129,6 @@ void main() {
     expect(settings, isNot(contains('musePushPage(context, const MuseRoutingPage())')));
     expect(museSearchSettings('覆写', android: true, windows: false).first.page, MuseSettingPage.overrides);
     expect(museSearchSettings('路由规则', android: true, windows: false).map((e) => e.page), contains(MuseSettingPage.routing));
-    expect(MuseSettingPage.routing.path, '流量 › 规则'); // 1.20.2：在设置「网络」下面（1.10.0 起在 订阅 › 规则）；1.22.0：底栏「流量」
+    expect(MuseSettingPage.routing.path, '设置 › 分流规则'); // 1.20.2：在设置「网络」下面（1.10.0 起在 订阅 › 规则）；1.22.0：底栏「流量」；1.35.0 回到设置
   });
 }

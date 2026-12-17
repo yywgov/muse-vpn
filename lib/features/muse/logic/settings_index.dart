@@ -20,16 +20,16 @@ enum MuseSettingPage {
   // 1.22.0：设置 › 订阅与节点 里也有（节点 › ⋯ › 节点设置 不变）
   nodes('设置 › 节点设置'),
   // 1.20.2：订阅页并入节点页；1.20.3：分流规则排在网络前面
-  // 1.22.0 F1-A：分流规则成了底栏「流量」的「规则」段
-  routing('流量 › 规则'),
+  // 1.22.0 F1-A：分流规则成了底栏「流量」的「规则」段；1.35.0 回到设置
+  routing('设置 › 分流规则'),
   // 1.20.3：自定义规则列表（原 Hiddify「路由」页）挂回 /settings，页标题「我的规则」
-  myRules('流量 › 规则 › 我的规则'),
+  myRules('设置 › 分流规则 › 我的规则'),
   network('设置 › 网络'),
   // 1.25.0：一级中转页（连接与网络 / 订阅与节点 / 关于）去掉，各行直接在设置首页；备份与恢复已删
-  stats('流量 › 连接 › 统计'),
+  stats('设置 › 活动 › 统计'),
   developer('设置 › 开发者选项'),
   // 1.20.3：分应用代理进了分流规则页（路由 /settings/per-app 不变）
-  perApp('流量 › 规则 › 分应用代理'),
+  perApp('设置 › 分流规则 › 分应用代理'),
   // 1.20.3：诊断升为设置一级（原 活动 › 诊断）
   diagnose('设置 › 诊断'),
   about('设置 › 关于穿云'),
@@ -38,7 +38,7 @@ enum MuseSettingPage {
   themePreview('设置 › 开发者选项 › 主题预览'),
   // 1.8.0
   // 1.22.0 F1-A：活动成了「流量 › 连接」
-  activity('流量 › 连接'),
+  activity('设置 › 活动'),
   // 1.9.0；1.20.3：自动连接 → 启动与断线
   // 1.22.0 F2：启动与断线 → 自动化
   autoConnect('设置 › 自动化'),
@@ -127,8 +127,6 @@ const museSettingEntries = <MuseSettingEntry>[
   MuseSettingEntry('订阅修改', MuseSettingPage.overrides, keywords: ['订阅覆写', '覆写', '覆写脚本', '追加节点', '分组', '代理组', '自定义规则', 'override', '全部覆写', '全部订阅修改']),
   MuseSettingEntry('订阅覆写', MuseSettingPage.overrides, keywords: ['覆写', '覆写脚本', '追加节点', '代理组', '自定义规则', 'override', '全部覆写', '订阅修改']),
   MuseSettingEntry('分流规则', MuseSettingPage.routing, keywords: ['规则', '路由规则', '分流', '生效顺序', '流量']),
-  // 1.22.0 F1-A：底栏「流量」（连接 / 规则）
-  MuseSettingEntry('流量', MuseSettingPage.activity, keywords: ['活动', '连接', '规则', '分流', '实时连接', '日志', 'DNS', '统计']),
   // 1.20.3：规则 / 全局（原来只有首页胶囊、托盘能改）
   MuseSettingEntry('规则 / 全局模式', MuseSettingPage.routing, keywords: ['模式', '规则模式', '全局模式', '全局', '代理模式', '分流模式']),
   // 1.22.0 F20：叫「分流模式」（旧名那条排在前面，搜旧词先出旧名）
@@ -161,7 +159,8 @@ const museSettingEntries = <MuseSettingEntry>[
   MuseSettingEntry('允许商店应用走代理', MuseSettingPage.network, keywords: ['UWP', '商店', '回环', 'loopback'], windowsOnly: true),
   MuseSettingEntry('屏蔽 QUIC', MuseSettingPage.network, keywords: ['UDP', 'YouTube', 'HTTP/3']),
   // 1.8.0: 连接 / 日志 / DNS are the tabs of 活动
-  MuseSettingEntry('活动', MuseSettingPage.activity, keywords: ['连接', '日志', 'DNS', '统计']),
+  // 1.35.0 流量栏删去，回到 设置 › 活动（搜「流量」仍能找到）
+  MuseSettingEntry('活动', MuseSettingPage.activity, keywords: ['流量', '连接', '实时连接', '日志', 'DNS', '统计']),
   MuseSettingEntry('连接', MuseSettingPage.activity, keywords: ['连接列表', '实时连接', '连接信息', '请求', '屏蔽']),
   MuseSettingEntry('日志', MuseSettingPage.activity, keywords: ['日志记录', '实时日志', '导出日志']),
   MuseSettingEntry('DNS 查询', MuseSettingPage.activity, keywords: ['DNS', '域名解析', '解析记录', '缓存命中', 'Fake-IP']),

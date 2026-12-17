@@ -49,34 +49,32 @@ MuseSettingPage? _first(String q, {bool android = true}) => museSearchSettings(q
 
 void main() {
   group('配色映射', () {
-    test('1.25.0 只有浅色 / 纯黑 / 暖纸；旧值归到最近的一个（深色系 → 纯黑，浅色系 → 浅色）', () {
+    test('1.35.0 只有浅色 / 深色；旧值归到最近的一个（深色系、纯黑 → 深色，浅色系、暖纸 → 浅色）', () {
       MuseColorChoice read(AppThemeMode m, MuseThemeStyle s, {bool dark = false}) => MuseColorChoice.read(mode: m, style: s, platformDark: dark);
-      expect([for (final c in MuseColorChoice.values) c.title], ['浅色', '纯黑', '暖纸']);
+      expect([for (final c in MuseColorChoice.values) c.title], ['浅色', '深色']);
       for (final m in AppThemeMode.values) {
-        expect(read(m, MuseThemeStyle.fromKey('terminal')), MuseColorChoice.black, reason: '终端绿 → 纯黑');
-        expect(read(m, MuseThemeStyle.paper), MuseColorChoice.paper);
-        expect(read(m, MuseThemeStyle.black), MuseColorChoice.black);
+        expect(read(m, MuseThemeStyle.fromKey('terminal')), MuseColorChoice.dark, reason: '终端绿 → 深色');
+        expect(read(m, MuseThemeStyle.fromKey('paper')), MuseColorChoice.light, reason: '暖纸 → 浅色');
+        expect(read(m, MuseThemeStyle.black), MuseColorChoice.dark);
         expect(read(m, MuseThemeStyle.light), MuseColorChoice.light);
       }
       expect(read(AppThemeMode.light, MuseThemeStyle.auto), MuseColorChoice.light);
-      expect(read(AppThemeMode.dark, MuseThemeStyle.auto), MuseColorChoice.black, reason: '深色 → 纯黑');
-      expect(read(AppThemeMode.black, MuseThemeStyle.auto), MuseColorChoice.black);
-      expect(read(AppThemeMode.system, MuseThemeStyle.auto, dark: true), MuseColorChoice.black, reason: '跟随系统（深）→ 纯黑');
+      expect(read(AppThemeMode.dark, MuseThemeStyle.auto), MuseColorChoice.dark);
+      expect(read(AppThemeMode.black, MuseThemeStyle.auto), MuseColorChoice.dark);
+      expect(read(AppThemeMode.system, MuseThemeStyle.auto, dark: true), MuseColorChoice.dark, reason: '跟随系统（深）→ 深色');
       expect(read(AppThemeMode.system, MuseThemeStyle.auto), MuseColorChoice.light, reason: '跟随系统（浅）→ 浅色');
     });
 
-    test('写回后再读是同一个；主题自己定深浅', () {
+    test('写回后再读是同一个；主题自己定深浅；深色仍写原来的 black 键', () {
       for (final c in MuseColorChoice.values) {
         final (style, mode) = c.target;
         for (final dark in [false, true]) {
           expect(MuseColorChoice.read(mode: mode, style: style, platformDark: dark), c, reason: '$c');
         }
       }
-      expect(AppTheme(AppThemeMode.light, '', style: MuseColorChoice.black.target.$1).themeMode, ThemeMode.dark);
+      expect(MuseColorChoice.dark.key, 'black');
+      expect(AppTheme(AppThemeMode.light, '', style: MuseColorChoice.dark.target.$1).themeMode, ThemeMode.dark);
       expect(AppTheme(AppThemeMode.dark, '', style: MuseColorChoice.light.target.$1).themeMode, ThemeMode.light);
-      expect(AppTheme(AppThemeMode.dark, '', style: MuseColorChoice.paper.target.$1).themeMode, ThemeMode.light);
-      expect(MuseColorChoice.paper.ownPalette, isTrue);
-      expect(MuseColorChoice.black.ownPalette, isFalse);
     });
 
     testWidgets('点卡片写原来的键（主题键 + 深浅色）', (tester) async {
@@ -84,10 +82,8 @@ void main() {
         'theme_mode': 'dark',
         'muse_theme_style': 'auto',
       }, size: const Size(412, 1400));
-      expect(c.read(museColorChoiceProvider), MuseColorChoice.black); // 旧的深色读作纯黑
-      await tester.tap(find.byKey(const ValueKey('color_choice_paper')));
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(c.read(MusePrefs.themeStyle), 'paper');
+      expect(c.read(museColorChoiceProvider), MuseColorChoice.dark); // 旧的深色读作深色
+      expect(find.byKey(const ValueKey('color_choice_paper')), findsNothing);
       await tester.tap(find.byKey(const ValueKey('color_choice_light')));
       await tester.pump(const Duration(milliseconds: 500));
       expect(c.read(MusePrefs.themeStyle), 'light');
@@ -97,15 +93,15 @@ void main() {
       expect(c.read(MusePrefs.themeStyle), 'black');
       expect(c.read(themePreferencesProvider), AppThemeMode.black);
       final sem = tester.widget<Semantics>(find.ancestor(of: find.byKey(const ValueKey('color_choice_black')), matching: find.byType(Semantics)).first);
-      expect(sem.properties.label, '配色 纯黑');
+      expect(sem.properties.label, '配色 深色');
       expect(sem.properties.selected, isTrue);
     });
   });
 
   group('外观页', () {
-    testWidgets('暖纸时主题色整块隐藏，其余配色时紧跟配色', (tester) async {
+    testWidgets('1.35.0 没有自带色板的配色：主题色一组总在，紧跟配色（旧暖纸值也一样）', (tester) async {
       for (final (style, mode, shown) in [
-        ('paper', 'dark', false),
+        ('paper', 'dark', true),
         ('auto', 'dark', true),
         ('black', 'light', true),
       ]) {
@@ -120,9 +116,9 @@ void main() {
       }
     });
 
-    testWidgets('1.25.0 三张配色、两张首页风格、没有动效一行；没有勾、没有说明句、没有 ⓘ、没有原来的几行', (tester) async {
+    testWidgets('1.35.0 两张配色、两张首页风格、没有动效一行；没有勾、没有说明句、没有 ⓘ、没有原来的几行', (tester) async {
       await _pump(tester, const MuseAppearancePage(android: true, windows: false), {}, size: const Size(412, 2000));
-      expect(find.byType(MuseColorChoicePreview), findsNWidgets(3));
+      expect(find.byType(MuseColorChoicePreview), findsNWidgets(2));
       expect(find.byType(MuseHomeLookPreview), findsNWidgets(2));
       expect(find.byIcon(Icons.check_circle_outlined), findsNothing);
       expect(find.byKey(const ValueKey('home_look_describe')), findsNothing);

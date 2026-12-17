@@ -27,7 +27,6 @@ import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
-import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -84,10 +83,7 @@ Map<String, ColorScheme> _allSchemes() {
       }
     }
   }
-  for (final s in MuseThemeStyle.values) {
-    final own = museThemeOwnScheme(s);
-    if (own != null) schemes[s.title] = own;
-  }
+  // 1.35.0：暖纸删去，没有自带色板的配色了
   return schemes;
 }
 
@@ -404,10 +400,12 @@ void main() {
       expect(t.widget<Icon>(find.byIcon(Icons.home_outlined)).shadows, isNull);
       // 1.31.0：选中块 = 主题色 10% 淡底（叠在卡片色上，不透明）+ 主题色细边
       // 1.34.0 Inlet：浮条是主题色深玻璃，选中块是页面色（不透明）的缺口，从浮条上沿接进来
+      // 1.35.0 拟物导航栏：浮条是凸起的卡片面（实色），选中块是凹槽（实色底 + 内阴影），不再接凹角
       final lens = t.renderObject<RenderMuseLens>(find.byKey(const ValueKey('muse_dock_lens')));
-      expect(lens.fill, MuseInlet.tab(s, MuseSurface.page.color(s)));
+      expect(lens.fill, MuseNavBar.cell(s));
       expect(lens.fill.a, 1.0);
-      expect(bar.color, MuseInlet.bar(s).withValues(alpha: MuseDock.barOpacity));
+      expect(bar.color, MuseNavBar.bar(s).withValues(alpha: MuseDock.barOpacity));
+      expect(bar.color, MuseSurface.card.color(s));
       await t.pumpWidget(
         MaterialApp(
           theme: _theme(Brightness.light),
@@ -456,11 +454,11 @@ void main() {
           await t.pump(const Duration(milliseconds: 16));
           final r = _lensRect(t, 'muse_dock_lens');
           maxLeft = math.max(maxLeft, r.left);
-          for (var k = 0; k < 4; k++) {
+          for (var k = 0; k < 3; k++) {
             scales.add(t.renderObject<RenderMuseLensSlot>(find.byKey(const ValueKey('muse_dock_indicator')).at(k)).debugScale);
           }
         }
-        // 中途在第 0 和第 3 栏之间，且有图标被放大
+        // 中途在第 0 和第 2 栏之间（1.35.0 底栏三项），且有图标被放大
         expect(scales.any((x) => x > 1.02), isTrue);
         expect(scales.every((x) => x <= 1 + MuseGlassLens.magnify + 1e-9), isTrue);
         expect(MuseGlassLensGroupState.debugTicks, greaterThan(ticks));
@@ -470,12 +468,12 @@ void main() {
           maxLeft = math.max(maxLeft, _lensRect(t, 'muse_dock_lens').left);
         }
         // 1.23.0 N2：ζ 0.80 几乎不过冲（最多约 3%）
-        expect(maxLeft, lessThan(_slotRect(t, 3).left + 0.03 * (_slotRect(t, 3).left - _slotRect(t, 0).left) + 1));
+        expect(maxLeft, lessThan(_slotRect(t, 2).left + 0.03 * (_slotRect(t, 2).left - _slotRect(t, 0).left) + 1));
         await t.pumpAndSettle();
         final end = _lensRect(t, 'muse_dock_lens');
-        expect(end.left, closeTo(_slotRect(t, 3).left, 0.5));
-        expect(end.width, closeTo(_slotRect(t, 3).width, 0.5));
-        for (var k = 0; k < 4; k++) {
+        expect(end.left, closeTo(_slotRect(t, 2).left, 0.5));
+        expect(end.width, closeTo(_slotRect(t, 2).width, 0.5));
+        for (var k = 0; k < 3; k++) {
           expect(t.renderObject<RenderMuseLensSlot>(find.byKey(const ValueKey('muse_dock_indicator')).at(k)).debugScale, 1);
         }
         expect(t.binding.hasScheduledFrame, isFalse);
@@ -486,11 +484,11 @@ void main() {
       testWidgets('${level.name}：透镜直接跳到位，不跑弹簧', (t) async {
         await _pumpSwitchingDock(t, level: level);
         final ticks = MuseGlassLensGroupState.debugTicks;
-        await t.tap(find.text('流量'));
+        await t.tap(find.text('节点'));
         await t.pump();
-        expect(_lensRect(t, 'muse_dock_lens'), _slotRect(t, 2), reason: '下一帧就在新栏上');
+        expect(_lensRect(t, 'muse_dock_lens'), rectMoreOrLessEquals(_slotRect(t, 1), epsilon: 1e-6), reason: '下一帧就在新栏上');
         await t.pumpAndSettle();
-        expect(_lensRect(t, 'muse_dock_lens'), _slotRect(t, 2));
+        expect(_lensRect(t, 'muse_dock_lens'), rectMoreOrLessEquals(_slotRect(t, 1), epsilon: 1e-6));
         expect(MuseGlassLensGroupState.debugTicks, ticks, reason: '没有弹簧帧');
         expect(t.binding.hasScheduledFrame, isFalse);
       });
@@ -518,14 +516,14 @@ void main() {
       await t.tap(find.text('首页'));
       await t.pumpAndSettle();
       expect(museHapticLog, isEmpty);
-      await t.tap(find.text('流量'));
+      await t.tap(find.text('设置'));
       await t.pumpAndSettle();
       expect(museHapticLog, [MuseHaptic.selection]);
     });
 
     testWidgets('换栏：弹簧的每一帧只重画透镜和格子，不重画栏玻璃本身', (t) async {
       await _pumpSwitchingDock(t);
-      await t.tap(find.text('流量'));
+      await t.tap(find.text('设置'));
       // 换栏这一下（选中字重变化引起的一次重排）之后，弹簧跑的每一帧都不碰栏玻璃
       await t.pump();
       final glass = RenderMuseGlass.debugPaintCount;

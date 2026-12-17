@@ -10,7 +10,6 @@ import 'package:hiddify/features/muse/widget/muse_tactile.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
-import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 
 String _src(String p) => File(p).readAsStringSync();
 
@@ -30,23 +29,16 @@ void main() {
       expect(museTone(MuseSurface.card.color(d)), closeTo(MuseTone.darkCard, 0.6));
       expect(museTone(MuseSurface.block.color(d)), closeTo(MuseTone.darkBlock, 0.6));
       expect(museTone(MuseSurface.inset.color(d)), closeTo(MuseTone.darkInset, 0.6));
+      // 1.35.0 深色（原纯黑并入）：近黑页面 4 + 深灰拟物卡 12（设计规格 §1.4）
       final b = museSeededScheme(brightness: Brightness.dark, pureBlack: true);
-      expect(MuseSurface.page.color(b), const Color(0xFF000000));
-      expect(museTone(MuseSurface.card.color(b)), lessThan(museTone(MuseSurface.card.color(d))));
+      expect(museTone(MuseSurface.page.color(b)), closeTo(MuseDeepTone.page, 0.6));
+      expect(museTone(MuseSurface.card.color(b)), closeTo(MuseDeepTone.card, 0.6));
     });
 
-    test('暖纸：同样的层级（纸色阶），主题色不变', () {
-      final p = museThemeOwnScheme(MuseThemeStyle.paper)!;
-      expect(MuseSurface.page.color(p), p.surface);
-      expect(MuseSurface.card.color(p), p.surfaceContainerLowest);
-      expect(p.primary, const Color(0xFF8B4513));
-    });
-
-    test('细边看得见又不抢：对卡片 1.15–1.6 倍对比，三套配色都是', () {
+    test('细边看得见又不抢：对卡片 1.15–1.6 倍对比，两套配色都是', () {
       for (final s in [
         museSeededScheme(brightness: Brightness.light),
         museSeededScheme(brightness: Brightness.dark, pureBlack: true),
-        museThemeOwnScheme(MuseThemeStyle.paper)!,
       ]) {
         final card = MuseSurface.card.color(s);
         final c = museContrast(MuseDSBorder.hairline(s, card), card);
@@ -56,7 +48,7 @@ void main() {
     });
 
     test('正文与次要文字在新卡片色上仍 ≥ 4.5:1', () {
-      for (final s in [museSeededScheme(brightness: Brightness.light), museSeededScheme(brightness: Brightness.dark, pureBlack: true), museThemeOwnScheme(MuseThemeStyle.paper)!]) {
+      for (final s in [museSeededScheme(brightness: Brightness.light), museSeededScheme(brightness: Brightness.dark, pureBlack: true)]) {
         for (final lvl in MuseSurface.values) {
           expect(museContrast(s.onSurface, lvl.color(s)), greaterThanOrEqualTo(4.5));
           expect(museContrast(s.onSurfaceVariant, lvl.color(s)), greaterThanOrEqualTo(4.5), reason: '$lvl ${s.brightness}');

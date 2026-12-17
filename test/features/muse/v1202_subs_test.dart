@@ -250,7 +250,7 @@ void main() {
       final rows = museSettingsHomeRows(android: true, developer: false);
       // 1.22.0：分流规则搬到 流量 › 规则；订阅相关在 设置 › 订阅与节点
       expect(rows, isNot(contains('分流规则')));
-      expect(MuseSettingPage.routing.path, '流量 › 规则');
+      expect(MuseSettingPage.routing.path, '设置 › 分流规则');
       expect(MuseSettingPage.subscriptions.path, '设置 › 订阅列表'); // 1.25.0：直接在设置首页「订阅与节点」组
       expect(museSearchSettings('订阅覆写', android: true, windows: false).first.page, MuseSettingPage.overrides);
       expect(museSearchSettings('订阅', android: true, windows: false).map((e) => e.page), contains(MuseSettingPage.subscriptions));

@@ -715,11 +715,11 @@ enum MuseTextLevel {
   /// 副标题、元信息
   secondary(14, 20, FontWeight.w400),
 
-  /// 说明小字（中文最小）
-  footnote(13, 18, FontWeight.w400),
+  /// 说明小字（中文最小）；1.35.0 13/18 → 14/20（设计规格 §1.1：全 APP 减少小字、最小字号上调）
+  footnote(14, 20, FontWeight.w400),
 
-  /// 仅限纯拉丁字母 / 数字的标签（Inter）
-  tag(11, 14, FontWeight.w500);
+  /// 仅限纯拉丁字母 / 数字的标签（Inter）；1.35.0 11/14 → 12/16
+  tag(12, 16, FontWeight.w500);
 
   const MuseTextLevel(this.size, this.lineHeight, this.weight);
 
@@ -728,7 +728,7 @@ enum MuseTextLevel {
   final FontWeight weight;
 
   /// 中文最小字号
-  static const cjkMin = 13.0;
+  static const cjkMin = 14.0;
 
   /// The style in [color] (defaults to the theme's onSurface); digits are always tabular.
   TextStyle style(BuildContext context, {Color? color, FontWeight? weight}) => TextStyle(

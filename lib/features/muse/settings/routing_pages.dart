@@ -262,7 +262,7 @@ Future<void> showMuseBlockedHostsSheet(BuildContext context) => showMuseSnapShee
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(MuseSpace.s16, 0, MuseSpace.s16, MuseSpace.s8),
-            child: Text('在「流量 › 连接」里点「屏蔽」加入，含子域名；排在订阅修改之后、其他规则之前。', style: MuseType.caption(ctx)),
+            child: Text('在「设置 › 活动」的连接里点「屏蔽」加入，含子域名；排在订阅修改之后、其他规则之前。', style: MuseType.caption(ctx)),
           ),
           if (hosts.isEmpty) const ListTile(title: Text('没有屏蔽的网站')),
           for (final h in hosts)
@@ -595,7 +595,7 @@ Future<void> showMuseQuickRulesSheet(BuildContext context) => showMuseSnapSheet<
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(MuseSpace.s16, 0, MuseSpace.s16, MuseSpace.s8),
-            child: Text('在「流量 › 连接」详情里设置，优先于其他自定义规则（含子域名）。', style: MuseType.caption(ctx)),
+            child: Text('在「设置 › 活动」的连接详情里设置，优先于其他自定义规则（含子域名）。', style: MuseType.caption(ctx)),
           ),
           if (rules.isEmpty) const ListTile(title: Text('没有规则')),
           for (final r in rules)

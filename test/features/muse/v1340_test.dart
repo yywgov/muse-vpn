@@ -156,8 +156,8 @@ void main() {
       handle.dispose();
     });
 
-    test('三套配色：翻牌字对翻牌片 ≥ 4.5:1', () {
-      for (final style in [MuseThemeStyle.light, MuseThemeStyle.black, MuseThemeStyle.paper]) {
+    test('两套配色：翻牌字对翻牌片 ≥ 4.5:1', () {
+      for (final style in [MuseThemeStyle.light, MuseThemeStyle.black]) {
         final s = museShotTheme(style).colorScheme;
         final card = MuseSurface.card.color(s);
         final board = museBoardSurface(s, card);
@@ -172,7 +172,6 @@ void main() {
       final schemes = <String, ColorScheme>{
         for (final a in MuseAccent.values)
           for (final b in Brightness.values) '${a.key} ${b.name}': museSeededScheme(seed: a.color, brightness: b),
-        'paper': museWarmPaperScheme,
       };
       for (final e in schemes.entries) {
         final s = e.value;
@@ -210,7 +209,7 @@ void main() {
       expect(MuseLensTint.coverAt(1.2, 2), 0);
     });
 
-    for (final style in [MuseThemeStyle.light, MuseThemeStyle.black, MuseThemeStyle.paper]) {
+    for (final style in [MuseThemeStyle.light, MuseThemeStyle.black]) {
       testWidgets('手机浮条（${style.title}）：深玻璃底 + Inlet；未选中白字、选中主题字色；换栏前缘先到', (t) async {
         await _home(t, style: style);
         final ctx = t.element(find.byType(MuseDock));

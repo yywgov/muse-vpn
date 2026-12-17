@@ -45,17 +45,19 @@ void main() {
       });
     }
 
-    test('纯黑复用原纯黑配色（页面 #000），浅色复用原浅色配色', () {
+    test('1.35.0 深色（原纯黑并入）：近黑页面（明度 4，非纯黑）；浅色复用原浅色配色', () {
       final black = _scheme(MuseThemeStyle.black, Brightness.dark);
-      expect(black.surface, const Color(0xFF000000));
+      expect(museTone(black.surface), closeTo(MuseDeepTone.page, 0.6));
+      expect(black.surface, isNot(const Color(0xFF000000)));
       expect(black, AppTheme(AppThemeMode.black, '').scheme(Brightness.dark));
       expect(_scheme(MuseThemeStyle.light, Brightness.light), AppTheme(AppThemeMode.light, '').scheme(Brightness.light));
       // 默认 = 1.18 行为
       expect(_scheme(MuseThemeStyle.auto, Brightness.dark), AppTheme(AppThemeMode.dark, '').scheme(Brightness.dark));
     });
 
-    test('固定深浅：浅色/暖纸 → 浅，纯黑 → 深，默认按深浅色；1.25.0 终端绿读作纯黑', () {
-      expect(AppTheme(AppThemeMode.dark, '', style: MuseThemeStyle.paper).themeMode, ThemeMode.light);
+    test('固定深浅：浅色 → 浅，深色 → 深，默认按深浅色；1.25.0 终端绿读作深色；1.35.0 暖纸读作浅色', () {
+      expect(AppTheme(AppThemeMode.dark, '', style: MuseThemeStyle.fromKey('paper')).themeMode, ThemeMode.light);
+      expect(MuseThemeStyle.fromKey('paper'), MuseThemeStyle.light);
       expect(MuseThemeStyle.fromKey('terminal'), MuseThemeStyle.black);
       expect(AppTheme(AppThemeMode.light, '', style: MuseThemeStyle.black).themeMode, ThemeMode.dark);
       expect(AppTheme(AppThemeMode.dark, '', style: MuseThemeStyle.light).themeMode, ThemeMode.light);
@@ -77,16 +79,16 @@ void main() {
       addTearDown(c.dispose);
       await c.read(sharedPreferencesProvider.future);
       expect(c.read(MusePrefs.themeStyle), 'auto');
-      await c.read(MusePrefs.themeStyle.notifier).update(MuseThemeStyle.paper.key);
-      expect(sp.getString('muse_theme_style'), 'paper');
-      // 重新读取（相当于重启）仍是暖纸
+      await c.read(MusePrefs.themeStyle.notifier).update(MuseThemeStyle.black.key);
+      expect(sp.getString('muse_theme_style'), 'black');
+      // 重新读取（相当于重启）仍是深色
       final c2 = ProviderContainer(overrides: [sharedPreferencesProvider.overrideWith((ref) => sp)]);
       addTearDown(c2.dispose);
       await c2.read(sharedPreferencesProvider.future);
-      expect(MuseThemeStyle.fromKey(c2.read(MusePrefs.themeStyle)), MuseThemeStyle.paper);
+      expect(MuseThemeStyle.fromKey(c2.read(MusePrefs.themeStyle)), MuseThemeStyle.black);
       final e = museSettingEntries.where((e) => e.title == '主题').single;
       expect(e.page, MuseSettingPage.appearance);
-      expect(e.keywords, containsAll(['浅色', '纯黑', '暖纸']));
+      expect(e.keywords, containsAll(['浅色', '深色']));
       expect(e.keywords, isNot(contains('终端绿')));
       expect(MuseThemeStyle.fromKey('nope'), MuseThemeStyle.auto);
     });
@@ -98,7 +100,7 @@ void main() {
       for (final gone in ["ValueKey('appearance_theme_style')", "ValueKey('appearance_theme')", "ValueKey('appearance_pure_black')", "ValueKey('appearance_pure_black_follow')"]) {
         expect(page, isNot(contains(gone)));
       }
-      expect([for (final s in MuseThemeStyle.values) s.title], ['默认', '浅色', '纯黑', '暖纸']);
+      expect([for (final s in MuseThemeStyle.values) s.title], ['默认', '浅色', '深色']);
       expect(_src('lib/features/app/widget/app.dart'), contains('MuseThemeReveal(child: child)'));
     });
   });
@@ -107,7 +109,7 @@ void main() {
     Widget app(MuseMotionLevel level, ValueNotifier<bool> dark) => ValueListenableBuilder<bool>(
       valueListenable: dark,
       builder: (context, d, _) => MaterialApp(
-        theme: ThemeData(colorScheme: museWarmPaperScheme),
+        theme: ThemeData(colorScheme: AppTheme(AppThemeMode.light, '').scheme(Brightness.light)),
         darkTheme: ThemeData(colorScheme: AppTheme(AppThemeMode.black, '').scheme(Brightness.dark)),
         themeMode: d ? ThemeMode.dark : ThemeMode.light,
         builder: (context, child) => MuseThemeReveal(child: museWrapMotion(context, level, child!)),

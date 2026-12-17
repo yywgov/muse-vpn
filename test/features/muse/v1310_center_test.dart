@@ -46,7 +46,7 @@ Future<void> _done(WidgetTester tester) async {
 void main() {
   setUpAll(museLoadRealFonts);
 
-  for (final style in [MuseThemeStyle.light, MuseThemeStyle.black, MuseThemeStyle.paper]) {
+  for (final style in [MuseThemeStyle.light, MuseThemeStyle.black]) {
     testWidgets('底栏四格：文字墨迹水平居中、图标 + 文字整体在选中块 / 格子里垂直居中（${style.title}）', (tester) async {
       await _pumpPhone(tester, style);
       final shot = await museCapture(tester, find.byKey(const ValueKey('shot')), savePath: museShotPath('dock_${style.key}'));

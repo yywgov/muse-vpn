@@ -10,7 +10,6 @@ import 'package:hiddify/features/muse/widget/muse_sheet.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_glass.dart';
-import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 
 ThemeData _theme(Brightness b) => ThemeData(colorScheme: museSeededScheme(brightness: b));
 
@@ -26,10 +25,7 @@ Map<String, ColorScheme> _allSchemes() {
       }
     }
   }
-  for (final s in MuseThemeStyle.values) {
-    final own = museThemeOwnScheme(s);
-    if (own != null) schemes[s.title] = own;
-  }
+  // 1.35.0：暖纸删去，没有自带色板的配色了
   return schemes;
 }
 
