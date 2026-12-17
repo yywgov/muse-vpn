@@ -65,6 +65,7 @@ import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 part 'node_rows.dart';
+part 'node_bits.dart';
 part 'node_details.dart';
 part 'node_actions.dart';
 part 'node_dialogs.dart';

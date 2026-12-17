@@ -13,7 +13,7 @@ void main() {
 
   test('both libraries are split into parts, none over 1000 lines', () {
     final libs = {
-      '$nodes/node_list.dart': ['node_rows.dart', 'node_details.dart', 'node_actions.dart', 'node_dialogs.dart'],
+      '$nodes/node_list.dart': ['node_rows.dart', 'node_bits.dart', 'node_details.dart', 'node_actions.dart', 'node_dialogs.dart'],
       '$settings/more_settings.dart': [
         'appearance_page.dart',
         'node_settings_page.dart',

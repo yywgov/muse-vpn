@@ -28,6 +28,7 @@ void main() {
       'lib/features/route_rules/widget/setting_detail_chips.dart',
       'lib/features/app_based_routing/overview/app_list_page.dart',
       'lib/features/muse/nodes/node_rows.dart',
+      'lib/features/muse/nodes/node_bits.dart',
     ];
     for (final f in files) {
       final s = File(f).readAsStringSync();
