@@ -20,19 +20,27 @@ void main() {
       expect(MuseHomeA.dockMapMin, greaterThan(MuseHomeA.mapMax - 30));
     });
 
-    test('源码契约：条只在手机 / 窄窗的新首页出现，连接逻辑共用，无定时器 / 常驻动画', () {
+    // 1.35.0（规格 §3.1 / §5 去重）：底部「当前节点」浮条删去（与出发板「节点」行重复、压住下方卡片），
+    // 连接键回到出发板状态行；当前节点在出发板「节点」行（⇅ 就地切换）。检查不删，改断言新位置。
+    test('源码契约：1.35.0 浮条删去，连接键在出发板，节点行就地切换；连接逻辑共用，无定时器 / 常驻动画', () {
       final s = _src('lib/features/muse/home/muse_home_page.dart');
-      // 1.25.0：经典首页已删，手机 / 窄窗首页都有连接条
-      expect(s, contains('final dock = !desk && hasProfile == true && MediaQuery.sizeOf(context).width < museHomeSideListWidth;'));
-      expect(s, contains('const MuseConnectDock()'));
+      expect(s, contains('const dock = false;'));
+      expect(s, isNot(contains('class MuseConnectDock')));
+      expect(s, isNot(contains("ValueKey('home_connect_dock')")));
+      expect(s, isNot(contains('_HeroNodeRow(')));
+      // 连接键：出发板状态行右侧的实体按键，与原来的浮条共用同一段连接逻辑
+      expect(s, contains("key: const ValueKey('home_connect_switch')"));
       expect(s, contains('_museToggleConnect(ref, action)'));
-      expect(s, contains('if (!dock) _HeroNodeRow('));
-      expect(s, contains("ValueKey('home_connect_dock')"));
-      final start = s.indexOf('class MuseConnectDock');
-      final body = s.substring(start, s.indexOf('/// 「规则模式」', start));
-      expect(body, isNot(contains('Timer')));
-      expect(body, isNot(contains('repeat(')));
-      expect(body, isNot(contains('AnimationController')));
+      expect(s, contains('onTap: switchEnabled ? toggle : null,'));
+      expect(s, contains('RepaintBoundary(child: MuseDepartureBoard(pad: pad, board: board))'));
+      // 节点行 / 订阅行：⇅ 就地切换
+      final board = _src('lib/features/muse/home/departure_board.dart');
+      expect(board, contains("tapKey: const ValueKey('home_board_node_pick')"));
+      expect(board, contains("tapKey: const ValueKey('home_board_sub_pick')"));
+      // 出发板本身无定时器、无循环动画（唯一例外 SignalArrow 在自己的文件里；首页计时器另有测试守住）
+      expect(board, isNot(contains('Timer')));
+      expect(board, isNot(contains('repeat(')));
+      expect(s, isNot(contains('repeat(')));
     });
   });
 

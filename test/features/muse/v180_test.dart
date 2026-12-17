@@ -331,7 +331,7 @@ void main() {
       expect(disposed['dns'], 1);
       expect(c.exists(museDnsQueriesProvider), isFalse);
 
-      await tapTab(t, '连接');
+      await tapTab(t, '实时'); // 1.35.0：「连接」段标签固定为「实时」
       expect(created['conn'], 2);
       expect(disposed['logs'], 1);
       expect(c.exists(museLogsProvider), isFalse);
@@ -380,8 +380,8 @@ void main() {
       expect(MuseActivityTab.fromKey('dns'), MuseActivityTab.dns);
       expect(MuseActivityTab.fromKey('logs'), MuseActivityTab.logs);
       expect(MuseActivityTab.fromKey(null), MuseActivityTab.connections);
-      // 1.22.0：活动在底栏「流量」里
-      expect(museActivityLocation(MuseActivityTab.dns), '/traffic?tab=dns');
+      // 1.22.0：活动在底栏「流量」里；1.35.0：流量栏删去，活动在 设置 › 活动（/settings/traffic）
+      expect(museActivityLocation(MuseActivityTab.dns), '/settings/traffic?tab=dns');
       final routes = File('lib/core/router/go_router/routing_config_notifier.dart').readAsStringSync();
       // 1.20.3：活动路由多了 ?tab=diagnose → 设置 › 诊断 的跳转
       expect(routes, contains('name: museActivityRoute,'));
@@ -401,7 +401,9 @@ void main() {
       expect(museSearchSettings('DNS 查询', android: true, windows: false).map((e) => e.title), contains('DNS 查询'));
 
       final settings = File('lib/features/settings/overview/settings_page.dart').readAsStringSync();
-      expect(settings, isNot(contains("ValueKey('settings_activity')")));
+      // 1.22.0 起活动在底栏「流量」；1.35.0 流量栏删去，设置首页重新有「活动」一行（打开 /settings/traffic）
+      expect(settings, contains("ValueKey('settings_activity')"));
+      expect(settings, contains('context.go(museActivityLocation(MuseActivityTab.connections))'));
       expect(settings, contains('case MuseSettingPage.activity:'));
       expect(settings.contains("goNamed('connections')") || settings.contains("goNamed('logs')"), isFalse);
       final home = File('lib/features/muse/home/dashboard_cards.dart').readAsStringSync();

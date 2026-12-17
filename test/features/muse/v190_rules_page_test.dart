@@ -122,8 +122,9 @@ void main() {
     expect(config, isNot(contains("goNamed('routingOptions')")));
     expect(config, isNot(contains('profile_override_placeholder')));
     final settings = File('lib/features/settings/overview/settings_page.dart').readAsStringSync();
-    // 1.22.0：分流规则是底栏「流量」的「规则」段，设置首页不再有这一行
-    expect(settings, isNot(contains("ValueKey('settings_rules')")));
+    // 1.22.0：分流规则是底栏「流量」的「规则」段；1.35.0：流量栏删去，设置首页重新有「分流规则」一行
+    expect(settings, contains("ValueKey('settings_rules')"));
+    expect(settings, contains('onTap: () => context.go(museTrafficRulesLocation),'));
     expect(settings, contains('case MuseSettingPage.routing:\n          museOpenRules(context);'));
     expect(settings, contains('museOpenRules(context, tab: MuseRulesTab.overrides)'));
     expect(settings, isNot(contains('musePushPage(context, const MuseRoutingPage())')));

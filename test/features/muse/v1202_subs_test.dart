@@ -224,10 +224,10 @@ void main() {
 
   group('结构', () {
     test('底栏三栏：首页 / 节点 / 设置；分支同序；剪贴板圆点在「节点」', () {
-      // 1.22.0：四栏，加「流量」
-      expect(museShellActions.map((a) => a.title), ['首页', '节点', '流量', '设置']);
-      expect(mobileBranches, ['home', 'nodes', 'traffic', 'settings']);
-      expect(getIndexOfBranch(true, false, 'settings'), 3);
+      // 1.22.0：四栏，加「流量」；1.35.0：流量栏删去，回到三栏
+      expect(museShellActions.map((a) => a.title), ['首页', '节点', '设置']);
+      expect(mobileBranches, ['home', 'nodes', 'settings']);
+      expect(getIndexOfBranch(true, false, 'settings'), 2);
       expect(museOfferTabIndex, 1);
       expect(museShellActions[museOfferTabIndex].title, '节点');
     });

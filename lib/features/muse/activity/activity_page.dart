@@ -96,7 +96,8 @@ class MuseActivityPage extends HookConsumerWidget {
       key: const ValueKey('activity_tabs'),
       values: MuseActivityTab.values,
       selected: tab.value,
-      label: traffic == null ? (t) => t.title : museTrafficTabLabel,
+      // 1.35.0：分段标签固定「实时 / 日志 / DNS / 统计」（独立打开、设置 › 活动里都一样）
+      label: museTrafficTabLabel,
       onChanged: select,
     );
     final header = Padding(

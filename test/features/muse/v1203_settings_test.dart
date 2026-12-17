@@ -229,9 +229,9 @@ void main() {
 
     test('「我的规则」挂在 /settings 下，旧地址带着子路径和查询参数跳过去', () {
       // 1.22.0：我的规则搬到 /traffic 下
-      expect(museSettingsRulesLocation(Uri.parse('/nodes/routing-options')), '/traffic/routing-options');
-      expect(museSettingsRulesLocation(Uri.parse('/nodes/routing-options/rule/3/generic-list/domain')), '/traffic/routing-options/rule/3/generic-list/domain');
-      expect(museSettingsRulesLocation(Uri.parse('/nodes/routing-options?routeRule=abc')), '/traffic/routing-options?routeRule=abc');
+      expect(museSettingsRulesLocation(Uri.parse('/nodes/routing-options')), '/settings/traffic/routing-options');
+      expect(museSettingsRulesLocation(Uri.parse('/nodes/routing-options/rule/3/generic-list/domain')), '/settings/traffic/routing-options/rule/3/generic-list/domain');
+      expect(museSettingsRulesLocation(Uri.parse('/nodes/routing-options?routeRule=abc')), '/settings/traffic/routing-options?routeRule=abc');
       final router = _src('lib/core/router/go_router/routing_config_notifier.dart');
       expect(router, contains('...rulesChildren,'));
       expect(router, contains("name: 'routingOptions',"));
@@ -337,13 +337,18 @@ void main() {
   });
 
   group('隐私与通知', () {
-    testWidgets('通知三项搬来；ⓘ 改成副标题', (tester) async {
+    // 1.35.0（规格 §2 MuseSwitchTile）：开关行的说明小字收进标题旁的 ⓘ，点开才显示（说明文字不删）
+    testWidgets('通知三项搬来；1.35.0 说明收进 ⓘ', (tester) async {
       await _pump(tester, const MusePrivacyPage(android: true), {}, size: const Size(412, 1200));
       expect(find.text('隐私与通知'), findsOneWidget);
       for (final k in ['appearance_privacy', 'appearance_secure_sensitive', 'clear_clipboard_switch', 'settings_notify_stop', 'settings_hide_notification', 'settings_exclude_recents']) {
         expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
       }
-      expect(find.byKey(const ValueKey('row_info')), findsNothing);
+      expect(find.text('首页的流量、IP 等数字打码'), findsNothing);
+      final info = find.descendant(of: find.byKey(const ValueKey('appearance_privacy')), matching: find.byKey(const ValueKey('row_info')));
+      expect(info, findsOneWidget);
+      await tester.tap(info);
+      await tester.pumpAndSettle();
       expect(find.text('首页的流量、IP 等数字打码'), findsOneWidget);
     });
   });

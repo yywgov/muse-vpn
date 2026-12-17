@@ -182,11 +182,13 @@ void main() {
     final body = mw.substring(i);
     expect(body, isNot(contains('repeat(')));
     final home = _src('lib/features/muse/home/muse_home_page.dart');
-    expect(home, contains('MuseDSShadow.float(mt.dark)'));
-    expect(home, contains('_HeroNodeRow(pad: MuseSpace.s12, bar: true)'));
+    // 1.35.0：底部连接条删去（连接键回出发板，用 key 级实体按键阴影）；卡内节点行 _HeroNodeRow 也删去（去重）
+    expect(home, isNot(contains('_HeroNodeRow(')));
+    expect(home, contains('MuseDSShadow.key(mt.dark)'));
     expect(home, contains('MuseTextReveal(label'));
     final shell = _src('lib/features/muse/shell/muse_shell.dart');
-    expect(shell, contains('MuseDSShadow.float(mt.dark)'));
+    // 1.35.0 新拟物底栏：阴影走 MuseRelief 令牌（规格 §1.3），不再手写
+    expect(shell, contains('boxShadow: MuseRelief.raised(mt.dark)'));
     expect(shell, contains('MuseDockSize.labelBalance'));
     final nodes = _src('lib/features/muse/nodes/node_rows.dart');
     expect(nodes, contains('MuseTactile('));

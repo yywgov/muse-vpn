@@ -196,11 +196,13 @@ void main() {
     // 1.20.2：订阅并入节点页，底栏改为三个标签 首页 / 节点 / 设置
     test('三个标签 首页 / 节点 / 设置 (1.6.0: the shell lives in muse/shell; 1.20.2: 订阅 is part of 节点)', () {
       final layout = File('lib/features/muse/shell/muse_shell.dart').readAsStringSync();
-      for (final t in ["'首页'", "'节点'", "'流量'", "'设置'"]) {
+      for (final t in ["'首页'", "'节点'", "'设置'"]) {
         expect(layout, contains(t));
       }
-      // 1.22.0：四栏
-      expect(museShellActions.map((a) => a.title), ['首页', '节点', '流量', '设置']);
+      // 1.22.0：四栏；1.35.0：流量栏删去，回到三栏（活动与分流规则在 设置 › /settings/traffic）
+      expect(museShellActions.map((a) => a.title), ['首页', '节点', '设置']);
+      expect(layout, isNot(contains("ShellRouteAction(Icons.insights_outlined, '流量')")));
+      expect(layout, isNot(contains(", '流量')")));
       expect(layout, isNot(contains("'配置'")));
     });
     test('「订阅」 everywhere, no 订阅/配置 mix', () {

@@ -64,7 +64,8 @@ void main() {
   });
 
   // 1.8.0: 连接 / 日志 are tabs of 活动, the one sidebar entry. 1.22.0：活动成了一级「流量」，没有附加项
-  test('extras: none (活动 is the 流量 tab)', () {
+  // 1.35.0：流量栏删去，活动在 设置 › 活动，仍没有附加项
+  test('extras: none (活动 lives under 设置)', () {
     expect(museShellExtras(logCapture: false, logsAvailable: true), isEmpty);
     expect(museShellExtras(logCapture: true, logsAvailable: true), isEmpty);
   });
@@ -73,14 +74,15 @@ void main() {
     final taps = <int>[];
     await _pump(t, size: const Size(390, 800), taps: taps);
     expect(find.byKey(const ValueKey('muse_dock_floating')), findsOneWidget);
-    // 1.20.2：三栏 首页 / 节点 / 设置（订阅并入节点页）；1.22.0：四栏，加「流量」
-    for (final l in ['首页', '节点', '流量', '设置']) {
+    // 1.20.2：三栏 首页 / 节点 / 设置（订阅并入节点页）；1.22.0：四栏，加「流量」；1.35.0：流量栏删去，回到三栏
+    for (final l in ['首页', '节点', '设置']) {
       expect(find.text(l), findsOneWidget);
     }
+    expect(find.text('流量'), findsNothing);
     expect(find.text('订阅'), findsNothing);
     expect(find.text('活动'), findsNothing);
     await t.tap(find.text('设置'));
-    expect(taps, [3]);
+    expect(taps, [2]);
     await _pump(t, size: const Size(390, 800), prefs: {'muse_dock_style': 'docked'});
     expect(find.byKey(const ValueKey('muse_dock_docked')), findsOneWidget);
   });
@@ -91,20 +93,23 @@ void main() {
     expect(find.byKey(const ValueKey('muse_sidebar_toggle')), findsNothing);
     expect(find.text('节点'), findsNothing); // tooltip only (1.20.2：订阅 is no tab any more)
     expect(find.byKey(const ValueKey('muse_nav_activity')), findsNothing);
-    expect(find.byKey(const ValueKey('muse_nav_3')), findsOneWidget);
+    // 1.35.0：三栏，最后一格是 muse_nav_2
+    expect(find.byKey(const ValueKey('muse_nav_2')), findsOneWidget);
+    expect(find.byKey(const ValueKey('muse_nav_3')), findsNothing);
   });
 
   // 1.19.2：1000 → 1200（1000 宽现在是图标栏）
-  testWidgets('1200 wide: expanded sidebar with 流量, collapse is remembered', (t) async {
+  // 1.35.0：流量栏删去，侧栏三项（首页 / 节点 / 设置）
+  testWidgets('1200 wide: expanded sidebar (首页 / 节点 / 设置), collapse is remembered', (t) async {
     final taps = <int>[];
     final c = await _pump(t, size: const Size(1200, 800), taps: taps);
     expect(find.byKey(const ValueKey('muse_sidebar_expanded')), findsOneWidget);
     expect(find.text('节点'), findsOneWidget); // 1.20.2：三栏，原来查「订阅」
-    // 1.22.0：「活动」附加项变成一级「流量」
-    expect(find.text('流量'), findsOneWidget);
+    // 1.22.0：「活动」附加项变成一级「流量」；1.35.0：流量栏删去，活动回到 设置 › 活动
+    expect(find.text('流量'), findsNothing);
     expect(find.text('活动'), findsNothing);
     expect(find.text('日志'), findsNothing);
-    await t.tap(find.text('流量'));
+    await t.tap(find.text('设置'));
     expect(taps, [2]);
     await t.tap(find.byKey(const ValueKey('muse_sidebar_toggle')));
     await t.pumpAndSettle();
@@ -112,8 +117,9 @@ void main() {
     expect(find.byKey(const ValueKey('muse_sidebar_collapsed')), findsOneWidget);
   });
 
-  testWidgets('sidebar marks 流量 selected on its page (日志 has no entry of its own)', (t) async {
-    await _pump(t, size: const Size(1000, 800), index: 2 /* 1.22.0：流量 */, location: '/traffic?tab=logs', prefs: {'muse_log_capture': true});
+  // 1.35.0：活动（含日志）在 设置 › /settings/traffic 下，侧栏标「设置」选中
+  testWidgets('sidebar marks 设置 selected on 活动 (日志 has no entry of its own)', (t) async {
+    await _pump(t, size: const Size(1000, 800), index: 2 /* 1.35.0：设置 */, location: '/settings/traffic?tab=logs', prefs: {'muse_log_capture': true});
     expect(find.text('日志'), findsNothing);
     final sem = t.getSemantics(find.byKey(const ValueKey('muse_nav_2')));
     expect(sem, containsSemantics(isSelected: true));

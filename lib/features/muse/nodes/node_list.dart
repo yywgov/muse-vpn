@@ -67,6 +67,7 @@ part 'node_rows.dart';
 part 'node_details.dart';
 part 'node_actions.dart';
 part 'node_dialogs.dart';
+part 'node_modes.dart';
 
 /// The node list. [embedded] = inside a sheet or side column (no pull-to-test, no outer padding
 /// for a page). [onPicked] runs after a node was tapped.
@@ -975,27 +976,3 @@ class MuseNodeList extends HookConsumerWidget {
     );
   }
 }
-
-/// 1.10.0: a choice from the ⋯ menu as a dialog (the current entries checked); null when dismissed.
-/// Each option: (key, value, label, checked).
-Future<T?> _museNodeChoice<T>(BuildContext context, String title, List<(String, T, String, bool)> options, {int? dividerAfter}) =>
-    showMuseDialog<T>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        key: ValueKey('node_choice_$title'),
-        title: Text(title),
-        children: [
-          for (var i = 0; i < options.length; i++) ...[
-            if (dividerAfter != null && i == dividerAfter) const Divider(),
-            ListTile(
-              key: ValueKey(options[i].$1),
-              title: Text(options[i].$3),
-              trailing: options[i].$4 ? Icon(Icons.check_outlined, color: museBrandOf(c), size: MuseIconSize.small) : null,
-              onTap: () => Navigator.of(c).pop(options[i].$2),
-            ),
-          ],
-        ],
-      ),
-    );
-
-
