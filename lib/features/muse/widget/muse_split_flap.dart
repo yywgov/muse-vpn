@@ -7,6 +7,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/muse_e2e_flags.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
@@ -129,7 +130,8 @@ class MuseSplitFlapState extends State<MuseSplitFlap> with SingleTickerProviderS
     }
     if (_same(next, _to)) return;
     final level = museMotionLevel(context);
-    if (!widget.animate || level == MuseMotionLevel.off) {
+    // e2e 对照构建（[MuseE2eFlags.lite]）也不翻
+    if (!widget.animate || level == MuseMotionLevel.off || MuseE2eFlags.lite) {
       // 不翻：直接换字
       _c.value = 1;
       _from = next;
@@ -182,6 +184,24 @@ class MuseSplitFlapState extends State<MuseSplitFlap> with SingleTickerProviderS
     final scale = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: MuseBoard.maxScale).scale(1);
     final h = widget.height * scale;
     final n = _to.length;
+    // e2e 对照构建（[MuseE2eFlags.lite]）：同字同色的普通文字，不画翻牌片
+    if (MuseE2eFlags.lite) {
+      final shownText = _to.join();
+      return Semantics(
+        label: widget.semanticsLabel ?? widget.text,
+        excludeSemantics: true,
+        child: SizedBox(
+          key: const ValueKey('muse_flap_lite'),
+          height: h,
+          width: widget.cells ? null : double.infinity,
+          child: Align(
+            alignment: widget.alignEnd ? AlignmentDirectional.centerEnd : AlignmentDirectional.centerStart,
+            widthFactor: widget.cells ? 1 : null,
+            child: Text(shownText, maxLines: 1, overflow: TextOverflow.ellipsis, softWrap: false, style: _style(shownText, scale)),
+          ),
+        ),
+      );
+    }
     Widget cell(int i) {
       final ch = _to[i];
       final narrow = widget.cells && (ch == ':' || ch == '.');

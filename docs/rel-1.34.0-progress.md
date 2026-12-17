@@ -1,0 +1,30 @@
+# 穿云 1.34.0 发版进度
+
+分支 rel-1.34.0，版本 1.34.0+244。最新正式版 v1.33.0（main = c0e0789d）。
+
+## 门槛
+- 全量测试（串行）/ analyze 0/0 / tokens lint / 文案扫描 / 底栏居中墨迹：分支 CI 验证
+- 分支 CI Android #384 / Windows #353 绿（7c9d5026）；本轮改动后需重跑
+- 手动「穿云 Android e2e」：未过（见下）
+- Windows recovery 冒烟：待发版 tag CI
+
+## e2e 卡点结论（2026-12-17）
+- v1.33.0 原样重跑 e2e #64（run 50000094429，c0e0789d，昨天 #57 全绿）今天也失败：
+  `proxied: app counted 70586520 B down, node carried 19951550 B`，另有 black-00 状态栏空白。
+  → 「应用 / 节点流量比 2–3.5 倍」是环境变化，不是 1.34 回归。
+- 1.32.0 #55（run 49440334478）也出过同样的失败（after_reconnect 36.6 MB vs 15.2 MB），重跑 #56 过。
+- socks.log：#61 节点 11080 端口 10 秒内多出约 64 MB，而测试流量（sink）只有约 11 MB——是模拟器后台流量
+  （新开机后系统 / GMS 更新下载）走进了隧道；测试在开机后 1 分钟内就开始流量阶段，正撞上这段时间。
+- 1.34 与 1.33 的 diff（c0e0789d..7c9d5026）只动 UI（出发板 / 翻牌 / Inlet / 滑块 / 减负），没有动流量计数、
+  测速、连接状态、Provider 订阅；出发板只 watch 已有 provider（museNodeGroup / museConnectedSince / museShownPick /
+  museExit.select），不新增监听或网络请求。
+- 模拟器无声退出（#58/#61/#63）只出现在 1.34 运行里，#64（1.33）没有；主机可用内存约 9 GB、无 OOM。
+  未定：环境还是 1.34 画面负载 → 用 lite 对照构建区分。
+
+## 本轮改动
+- run_e2e.sh：开测前等模拟器网络安静（连续 3 次 10 s 收包 < 100 KB/s，最多 300 s，settle.txt）；每 15 s 记
+  /proc/meminfo 与 dumpsys meminfo 穿云进程（meminfo.txt）；打包模拟器崩溃库 emu-crash-*.db。检查不变。
+- workflow：手动输入 lite（--dart-define=MUSE_E2E_LITE=true，只给 e2e 构建）与 ram（4096M / 6144M，默认 4096M）；
+  lite 与正常构建的并发组分开。
+- MuseE2eFlags.lite（默认 false，生产不变）：关掉出发板伪玻璃底与高光带、连接条伪玻璃底、浮条 / 侧栏 Inlet、翻牌字。
+  测试 v1340_e2e_lite_test。

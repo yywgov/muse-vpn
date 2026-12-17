@@ -61,6 +61,7 @@ import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_card.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart';
+import 'package:hiddify/features/muse/widget/muse_e2e_flags.dart';
 import 'package:hiddify/features/muse/widget/muse_segmented.dart';
 import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
@@ -715,7 +716,8 @@ class MuseHeroCard extends HookConsumerWidget {
       child: RepaintBoundary(
       child: DecoratedBox(
       key: const ValueKey('home_hero_card'),
-      decoration: look.board(scheme: scheme, card: mt.card, line: mt.hairline, dark: mt.dark),
+      // e2e 对照构建（[MuseE2eFlags.lite]）：不画伪玻璃底，回到 1.33 的卡片底
+      decoration: MuseE2eFlags.lite ? look.card(color: mt.card, line: mt.hairline, dark: mt.dark) : look.board(scheme: scheme, card: mt.card, line: mt.hairline, dark: mt.dark),
       child: ClipRSuperellipse(
         borderRadius: look.cardAll,
         child: Stack(
@@ -756,7 +758,8 @@ class MuseHeroCard extends HookConsumerWidget {
             if (!dock) _HeroNodeRow(large: desk, pad: pad, look: look),
           ],
         ),
-            // 1.34.0 玻璃：顶边一道高光带（画在最上面，不挡点按）
+            // 1.34.0 玻璃：顶边一道高光带（画在最上面，不挡点按）；e2e 对照构建不画
+            if (!MuseE2eFlags.lite)
             Positioned(
               left: 0,
               right: 0,
@@ -806,7 +809,8 @@ class MuseConnectDock extends ConsumerWidget {
         // 1.31.0 细边仪表：和底栏同一块浮条——1 px 细边 + 浮起投影，圆角 20
         // 1.34.0：底色是出发板同一种伪玻璃（上亮下暗），和下面的深玻璃底栏分出层次
         decoration: ShapeDecoration(
-          gradient: MuseBoard.glass(Theme.of(context).colorScheme, mt.card),
+          color: MuseE2eFlags.lite ? mt.card : null,
+          gradient: MuseE2eFlags.lite ? null : MuseBoard.glass(Theme.of(context).colorScheme, mt.card),
           shadows: MuseDSShadow.float(mt.dark),
           shape: RoundedSuperellipseBorder(
             borderRadius: BorderRadius.circular(MuseDockSize.radius),

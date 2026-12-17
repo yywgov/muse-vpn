@@ -11,6 +11,7 @@ import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
+import 'package:hiddify/features/muse/widget/muse_e2e_flags.dart';
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
@@ -267,7 +268,8 @@ class MuseDock extends StatelessWidget {
       shape: floating ? MuseShape.of(MuseDSRadius.xl - MuseSpace.s4 - MuseDockSize.lensInset, side: lensSide) : MuseShape.full,
       fill: floating ? MuseInlet.tab(scheme, page) : mt.selectedFill,
       // 1.34.0 Inlet：选中块是页面色，从浮条上沿用两道凹角接进来；浮条的高光带与亮细边沿着缺口走
-      inlet: floating
+      // e2e 对照构建（[MuseE2eFlags.lite]）不画 Inlet，选中块回到圆角块
+      inlet: floating && !MuseE2eFlags.lite
           ? MuseInletSpec(
               edge: MuseInletEdge.top,
               tab: MuseInlet.tab(scheme, page),
@@ -548,7 +550,7 @@ class MuseSidebar extends StatelessWidget {
           marker: scheme.primary,
           markerSize: const Size(MuseDesk.navIndicatorWidth, MuseDesk.navIndicatorHeight),
           // 1.34.0 Inlet：选中项是页面色的一块，从侧栏右沿用上下两道凹角接进内容区
-          inlet: MuseInletSpec(edge: MuseInletEdge.right, tab: page, fillet: MuseInlet.sideFillet, tabRadius: MuseDesk.navRadius),
+          inlet: MuseE2eFlags.lite ? null : MuseInletSpec(edge: MuseInletEdge.right, tab: page, fillet: MuseInlet.sideFillet, tabRadius: MuseDesk.navRadius),
         ),
         child: GlassSurface(
           key: const ValueKey('muse_sidebar_glass'),

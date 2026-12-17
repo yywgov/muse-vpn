@@ -24,6 +24,15 @@ diag() {
     sleep 15
   done ) > out/e2e/host_mem.txt 2>&1 &
 mem_pid=$!
+# 1.34.0：模拟器里的内存每 15 s 记一次（artifact: meminfo.txt）——/proc/meminfo 与 dumpsys meminfo 穿云进程
+( while true; do
+    { echo "=== $(date -u +%T)"
+      timeout 15 adb -s emulator-5554 shell cat /proc/meminfo 2>&1 | grep -E 'MemTotal|MemFree|MemAvailable|Cached:|SwapFree|Shmem:' | tr -d '\r'
+      timeout 25 adb -s emulator-5554 shell dumpsys meminfo com.chuanyun.app 2>&1 | grep -E 'TOTAL PSS|TOTAL RSS|TOTAL SWAP|Native Heap|Graphics|GL mtrack|EGL mtrack|No process' | tr -d '\r'
+    } >> out/e2e/meminfo.txt 2>&1
+    sleep 15
+  done ) &
+meminfo_pid=$!
 timeout 300 adb wait-for-device
 a shell settings put global window_animation_scale 0
 a shell settings put global transition_animation_scale 0
@@ -35,6 +44,20 @@ a shell settings put global hide_error_dialogs 1
 a shell settings put global anr_show_background 0
 a shell cmd uimode night yes; sleep 2; a shell cmd uimode night no
 sleep 15
+# 1.34.0（e2e #60–#64：v1.33.0 原样重跑 #64 也出现「应用计数远大于节点」与状态栏空白；节点端口 10 秒里多出几十 MB
+# 不是测试流量）：新开机的模拟器头几分钟里系统 / GMS 在后台大量下载更新，这些流量随后会走进隧道，混进测速与流量比对。
+# 开测前先等网络安静：每 10 s 看一次模拟器网卡收包速率，连续 3 次低于 100 KB/s 才开始，最多等 SETTLE_MAX 秒。
+# 只是等环境安静，检查一条不改（settle.txt 记录等待过程）。
+rxbytes() { a shell cat /proc/net/dev 2>/dev/null | tr -d '\r' | awk -F'[: ]+' 'NR>2 && $2!="lo" && $2!~/^tun/ {s+=$3} END{print s+0}'; }
+settle_start=$(date +%s); quiet=0; prev=$(rxbytes)
+while [ $(( $(date +%s) - settle_start )) -lt "${SETTLE_MAX:-300}" ]; do
+  sleep 10
+  cur=$(rxbytes); rate=$(( (cur - prev) / 10 )); prev=$cur
+  echo "$(date -u +%T) rx_rate=${rate}B/s" >> out/e2e/settle.txt
+  if [ "$rate" -lt 102400 ]; then quiet=$((quiet + 1)); else quiet=0; fi
+  [ "$quiet" -ge 3 ] && break
+done
+echo "network settled after $(( $(date +%s) - settle_start ))s (quiet samples: $quiet)" | tee -a out/e2e/settle.txt
 a shell wm density | tee out/e2e/density.txt
 density=$(a shell wm density | grep -oE '[0-9]+' | tail -n1)
 a shell getprop ro.build.version.release | tee out/e2e/android.txt
@@ -97,7 +120,11 @@ for f in $(a shell find /sdcard/Android/data/com.chuanyun.app -name '*.log' -siz
 done
 fi
 ls -la out/e2e/applogs || true
-kill "$mem_pid" 2>/dev/null || true
+kill "$mem_pid" "$meminfo_pid" 2>/dev/null || true
+# 1.34.0：模拟器崩溃库打包进 artifact（emu-crash-<版本>.db；模拟器无声退出时看 minidump）
+for d in /tmp/android-runner/emu-crash-*.db /tmp/android-"$USER"/emu-crash-*.db; do
+  [ -e "$d" ] && tar czf "out/e2e/$(basename "$d").tgz" -C "$(dirname "$d")" "$(basename "$d")" 2>/dev/null || true
+done
 echo "--- host memory during the run (min avail / max qemu rss)"; awk '{for(i=1;i<=NF;i++){split($i,kv,"="); if(kv[1]=="avail"&&(m==""||kv[2]+0<m))m=kv[2]+0; if(kv[1]=="qemu_rss_mb"&&kv[2]+0>q)q=kv[2]+0}} END{print "min_avail_mb="m" max_qemu_rss_mb="q}' out/e2e/host_mem.txt || true
 echo "drive=$rc status_bar=$rc2 fatal=$rc3 stops=$rc4 device_lost=$lost"
 if [ "$rc" != 0 ] || [ "$rc2" != 0 ] || [ "$rc3" != 0 ] || [ "$rc4" != 0 ]; then exit 1; fi
