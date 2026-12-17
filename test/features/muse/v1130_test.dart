@@ -342,6 +342,12 @@ void main() {
       final body = _fnBody(host, 'Future<Map<String, Object?>> launchPaths()');
       expect(body, contains(r"'$pkg/com.hiddify.hiddify.QuickActionActivity'"));
       expect(body, contains("'click-tile'"));
+      // 1.34.0（e2e #74）：先等磁贴进了面板（sysui_qs_tiles）再点，点击与「切换了没有」的断言都还在
+      final wait = body.indexOf("r['tileInPanel']");
+      expect(wait, greaterThan(0));
+      expect(body.indexOf("'click-tile'"), greaterThan(wait));
+      expect(body, contains("'custom(\$pkg/com.hiddify.hiddify.bg.TileService)'"));
+      expect(body, contains("want('tile', on)"));
       expect(body, contains("cmd('e2eBoot')"));
       expect(body, contains("want('home-cycle', false"));
       expect(body, contains("want('home-cycle', true"));

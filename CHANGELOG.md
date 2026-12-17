@@ -14,7 +14,7 @@
 - 令牌 muse_tokens_board.dart；新增 v1340_test；旧断言随新设计更新（glass_test 浮条选中块底色、v1191 侧栏底色与悬停、v1200 连接卡底色、v150_ui 小屏先滚到磁贴）
 - 减负（e2e 模拟器中途掉线后）：出发板与换乘的投影改为单独一层圆角矩形投影（解析式快路径，不再按超椭圆路径离屏模糊），板面、航图、翻牌区、换乘各自一个重绘层；翻牌字静止时不再按半片裁剪、排好的字全局缓存（TextPainter，最多 96 项）；Inlet 路径按「栏 + 位置 + 样式」缓存；守卫 v1340_perf_test
 - e2e 脚本 tool/emulator/run_e2e.sh：adb 调用都加超时、logcat 后台持续抓、设备连续两次离线即停 flutter drive 并打印诊断（模拟器进程、free -m、OOM、adb 状态、每 15 秒主机内存），检查不变；e2e 工作流启动模拟器前停掉 Gradle daemon
-- e2e 模拟器停摆修复：透镜内圈环原来是全 App 唯一的 RadialGradient（多段），Impeller GLES 在 SwiftShader 模拟器上跑它会让整台模拟器卡死约 80 秒后退出（e2e #58–#73 停 8 次；1.33 代码 + 新脚本 #69 / #70 全绿）；改为向内描边，守卫 v1340_lens_rim_test（lib 里不用径向 / 扫描渐变）。e2e 开测前等模拟器网络安静（≤ 300 秒），每 15 秒记内存，模拟器崩溃库进工件；手动 e2e 加 lite 对照与内存档位输入（MuseE2eFlags，生产默认关）
+- e2e 模拟器停摆修复：透镜内圈环原来是全 App 唯一的 RadialGradient（多段），Impeller GLES 在 SwiftShader 模拟器上跑它会让整台模拟器卡死约 80 秒后退出（e2e #58–#73 停 8 次；1.33 代码 + 新脚本 #69 / #70 全绿）；改为向内描边，守卫 v1340_lens_rim_test（lib 里不用径向 / 扫描渐变）。e2e 快捷开关磁贴先等进了面板（sysui_qs_tiles）再点，点击与断言不变。e2e 开测前等模拟器网络安静（≤ 300 秒），每 15 秒记内存，模拟器崩溃库进工件；手动 e2e 加 lite 对照与内存档位输入（MuseE2eFlags，生产默认关）
 
 ### 1.33.0 - 2026-12-16
 

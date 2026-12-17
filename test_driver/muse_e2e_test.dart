@@ -312,7 +312,18 @@ Future<Map<String, Object?>> launchPaths() async {
     // 快捷开关磁贴
     // the tile only exists once it is in the panel and the panel has been opened (bound)
     r['addTile'] = '${(await adb(['shell', 'cmd', 'statusbar', 'add-tile', '$pkg/com.hiddify.hiddify.bg.TileService'])).stdout}'.trim();
-    r['qsTiles'] = '${(await adb(['shell', 'settings', 'get', 'secure', 'sysui_qs_tiles'])).stdout}'.trim();
+    // 1.34.0（e2e #74）：add-tile 是异步的，系统界面忙时几秒后才写进面板；没进面板就点，点的是空气（两次都不切换）。
+    // 先等磁贴真的出现在 sysui_qs_tiles 里（最多 30 s，没出现就再 add-tile 一次），再展开面板去点——点击与断言不变。
+    const tileSpec = 'custom($pkg/com.hiddify.hiddify.bg.TileService)';
+    var qs = '';
+    for (var i = 0; i < 15; i++) {
+      qs = '${(await adb(['shell', 'settings', 'get', 'secure', 'sysui_qs_tiles'])).stdout}'.trim();
+      if (qs.contains(tileSpec)) break;
+      if (i == 7) await adb(['shell', 'cmd', 'statusbar', 'add-tile', '$pkg/com.hiddify.hiddify.bg.TileService']);
+      await sleep(2000);
+    }
+    r['qsTiles'] = qs;
+    r['tileInPanel'] = qs.contains(tileSpec);
     for (final on in [false, true]) {
       await adb(['shell', 'cmd', 'statusbar', 'expand-settings']);
       await sleep(2000);
