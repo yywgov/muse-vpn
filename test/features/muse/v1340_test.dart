@@ -209,18 +209,21 @@ void main() {
       expect(MuseLensTint.coverAt(1.2, 2), 0);
     });
 
+    // 1.35.0 需求 9：底栏改拟物（实色卡片栏 + 凹槽选中块，MuseNavBar），Inlet 只留路径与颜色函数；
+    // 断言随改为新令牌：栏面实色、选中凹槽色、选中主题字色 / 未选中次要字色，对比度 ≥ 4.5
     for (final style in [MuseThemeStyle.light, MuseThemeStyle.black]) {
       testWidgets('手机浮条（${style.title}）：深玻璃底 + Inlet；未选中白字、选中主题字色；换栏前缘先到', (t) async {
         await _home(t, style: style);
         final ctx = t.element(find.byType(MuseDock));
         final s = Theme.of(ctx).colorScheme;
         final bar = t.widget<Material>(find.byKey(const ValueKey('muse_dock_floating')));
-        expect(bar.color, MuseInlet.bar(s).withValues(alpha: MuseDock.barOpacity));
+        expect(bar.color, MuseNavBar.bar(s).withValues(alpha: MuseDock.barOpacity));
         final lens = t.renderObject<RenderMuseLens>(find.byKey(const ValueKey('muse_dock_lens')));
-        expect(lens.fill, MuseInlet.tab(s, MuseSurface.page.color(s)));
-        expect(t.widget<Text>(find.descendant(of: find.byType(MuseDock), matching: find.text('首页'))).style!.color, s.accentText);
-        expect(t.widget<Text>(find.descendant(of: find.byType(MuseDock), matching: find.text('节点'))).style!.color, MuseInlet.onBar(s));
-        expect(museContrast(s.accentText, MuseInlet.tab(s, MuseSurface.page.color(s))), greaterThanOrEqualTo(4.5));
+        expect(lens.fill, MuseNavBar.cell(s));
+        expect(t.widget<Text>(find.descendant(of: find.byType(MuseDock), matching: find.text('首页'))).style!.color, MuseNavBar.onCell(s));
+        expect(t.widget<Text>(find.descendant(of: find.byType(MuseDock), matching: find.text('节点'))).style!.color, MuseNavBar.onBar(s));
+        expect(museContrast(MuseNavBar.onCell(s), MuseNavBar.cell(s)), greaterThanOrEqualTo(MuseNavBar.minContrast));
+        expect(museContrast(MuseNavBar.onBar(s), MuseNavBar.bar(s)), greaterThanOrEqualTo(MuseNavBar.minContrast));
         await _done(t);
       });
     }
@@ -259,8 +262,9 @@ void main() {
       }
       expect(stretched, isTrue, reason: '前缘先到：块被拉长');
       await t.pumpAndSettle();
-      expect(lens().left, closeTo(slot(3).left, 0.5));
-      expect(lens().width, closeTo(slot(3).width, 0.5));
+      // 1.35.0 需求 11：底栏 3 栏（首页 / 节点 / 设置），设置是第 3 格
+      expect(lens().left, closeTo(slot(2).left, 0.5));
+      expect(lens().width, closeTo(slot(2).width, 0.5));
       expect(t.binding.hasScheduledFrame, isFalse);
     });
 
@@ -269,11 +273,13 @@ void main() {
       final ctx = t.element(find.byType(MuseSidebar));
       final s = Theme.of(ctx).colorScheme;
       final box = t.widget<AnimatedContainer>(find.byKey(const ValueKey('muse_sidebar_collapsed')).evaluate().isEmpty ? find.byKey(const ValueKey('muse_sidebar_expanded')) : find.byKey(const ValueKey('muse_sidebar_collapsed')));
-      final g = (box.decoration! as BoxDecoration).gradient! as LinearGradient;
-      expect(g.colors.last, MuseInlet.bar(s));
+      // 1.35.0 需求 9：侧栏纯色（与底栏同一套 MuseNavBar），右沿细边；选中项 = 凹槽 + 主题色竖条
+      final deco = box.decoration! as BoxDecoration;
+      expect(deco.gradient, isNull);
+      expect(deco.color, MuseNavBar.bar(s));
       final lens = t.widget<MuseGlassLensGroup>(find.descendant(of: find.byType(MuseSidebar), matching: find.byType(MuseGlassLensGroup)));
-      expect(lens.style.inlet?.edge, MuseInletEdge.right);
-      expect(lens.style.inlet?.tab, MuseSurface.page.color(s));
+      expect(lens.style.fill, MuseNavBar.cell(s));
+      expect(lens.style.marker, s.primary);
       await _done(t);
     });
   });

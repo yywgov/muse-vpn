@@ -90,7 +90,8 @@ void main() {
       await tester.ensureVisible(sw);
       await tester.pumpAndSettle();
       expect(c.read(MusePrefs.clearClipboardAfterImport), isFalse);
-      await tester.tap(sw);
+      // 1.35.0：说明收进标题旁 ⓘ，点开关本身（行中间可能是 ⓘ）
+      await tester.tap(find.descendant(of: sw, matching: find.byType(Switch)));
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
       await tester.pump();
       expect(c.read(MusePrefs.clearClipboardAfterImport), isTrue);

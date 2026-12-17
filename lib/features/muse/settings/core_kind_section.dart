@@ -45,11 +45,17 @@ class MuseCoreKindSection extends ConsumerWidget {
           key: const ValueKey('core_kind'),
           leading: const Icon(Icons.memory_outlined),
           title: '内核',
-          subtitle: pending ? '已选${saved.title}，重启应用后生效' : null,
           trailing: Text(saved.title),
           chevron: true,
           onTap: () => _pick(context, ref, saved, isDesktop),
         ),
+        // 1.35.0：导航行不再显示副标题，待重启的提示单独一行（状态信息不能藏）
+        if (pending)
+          MuseTile(
+            key: const ValueKey('core_kind_pending'),
+            leading: const Icon(Icons.restart_alt_outlined),
+            title: '已选${saved.title}，重启应用后生效',
+          ),
         MuseTile(
           key: const ValueKey('core_kind_version'),
           leading: const Icon(Icons.info_outlined),

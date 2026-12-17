@@ -198,8 +198,17 @@ abstract final class MuseNavBar {
     return Color.alphaBlend(s.primary.withValues(alpha: cellTint), base);
   }
 
-  /// 选中字 / 图标
-  static Color onCell(ColorScheme s) => s.accentText;
+  /// 选中字 / 图标：主题字色；在凹槽底上对比度不足 [minContrast] 时朝正文色加深到够为止（浅色主题）
+  static Color onCell(ColorScheme s) {
+    final bg = cell(s);
+    final a = s.accentText;
+    if (museContrast(a, bg) >= minContrast) return a;
+    for (var t = 0.1; t < 1; t += 0.1) {
+      final c = Color.lerp(a, s.onSurface, t)!;
+      if (museContrast(c, bg) >= minContrast) return c;
+    }
+    return s.onSurface;
+  }
 
   /// 栏字的最低对比度
   static const minContrast = 4.5;

@@ -183,6 +183,21 @@ double _y(WidgetTester tester, String key) {
   return p.dy * 10000 + p.dx;
 }
 
+/// 1.35.0 需求 3：节点卡长按先翻到详情面，详情面「更多」打开完整详情（已在详情面就直接点「更多」）
+Future<void> _openDetail(WidgetTester tester, String key) async {
+  Finder more() => find.descendant(of: find.byKey(ValueKey(key)), matching: find.byKey(const ValueKey('node_card_more')));
+  if (more().evaluate().isEmpty) {
+    await tester.longPress(find.byKey(ValueKey(key)));
+    await tester.pumpAndSettle();
+  }
+  if (more().evaluate().isNotEmpty) {
+    await tester.ensureVisible(more());
+    await tester.pumpAndSettle();
+    await tester.tap(more());
+    await tester.pumpAndSettle();
+  }
+}
+
 void main() {
   group('logic', () {
     test('#30 / #35 share links', () {
@@ -375,8 +390,7 @@ void main() {
     testWidgets('#30 QR and #35 copy formats from the node detail', (tester) async {
       _mockClipboard(tester);
       await _pump(tester, size: const Size(412, 1400));
-      await tester.longPress(find.byKey(const ValueKey('🇯🇵 东京 02')));
-      await tester.pumpAndSettle();
+      await _openDetail(tester, '🇯🇵 东京 02');
       await tester.ensureVisible(find.byKey(const ValueKey('node_qr')));
       await tester.tap(find.byKey(const ValueKey('node_qr')));
       await tester.pumpAndSettle();
@@ -393,8 +407,7 @@ void main() {
         (MuseNodeCopyFormat.json, (String t) => jsonDecode(t) is Map),
         (MuseNodeCopyFormat.link, (String t) => t.startsWith('vless://')),
       ]) {
-        await tester.longPress(find.byKey(const ValueKey('🇯🇵 东京 02')));
-        await tester.pumpAndSettle();
+        await _openDetail(tester, '🇯🇵 东京 02');
         await tester.ensureVisible(find.byKey(const ValueKey('node_copy_as')));
         await tester.tap(find.byKey(const ValueKey('node_copy_as')));
         await tester.pumpAndSettle();
@@ -408,8 +421,7 @@ void main() {
 
     testWidgets('#36 the detail shows a relay node\'s entry and exit', (tester) async {
       await _pump(tester, size: const Size(412, 1400));
-      await tester.longPress(find.byKey(const ValueKey('沪日 IPLC 01')));
-      await tester.pumpAndSettle();
+      await _openDetail(tester, '沪日 IPLC 01');
       expect(find.text('入口'), findsOneWidget);
       expect(find.text('上海（中转）'), findsOneWidget);
       expect(find.text('出口'), findsOneWidget);
