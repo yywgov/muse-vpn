@@ -339,7 +339,11 @@ void main() {
   // 1.20.3：隐私页的 ⓘ 改成副标题，换用 网络 › 高级 › Fake-IP 的 ⓘ
   testWidgets('ⓘ on a row: 隐私模式 explanation folded', (tester) async {
     await _pump(tester, page: const MusePrivacyPage(), brightness: Brightness.light, size: phone, tab: 3);
-    expect(find.text('首页的流量、IP 等数字打码'), findsOneWidget);
+    // 1.35.0 需求 4/14：开关行的说明小字收进标题旁 ⓘ，点开才显示
+    expect(find.text('首页的流量、IP 等数字打码'), findsNothing);
+    await tester.tap(find.descendant(of: find.byKey(const ValueKey('appearance_privacy')), matching: find.byKey(const ValueKey('row_info'))));
+    await tester.pump();
+    expect(find.textContaining('首页的流量、IP 等数字打码'), findsOneWidget);
     await _done(tester);
     await _pump(tester, page: const MuseNetworkPage(windows: false, advancedOpen: true), brightness: Brightness.light, size: phone, tab: 3);
     expect(find.textContaining('域名先拿到虚拟地址'), findsNothing);

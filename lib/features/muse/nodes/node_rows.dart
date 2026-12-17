@@ -4,6 +4,118 @@
 part of 'node_list.dart';
 
 /// 1.6.0 C11: the slot of one row in a lazily built section (found again after the order changes).
+/// 1.35.0：节点卡的排法。平时是固定高度的网格（每张卡一个槽位：排序变化时卡整体挪位、不重建，1.6.0 C11）；
+/// 有卡翻到详情面时改按行排（那张变高、同行其他卡拉齐，设计规格 §3.2）。每张卡挂一个本段专属的 GlobalKey，
+/// 两种排法之间切换时卡的元素（连同翻面状态）整体搬过去。
+class _NodeCardRows extends StatefulWidget {
+  const _NodeCardRows({required this.rows, required this.cols, required this.cards, required this.unique, required this.rowSlots, required this.slots, required this.extent});
+
+  final int rows;
+  final int cols;
+  final List<Widget> cards;
+  final bool unique;
+  final Map<Key, int> rowSlots;
+  final Map<Key, int> slots;
+  final double extent;
+
+  @override
+  State<_NodeCardRows> createState() => _NodeCardRowsState();
+}
+
+class _NodeCardRowsState extends State<_NodeCardRows> {
+  final _keys = <Key, GlobalKey>{};
+  late bool _rows = MuseNodeCardFlip.openDetails.value > 0;
+
+  @override
+  void initState() {
+    super.initState();
+    MuseNodeCardFlip.openDetails.addListener(_onDetails);
+  }
+
+  @override
+  void dispose() {
+    MuseNodeCardFlip.openDetails.removeListener(_onDetails);
+    super.dispose();
+  }
+
+  void _onDetails() {
+    final rows = MuseNodeCardFlip.openDetails.value > 0;
+    if (rows == _rows || !mounted) return;
+    // 点按翻面时（空闲阶段）当帧就换排法；卡被回收（树收尾阶段）时放到帧后
+    if (SchedulerBinding.instance.schedulerPhase == SchedulerPhase.idle) {
+      setState(() => _rows = rows);
+    } else {
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (mounted && (MuseNodeCardFlip.openDetails.value > 0) != _rows) setState(() => _rows = MuseNodeCardFlip.openDetails.value > 0);
+      });
+      SchedulerBinding.instance.ensureVisualUpdate();
+    }
+  }
+
+  Widget _card(Widget c) {
+    final k = c.key;
+    if (k == null || !widget.unique) return c;
+    return KeyedSubtree(key: _keys.putIfAbsent(k, GlobalKey.new), child: c);
+  }
+
+  Widget _slot(Key? k, Widget child) => k == null || !widget.unique ? child : KeyedSubtree(key: _NodeSlotKey(k), child: child);
+
+  @override
+  void didUpdateWidget(_NodeCardRows old) {
+    super.didUpdateWidget(old);
+    // 节点没了就丢掉它的 key（订阅换了 / 节点删了）
+    if (_keys.length > widget.cards.length * 2) {
+      final live = {for (final c in widget.cards) ?c.key};
+      _keys.removeWhere((k, _) => !live.contains(k));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cols = widget.cols;
+    final children = widget.cards;
+    if (!_rows) {
+      return SliverGrid.builder(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: cols,
+          mainAxisExtent: widget.extent,
+          crossAxisSpacing: MuseSpace.s8,
+          mainAxisSpacing: MuseSpace.s8,
+        ),
+        itemCount: children.length,
+        findChildIndexCallback: widget.unique ? (k) => k is _NodeSlotKey ? widget.slots[k.row] : null : null,
+        itemBuilder: (context, i) => _slot(children[i].key, _card(children[i])),
+      );
+    }
+    return SliverList.builder(
+      itemCount: widget.rows,
+      findChildIndexCallback: widget.unique ? (k) => k is _NodeSlotKey ? widget.rowSlots[k.row] : null : null,
+      itemBuilder: (context, r) {
+        final cards = [for (var i = r * cols; i < math.min(children.length, (r + 1) * cols); i++) children[i]];
+        final row = Padding(
+          padding: EdgeInsets.only(top: r == 0 ? 0 : MuseSpace.s8),
+          child: ConstrainedBox(
+            // 没翻面的行与网格同高，翻面的那行按详情面长高
+            constraints: BoxConstraints(minHeight: widget.extent),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (var i = 0; i < cols; i++) ...[
+                    if (i > 0) const SizedBox(width: MuseSpace.s8),
+                    Expanded(child: i < cards.length ? _card(cards[i]) : const SizedBox.shrink()),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+        return _slot(cards.first.key, row);
+      },
+    );
+  }
+}
+
 class _NodeSlotKey extends LocalKey {
   const _NodeSlotKey(this.row);
   final Key row;
@@ -99,29 +211,7 @@ class _NodeSection extends StatelessWidget {
         sliver: SliverMainAxisGroup(
           slivers: [
             if (header != null) SliverToBoxAdapter(child: _header(context)),
-            SliverList.builder(
-              itemCount: rows,
-              findChildIndexCallback: unique ? (k) => k is _NodeSlotKey ? rowSlots[k.row] : null : null,
-              itemBuilder: (context, r) {
-                final cards = [for (var i = r * cols; i < math.min(children.length, (r + 1) * cols); i++) children[i]];
-                final row = Padding(
-                  padding: EdgeInsets.only(top: r == 0 ? 0 : MuseSpace.s8),
-                  child: IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = 0; i < cols; i++) ...[
-                          if (i > 0) const SizedBox(width: MuseSpace.s8),
-                          Expanded(child: i < cards.length ? cards[i] : const SizedBox.shrink()),
-                        ],
-                      ],
-                    ),
-                  ),
-                );
-                final k = cards.first.key;
-                return k == null || !unique ? row : KeyedSubtree(key: _NodeSlotKey(k), child: row);
-              },
-            ),
+            _NodeCardRows(rows: rows, cols: cols, cards: children, unique: unique, rowSlots: rowSlots, slots: slots, extent: extent),
           ],
         ),
       );
@@ -560,7 +650,12 @@ class MuseFlagBox extends StatelessWidget {
 
 /// 1.11.0: height of a [MuseNodeCard] at [scale] (padding + region line + name + bottom row; the
 /// text parts grow with the system font size).
-double museNodeCardExtentA(double Function(double) scale) => MuseSpace.s12 * 2 + MuseSpace.s4 * 2 + scale(16 + 20 + 18);
+/// 1.35.0：翻牌节点卡正面的高度（网格固定行高）：内边距 + max(最小正面高, 地区行 + 节点名 + 翻牌延迟)。
+double museNodeCardExtentA(double Function(double) scale) {
+  final delay = math.max(math.min(scale(MuseBoard.cardDelayH), MuseBoard.cardDelayH * MuseBoard.maxScale), scale(MuseTextLevel.secondary.lineHeight));
+  final content = scale(MuseTextLevel.secondary.lineHeight) + MuseSpace.s8 + scale(MuseTextLevel.body.lineHeight) + MuseSpace.s8 + delay;
+  return (MuseNodeCardFlip.pad * 2 + math.max(MuseNodeCardFlip.frontMin, content)).ceilToDouble();
+}
 
 /// 1.11.0: columns of cards for a list [width] wide (two on a phone; one only when very narrow).
 int museNodeColumnsA(double width, {double textScale = 1}) {
@@ -684,13 +779,17 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
   @override
   void didUpdateWidget(MuseNodeCard old) {
     super.didUpdateWidget(old);
-    if (widget.checked != null && _details) _details = false;
+    if (widget.checked != null && _details) {
+      _details = false;
+      MuseNodeCardFlip.openDetails.value--;
+    }
     final next = _faceNow;
     if (next != _to) WidgetsBinding.instance.addPostFrameCallback((_) => mounted ? setState(() => _turnTo(_faceNow)) : null);
   }
 
   @override
   void dispose() {
+    if (_details) MuseNodeCardFlip.openDetails.value--;
     _flip.dispose();
     super.dispose();
   }
@@ -701,6 +800,7 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
       _details = !_details;
       _turnTo(_faceNow);
     });
+    MuseNodeCardFlip.openDetails.value += _details ? 1 : -1;
   }
 
   @override
@@ -760,7 +860,7 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
                     radius: MuseIconSize.small,
                     child: Padding(
                       padding: const EdgeInsets.all(MuseSpace.s4),
-                      child: Icon(f == MuseNodeFace.back ? Icons.close_rounded : Icons.info_outline_rounded, size: MuseIconSize.tiny, color: ink2),
+                      child: Icon(f == MuseNodeFace.back ? Icons.close_outlined : Icons.info_outlined, size: MuseIconSize.tiny, color: ink2),
                     ),
                   ),
                 ),
@@ -896,6 +996,9 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
 
 /// 1.35.0 翻牌节点卡的尺寸与动效。
 abstract final class MuseNodeCardFlip {
+  /// 现在翻在详情面的卡有几张（节点列表据此在「网格」与「按行排」之间切换）
+  static final openDetails = ValueNotifier<int>(0);
+
   /// 翻一次（两个半程）
   static const duration = Duration(milliseconds: 420);
 

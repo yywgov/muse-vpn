@@ -8,6 +8,7 @@ import 'package:fake_async/fake_async.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/features/muse/connections/connections_page.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
@@ -154,7 +155,8 @@ void main() {
       expect(per.every((n) => n <= 2), isTrue, reason: '$per');
       // the updates that hit a row on screen did rebuild it
       expect(per.where((n) => n > 0), isNotEmpty);
-      expect(find.text('80 ms'), findsOneWidget);
+      // 1.35.0：节点卡的延迟是翻牌格（数字一格、单位另起）
+      expect(find.byWidgetPredicate((w) => w is MuseFlipCell && w.text == '80'), findsOneWidget);
     });
 
     testWidgets('卡片 layout: the same ≤ 2 rows per update', (t) async {

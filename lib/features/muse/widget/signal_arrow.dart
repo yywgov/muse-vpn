@@ -154,16 +154,16 @@ class SignalArrowState extends ConsumerState<SignalArrow> with WidgetsBindingObs
     );
     final w = widget.size;
     final Widget body = switch (widget.kind) {
-      SignalArrowKind.up => half(Icons.arrow_upward_rounded, up, 1, 'signal_up'),
-      SignalArrowKind.down => half(Icons.arrow_downward_rounded, down, 1, 'signal_down'),
+      SignalArrowKind.up => half(Icons.arrow_upward_outlined, up, 1, 'signal_up'),
+      SignalArrowKind.down => half(Icons.arrow_downward_outlined, down, 1, 'signal_down'),
       // 两支细箭头并排：左上（绿）右下（红）
       SignalArrowKind.swapVertical => SizedBox(
         width: w,
         height: w,
         child: Stack(
           children: [
-            Positioned(left: -w * 0.18, top: 0, bottom: 0, child: half(Icons.north_rounded, up, upAlpha, 'signal_up')),
-            Positioned(right: -w * 0.18, top: 0, bottom: 0, child: half(Icons.south_rounded, down, downAlpha, 'signal_down')),
+            Positioned(left: -w * 0.18, top: 0, bottom: 0, child: half(Icons.north_outlined, up, upAlpha, 'signal_up')),
+            Positioned(right: -w * 0.18, top: 0, bottom: 0, child: half(Icons.south_outlined, down, downAlpha, 'signal_down')),
           ],
         ),
       ),
@@ -173,8 +173,8 @@ class SignalArrowState extends ConsumerState<SignalArrow> with WidgetsBindingObs
         height: w,
         child: Stack(
           children: [
-            Positioned(left: 0, right: 0, top: -w * 0.18, child: half(Icons.east_rounded, up, upAlpha, 'signal_up')),
-            Positioned(left: 0, right: 0, bottom: -w * 0.18, child: half(Icons.west_rounded, down, downAlpha, 'signal_down')),
+            Positioned(left: 0, right: 0, top: -w * 0.18, child: half(Icons.east_outlined, up, upAlpha, 'signal_up')),
+            Positioned(left: 0, right: 0, bottom: -w * 0.18, child: half(Icons.west_outlined, down, downAlpha, 'signal_down')),
           ],
         ),
       ),

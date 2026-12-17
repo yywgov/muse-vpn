@@ -23,6 +23,7 @@ import 'package:hiddify/features/muse/nodes/auto_region_chip.dart';
 import 'package:hiddify/features/muse/home/auto_fastest.dart' show museAutoFastestTag;
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
+import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/model/constants.dart';

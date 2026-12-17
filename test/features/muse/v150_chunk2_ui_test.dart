@@ -343,7 +343,11 @@ void main() {
     }
     testWidgets('phone $label: node detail shows transport / TLS / port hopping and 下载测速 for the node in use', (tester) async {
       await _pump(tester, page: const MuseNodesPage(), brightness: b, size: phone, tab: 1, initialPrefs: {'muse_node_sort': 'original'});
+      // 1.35.0 需求 3：长按节点卡先翻到详情面（地址 / 端口 / 传输 / 流量），详情面「更多」打开完整详情
       await tester.longPress(find.byKey(const ValueKey('🇭🇰 香港 01')));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byKey(const ValueKey('node_card_back')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('node_card_more')));
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byKey(const ValueKey('node_detail_sheet')), findsOneWidget);
       expect(find.text('端口跳跃'), findsOneWidget);
@@ -357,6 +361,8 @@ void main() {
       Navigator.of(tester.element(find.byKey(const ValueKey('node_detail_sheet')))).pop();
       await tester.pump(const Duration(milliseconds: 600));
       await tester.longPress(find.byKey(const ValueKey('🇯🇵 东京 02')));
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.tap(find.descendant(of: find.byKey(const ValueKey('🇯🇵 东京 02')), matching: find.byKey(const ValueKey('node_card_more'))));
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('REALITY'), findsOneWidget);
       expect(find.text('chrome'), findsOneWidget);
@@ -373,6 +379,14 @@ void main() {
       expect(tester.takeException(), isNull);
       await tester.longPress(find.byKey(const ValueKey('🇯🇵 东京 02')));
       await tester.pump(const Duration(milliseconds: 600));
+      expect(tester.takeException(), isNull);
+      // 1.35.0：详情面（变高的卡）不溢出，「更多」打开的完整详情也不溢出
+      final more = find.descendant(of: find.byKey(const ValueKey('🇯🇵 东京 02')), matching: find.byKey(const ValueKey('node_card_more')));
+      await tester.ensureVisible(more);
+      await tester.pump();
+      await tester.tap(more);
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byKey(const ValueKey('node_detail_sheet')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await _shot(tester, 'small-2x-$label-node-detail');
       await _done(tester);
