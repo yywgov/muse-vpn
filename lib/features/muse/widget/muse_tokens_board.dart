@@ -177,7 +177,31 @@ abstract final class MuseBoard {
   static const transferTagRoom = 300.0;
 }
 
-/// Inlet 液态选中块（手机浮条底栏、电脑侧栏）。
+/// 1.35.0 拟物导航栏（手机浮条底栏、电脑侧栏同一套，设计规格 §3.4）：栏是凸起的卡片面（纯色，不再是主题色深玻璃
+/// 与两段渐变），选中格是栏里压下去的一块凹槽（内阴影 + 很淡的主题色），选中字用主题字色。
+/// 选中块是一整块圆角凹槽、不再从栏边用凹角接进来，1.34 Inlet 凹角断裂 / 色差的问题随之消失。
+abstract final class MuseNavBar {
+  /// 栏面：卡片色（实色）
+  static Color bar(ColorScheme s) => MuseSurface.card.color(s);
+
+  /// 栏上未选中的字 / 图标
+  static Color onBar(ColorScheme s) => s.onSurfaceVariant;
+
+  /// 凹槽底：浅色比栏低两级（凹槽阶），深色比栏暗（近页面色）；叠很淡的主题色
+  static const cellTint = 0.06;
+  static Color cell(ColorScheme s) {
+    final base = s.brightness == Brightness.dark ? s.surfaceContainerLow : MuseSurface.inset.color(s);
+    return Color.alphaBlend(s.primary.withValues(alpha: cellTint), base);
+  }
+
+  /// 选中字 / 图标
+  static Color onCell(ColorScheme s) => s.accentText;
+
+  /// 栏字的最低对比度
+  static const minContrast = 4.5;
+}
+
+/// Inlet 液态选中块（1.34 手机浮条底栏、电脑侧栏；1.35.0 起导航栏改用 [MuseNavBar]，这里只留路径与颜色函数）。
 abstract final class MuseInlet {
   /// 选中块与栏边相接处的凹角半径
   static const fillet = 9.0;

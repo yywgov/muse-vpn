@@ -92,6 +92,59 @@ abstract final class MuseDSShadow {
   static Color keyHighlight(bool dark) => dark ? const Color(0x0FFFFFFF) : const Color(0x59FFFFFF);
 }
 
+/// 1.35.0 锤子式拟物阴影令牌（设计规格 §1.3）：实体凸起 / 实体按键 / 凹陷 / 浮起。
+/// 投影一律用圆角矩形 BoxShadow（解析式快路径，软件渲染也轻）垫在形状下面；不用径向 / 扫描渐变。
+abstract final class MuseRelief {
+  /// 凸起卡（卡片、出发板、节点卡、分组、底栏）：贴边 1 px 硬影 + 0 6 16 柔影
+  static const raisedLight = [
+    BoxShadow(color: Color(0x0F000000), offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x14000000), offset: Offset(0, 6), blurRadius: 16, spreadRadius: -2),
+  ];
+  static const raisedDark = [
+    BoxShadow(color: Color(0x99000000), offset: Offset(0, 1)),
+    BoxShadow(color: Color(0x80000000), offset: Offset(0, 6), blurRadius: 16, spreadRadius: -2),
+  ];
+
+  static List<BoxShadow> raised(bool dark) => dark ? raisedDark : raisedLight;
+
+  /// 实体按键（翻牌格、连接键、⇅ 切换钮）：凸起收紧
+  static List<BoxShadow> key(bool dark) => MuseDSShadow.key(dark);
+
+  /// 浮起（菜单、弹层）
+  static List<BoxShadow> float(bool dark) => MuseDSShadow.float(dark);
+
+  /// 凸起面顶边 1 px 高光线：浅色白 70%、深色白 6%
+  static Color topHighlight(bool dark) => dark ? const Color(0x0FFFFFFF) : const Color(0xB3FFFFFF);
+
+  /// 凹陷（按下、凹槽、选中底栏格）：内阴影颜色（顶边最浓）
+  static Color pressedShade(bool dark) => dark ? const Color(0x8C000000) : const Color(0x26000000);
+
+  /// 凹陷底边的反光线（浅色白 80%、深色白 5%）
+  static Color pressedLip(bool dark) => dark ? const Color(0x0DFFFFFF) : const Color(0xCCFFFFFF);
+
+  /// 内阴影的模糊与下移
+  static const pressedBlur = 2.5;
+  static const pressedDrop = 1.5;
+
+  /// 凹陷的前景渐变（给 BoxDecoration 用；与 [MuseDSShadow.inset] 同一套）
+  static LinearGradient pressed(bool dark, [double strength = 1]) => MuseDSShadow.inset(dark, strength);
+
+  /// 在 [path] 里画内阴影（凹陷）：路径内裁剪，沿轮廓下移描一圈模糊暗边，底边一道反光。
+  static void paintPressed(Canvas canvas, Path path, Rect bounds, bool dark) {
+    canvas.save();
+    canvas.clipPath(path);
+    canvas.drawPath(
+      path.shift(const Offset(0, pressedDrop)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = pressedBlur * 2
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, pressedBlur)
+        ..color = pressedShade(dark),
+    );
+    canvas.restore();
+  }
+}
+
 /// 触感：按下下沉（缩 0.97 + 下移 1 dp + 内阴影），松开弹回；弹簧从当前值接续，可打断。
 abstract final class MuseDSPress {
   static const scale = 0.97;

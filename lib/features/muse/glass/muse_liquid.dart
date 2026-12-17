@@ -11,6 +11,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
@@ -62,7 +63,10 @@ class MuseInletSpec {
 /// 透镜的样子：形状、底色、（侧栏）左侧的强调竖条。
 @immutable
 class MuseLensStyle {
-  const MuseLensStyle({required this.shape, required this.fill, this.marker, this.markerSize = Size.zero, this.inlet});
+  const MuseLensStyle({required this.shape, required this.fill, this.marker, this.markerSize = Size.zero, this.inlet, this.sunken});
+
+  /// 1.35.0 拟物导航栏：选中块是凹槽，画内阴影（值 = 是否深色主题；null = 不画）
+  final bool? sunken;
 
   /// 1.34.0：按 Inlet 画（null = 原来的圆角块）
   final MuseInletSpec? inlet;
@@ -76,10 +80,10 @@ class MuseLensStyle {
 
   @override
   bool operator ==(Object other) =>
-      other is MuseLensStyle && other.shape == shape && other.fill == fill && other.marker == marker && other.markerSize == markerSize && other.inlet == inlet;
+      other is MuseLensStyle && other.shape == shape && other.fill == fill && other.marker == marker && other.markerSize == markerSize && other.inlet == inlet && other.sunken == sunken;
 
   @override
-  int get hashCode => Object.hash(shape, fill, marker, markerSize, inlet);
+  int get hashCode => Object.hash(shape, fill, marker, markerSize, inlet, sunken);
 }
 
 /// 透镜现在的位置（以格为单位，可以是小数和越界的过冲值）与速度（格 / 秒）。
@@ -532,6 +536,8 @@ class RenderMuseLens extends RenderBox {
     if (!glass) {
       final canvas = context.canvas;
       canvas.drawPath(path, Paint()..color = _style.fill);
+      final sunken = _style.sunken;
+      if (sunken != null) MuseRelief.paintPressed(canvas, path, r.shift(offset), sunken);
       // 1.31.0：透镜形状带描边时画上（底栏选中块的 1 px 主题色细边）
       _style.shape.paint(canvas, r.shift(offset));
       final m = _style.marker;
