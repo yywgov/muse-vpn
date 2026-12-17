@@ -845,12 +845,51 @@ Path museInletTabPath(Rect bar, Rect tab, MuseInletSpec spec) {
   return p;
 }
 
-/// 1.34.0 画 Inlet：底栏画缺口外的高光带与亮细边、缺口里的页面色；侧栏只画选中块（栏底色在外面）。
-void museInletPaint(Canvas canvas, Rect bar, Rect tab, MuseInletSpec spec) {
+/// 1.34.0 减负：Inlet 的路径（布尔运算）按「栏 + 选中块位置 + 样式」缓存——静止重画、换主题外的重画不再做路径运算；
+/// 弹簧移动中每个新位置算一次。只留最近几项。
+class _InletPaths {
+  _InletPaths(this.shape, this.tab);
+
+  /// 底栏：缺口外的栏（高光带、细边）；侧栏为 null
+  final Path? shape;
+
+  /// 缺口里的选中块（底栏 = 与栏求交后的）
+  final Path tab;
+}
+
+final _inletCache = <(Rect, Rect, MuseInletSpec), _InletPaths>{};
+const _inletCacheMax = 8;
+
+/// 测试用：Inlet 路径实际计算的次数（命中缓存不增加）。
+@visibleForTesting
+int debugInletPathBuilds = 0;
+
+/// 测试用：清空 Inlet 路径缓存。
+@visibleForTesting
+void debugClearInletCache() => _inletCache.clear();
+
+_InletPaths _inletPaths(Rect bar, Rect tab, MuseInletSpec spec) {
+  final key = (bar, tab, spec);
+  final hit = _inletCache.remove(key);
+  if (hit != null) return _inletCache[key] = hit;
+  debugInletPathBuilds++;
   final tabPath = museInletTabPath(bar, tab, spec);
+  final _InletPaths v;
   if (spec.edge == MuseInletEdge.top) {
     final outer = Path()..addRRect(RRect.fromRectAndRadius(bar, Radius.circular(spec.barRadius)));
-    final shape = Path.combine(PathOperation.difference, outer, tabPath);
+    v = _InletPaths(Path.combine(PathOperation.difference, outer, tabPath), Path.combine(PathOperation.intersect, outer, tabPath));
+  } else {
+    v = _InletPaths(null, tabPath);
+  }
+  if (_inletCache.length >= _inletCacheMax) _inletCache.remove(_inletCache.keys.first);
+  return _inletCache[key] = v;
+}
+
+/// 1.34.0 画 Inlet：底栏画缺口外的高光带与亮细边、缺口里的页面色；侧栏只画选中块（栏底色在外面）。
+void museInletPaint(Canvas canvas, Rect bar, Rect tab, MuseInletSpec spec) {
+  final paths = _inletPaths(bar, tab, spec);
+  final shape = paths.shape;
+  if (shape != null) {
     final sheen = spec.sheen;
     if (sheen != null) {
       canvas.drawPath(
@@ -859,7 +898,7 @@ void museInletPaint(Canvas canvas, Rect bar, Rect tab, MuseInletSpec spec) {
           ..shader = LinearGradient(begin: Alignment.topCenter, end: Alignment.center, colors: [sheen, sheen.withValues(alpha: 0)]).createShader(bar),
       );
     }
-    canvas.drawPath(Path.combine(PathOperation.intersect, outer, tabPath), Paint()..color = spec.tab);
+    canvas.drawPath(paths.tab, Paint()..color = spec.tab);
     final line = spec.line;
     if (line != null) {
       canvas.drawPath(
@@ -872,7 +911,7 @@ void museInletPaint(Canvas canvas, Rect bar, Rect tab, MuseInletSpec spec) {
     }
     return;
   }
-  canvas.drawPath(tabPath, Paint()..color = spec.tab);
+  canvas.drawPath(paths.tab, Paint()..color = spec.tab);
 }
 
 /// 1.34.0 Inlet：第 [index] 格被选中块盖住了多少（0..1，弹簧经过时连续变化）。不在透镜组里时按 [selected]。

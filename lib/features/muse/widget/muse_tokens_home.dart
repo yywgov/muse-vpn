@@ -284,13 +284,17 @@ class MuseHomeLook {
 
   /// 1.34.0 出发板的伪玻璃板面（连接卡、换乘）：上亮下暗渐变 + 1 px 细边 + 浮起柔影；不用 BackdropFilter。
   /// 航图风格仍是 BoxDecoration（同一圆角），细线风格仍是带 1 px 细边的超椭圆。
+  /// 1.34.0 减负（e2e #58/#59）：板面本身不带投影，投影由 [boardShadow] 单独垫在下面——超椭圆的投影要按路径做
+  /// 模糊（离屏 + 高斯，软件渲染下很重），圆角矩形的投影是解析式快路径；模糊之后两者看不出差别。
   Decoration board({required ColorScheme scheme, required Color card, required Color line, required bool dark}) => edge == MuseHomeEdge.fill
-      ? BoxDecoration(gradient: MuseBoard.glass(scheme, card), borderRadius: cardAll, border: Border.all(color: line), boxShadow: MuseBoard.shadow(dark))
+      ? BoxDecoration(gradient: MuseBoard.glass(scheme, card), borderRadius: cardAll, border: Border.all(color: line))
       : ShapeDecoration(
           gradient: MuseBoard.glass(scheme, card),
           shape: RoundedSuperellipseBorder(borderRadius: cardAll, side: BorderSide(color: line)),
-          shadows: MuseBoard.shadow(dark),
         );
+
+  /// 1.34.0 出发板的浮起柔影：同圆角的圆角矩形投影（解析式快路径），垫在 [board] 下面。
+  BoxDecoration boardShadow(bool dark) => BoxDecoration(borderRadius: cardAll, boxShadow: MuseBoard.shadow(dark));
 
   /// 数字风格的柔和投影：贴边 1 px + 远处 24 px 大模糊（都有偏移，不是零偏移光晕）
   static const softShadow = [

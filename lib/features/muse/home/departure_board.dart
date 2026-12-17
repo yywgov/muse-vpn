@@ -207,7 +207,12 @@ class MuseTransferRows extends ConsumerWidget {
             ],
           ),
         ),
+        // 1.34.0 减负：投影单独一层（圆角矩形快路径）；板面与行在自己的重绘层里，行变化不连带重画投影
         DecoratedBox(
+          key: const ValueKey('home_transfer_shadow'),
+          decoration: look.boardShadow(mt.dark),
+          child: RepaintBoundary(
+          child: DecoratedBox(
           decoration: look.board(scheme: scheme, card: mt.card, line: mt.hairline, dark: mt.dark),
           child: ClipRSuperellipse(
             borderRadius: look.cardAll,
@@ -230,6 +235,8 @@ class MuseTransferRows extends ConsumerWidget {
                 ],
               ),
             ),
+          ),
+        ),
           ),
         ),
       ],

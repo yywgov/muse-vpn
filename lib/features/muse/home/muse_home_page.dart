@@ -707,7 +707,13 @@ class MuseHeroCard extends HookConsumerWidget {
       ),
     );
 
+    // 1.34.0 减负（e2e #58/#59）：投影单独一层（圆角矩形快路径）垫在下面；板面、航图、翻牌区各自一个重绘层——
+    // 航图连上 / 换节点的动画与翻牌只重画自己，不再连带重录投影、渐变和整张卡
     final card = DecoratedBox(
+      key: const ValueKey('home_hero_shadow'),
+      decoration: look.boardShadow(mt.dark),
+      child: RepaintBoundary(
+      child: DecoratedBox(
       key: const ValueKey('home_hero_card'),
       decoration: look.board(scheme: scheme, card: mt.card, line: mt.hairline, dark: mt.dark),
       child: ClipRSuperellipse(
@@ -723,7 +729,7 @@ class MuseHeroCard extends HookConsumerWidget {
               Stack(
                 key: const ValueKey('home_deck_hero'),
                 children: [
-                  MuseHeroMap(surface: board, dock: dock, deck: true),
+                  RepaintBoundary(child: MuseHeroMap(surface: board, dock: dock, deck: true)),
                   Positioned(
                     left: 0,
                     right: 0,
@@ -743,10 +749,10 @@ class MuseHeroCard extends HookConsumerWidget {
                   ),
                 ],
               )
-            else ...[header, MuseHeroMap(surface: board, dock: dock)],
+            else ...[header, RepaintBoundary(child: MuseHeroMap(surface: board, dock: dock))],
             MuseHeroRouteNotes(padding: pad),
             // 1.34.0：航图下面的翻牌区（出口城市、延迟、节点、协议）
-            MuseDepartureBoard(pad: pad, board: board),
+            RepaintBoundary(child: MuseDepartureBoard(pad: pad, board: board)),
             if (!dock) _HeroNodeRow(large: desk, pad: pad, look: look),
           ],
         ),
@@ -762,6 +768,8 @@ class MuseHeroCard extends HookConsumerWidget {
             ),
           ],
         ),
+      ),
+    ),
       ),
     );
     return Semantics(

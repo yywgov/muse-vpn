@@ -2,28 +2,76 @@
 # 穿云 e2e on the Android emulator (called by .github/workflows/muse-android-e2e.yml).
 set -x
 mkdir -p out/e2e
-adb wait-for-device
-adb shell settings put global window_animation_scale 0
-adb shell settings put global transition_animation_scale 0
-adb shell settings put global animator_duration_scale 0
-adb shell settings put system screen_off_timeout 1800000
-adb shell svc power stayon true
+
+# 1.34.0（e2e #58/#59 模拟器中途掉线后 adb logcat -d 卡满 job）：每个 adb 调用都有超时；后台每 15 s 记一次主机内存与
+# 模拟器进程，设备连续两次不在线就停掉 flutter drive、打印诊断（模拟器进程、free -m、OOM 记录、adb 状态），快速失败。
+# 所有检查照旧（掉线时也跑，用后台持续抓的 logcat 兜底）。
+a() { timeout "${ADB_TIMEOUT:-60}" adb "$@"; }
+diag() {
+  echo "=== e2e diagnostics ($1) $(date -u +%FT%TZ) ==="
+  echo "--- emulator / qemu processes"; ps -eo pid,rss,vsz,etime,stat,cmd | grep -E 'qemu-system|emulator' | grep -v grep || echo "(none: emulator process is gone)"
+  echo "--- free -m"; free -m
+  echo "--- OOM / killed (kernel log)"; (sudo -n dmesg -T 2>/dev/null || dmesg -T 2>/dev/null) | grep -iE 'out of memory|oom|killed process' | tail -20 || true
+  (sudo -n journalctl -k --since '-40 min' --no-pager 2>/dev/null | grep -iE 'out of memory|oom|killed process' | tail -20) || true
+  echo "--- adb"; timeout 10 adb devices -l; timeout 10 adb get-state 2>&1 || true
+  echo "--- host memory (last 12 samples)"; tail -12 out/e2e/host_mem.txt 2>/dev/null || true
+}
+# host memory every 15 s (artifact: host_mem.txt)
+( while true; do
+    echo "$(date -u +%T) $(free -m | awk '/^Mem:/{print "used="$3" free="$4" avail="$7}') $(free -m | awk '/^Swap:/{print "swap_used="$3}') qemu_rss_mb=$(ps -eo rss,cmd | awk '/qemu-system/ && !/awk/{s+=$1} END{print int(s/1024)}')"
+    sleep 15
+  done ) > out/e2e/host_mem.txt 2>&1 &
+mem_pid=$!
+timeout 300 adb wait-for-device
+a shell settings put global window_animation_scale 0
+a shell settings put global transition_animation_scale 0
+a shell settings put global animator_duration_scale 0
+a shell settings put system screen_off_timeout 1800000
+a shell svc power stayon true
 # no "app isn't responding" dialogs of other apps (the emulator's launcher) over the screenshots
-adb shell settings put global hide_error_dialogs 1
-adb shell settings put global anr_show_background 0
-adb shell cmd uimode night yes; sleep 2; adb shell cmd uimode night no
+a shell settings put global hide_error_dialogs 1
+a shell settings put global anr_show_background 0
+a shell cmd uimode night yes; sleep 2; a shell cmd uimode night no
 sleep 15
-adb shell wm density | tee out/e2e/density.txt
-density=$(adb shell wm density | grep -oE '[0-9]+' | tail -n1)
-adb shell getprop ro.build.version.release | tee out/e2e/android.txt
-adb logcat -c
+a shell wm density | tee out/e2e/density.txt
+density=$(a shell wm density | grep -oE '[0-9]+' | tail -n1)
+a shell getprop ro.build.version.release | tee out/e2e/android.txt
+a logcat -c
+# logcat streamed to a file during the run: still there if the device drops (logcat -d below would hang / be empty)
+timeout 1700 adb logcat > out/e2e/logcat_stream.txt 2>&1 &
+logcat_pid=$!
+# device watchdog: two offline checks in a row (30 s) → stop flutter drive so the job fails fast with diagnostics
+rm -f out/e2e/device_lost.txt
+( misses=0
+  while true; do
+    sleep 15
+    st=$(timeout 10 adb -s emulator-5554 get-state 2>&1 | tr -d '\r')
+    if [ "$st" = "device" ]; then misses=0; else misses=$((misses+1)); echo "$(date -u +%T) adb state: $st (miss $misses)" >> out/e2e/device_watch.txt; fi
+    if [ "$misses" -ge 2 ]; then
+      echo "device lost at $(date -u +%T): $st" > out/e2e/device_lost.txt
+      pkill -f 'flutter_tools.snapshot drive' || true; pkill -f 'flutter drive' || true
+      break
+    fi
+  done ) &
+watch_pid=$!
 timeout 1500 flutter drive --no-pub \
   --use-application-binary build/app/outputs/flutter-apk/app-debug.apk \
   --driver test_driver/muse_e2e_test.dart \
   --target test_driver/muse_e2e.dart \
   -d emulator-5554 2>&1 | tee out/e2e/drive.log
 rc=${PIPESTATUS[0]}
-adb logcat -d > out/e2e/logcat.txt 2>&1
+kill "$watch_pid" 2>/dev/null || true
+lost=0
+if [ -s out/e2e/device_lost.txt ] || [ "$(timeout 10 adb -s emulator-5554 get-state 2>&1 | tr -d '\r')" != "device" ]; then
+  lost=1
+  echo "::error::emulator went offline during the run ($(cat out/e2e/device_lost.txt 2>/dev/null))"
+  diag "device lost" | tee out/e2e/diagnostics.txt
+  [ "$rc" = 0 ] && rc=1
+fi
+if [ "$lost" = 0 ]; then a logcat -d > out/e2e/logcat.txt 2>&1 || true; fi
+kill "$logcat_pid" 2>/dev/null || true
+# fallback: the streamed logcat when logcat -d could not run (device lost) or came back empty
+if [ ! -s out/e2e/logcat.txt ] || ! grep -q . out/e2e/logcat.txt; then cp out/e2e/logcat_stream.txt out/e2e/logcat.txt 2>/dev/null || true; fi
 python3 tool/emulator/check_status_bar.py out/e2e "${density:-420}" | tee out/e2e/status_bar_check.txt
 rc2=${PIPESTATUS[0]}
 # 1.12.0: any crash of 穿云 (main or core process) fails the run
@@ -38,12 +86,16 @@ python3 tool/emulator/check_stops.py out/e2e | tee out/e2e/check_stops.txt
 rc4=${PIPESTATUS[0]}
 # the app's own logs (core box.log / stderr, disconnect log, crash log) for the artifact
 mkdir -p out/e2e/applogs
-for f in $(adb shell run-as com.chuanyun.app find . -name '*.log' -size -8192k 2>/dev/null | tr -d '\r'); do
-  adb exec-out run-as com.chuanyun.app cat "$f" > "out/e2e/applogs/$(echo "$f" | sed 's#^\./##; s#/#_#g')" 2>/dev/null || true
+if [ "$lost" = 0 ]; then
+for f in $(a shell run-as com.chuanyun.app find . -name '*.log' -size -8192k 2>/dev/null | tr -d '\r'); do
+  a exec-out run-as com.chuanyun.app cat "$f" > "out/e2e/applogs/$(echo "$f" | sed 's#^\./##; s#/#_#g')" 2>/dev/null || true
 done
-for f in $(adb shell find /sdcard/Android/data/com.chuanyun.app -name '*.log' -size -8192k 2>/dev/null | tr -d '\r'); do
-  adb pull "$f" "out/e2e/applogs/ext_$(basename "$f")" >/dev/null 2>&1 || true
+for f in $(a shell find /sdcard/Android/data/com.chuanyun.app -name '*.log' -size -8192k 2>/dev/null | tr -d '\r'); do
+  a pull "$f" "out/e2e/applogs/ext_$(basename "$f")" >/dev/null 2>&1 || true
 done
+fi
 ls -la out/e2e/applogs || true
-echo "drive=$rc status_bar=$rc2 fatal=$rc3 stops=$rc4"
+kill "$mem_pid" 2>/dev/null || true
+echo "--- host memory during the run (min avail / max qemu rss)"; awk '{for(i=1;i<=NF;i++){split($i,kv,"="); if(kv[1]=="avail"&&(m==""||kv[2]+0<m))m=kv[2]+0; if(kv[1]=="qemu_rss_mb"&&kv[2]+0>q)q=kv[2]+0}} END{print "min_avail_mb="m" max_qemu_rss_mb="q}' out/e2e/host_mem.txt || true
+echo "drive=$rc status_bar=$rc2 fatal=$rc3 stops=$rc4 device_lost=$lost"
 if [ "$rc" != 0 ] || [ "$rc2" != 0 ] || [ "$rc3" != 0 ] || [ "$rc4" != 0 ]; then exit 1; fi

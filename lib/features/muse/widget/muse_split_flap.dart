@@ -87,6 +87,14 @@ class MuseSplitFlap extends StatefulWidget {
   @visibleForTesting
   static int debugFlips = 0;
 
+  /// 测试用：排字（TextPainter.layout）的次数。静止重画不应增加。
+  @visibleForTesting
+  static int debugTextLayouts = 0;
+
+  /// 测试用：按半片裁剪绘制的次数。只在翻动的那一帧里发生，静止时为 0。
+  @visibleForTesting
+  static int debugHalfClips = 0;
+
   @override
   State<MuseSplitFlap> createState() => MuseSplitFlapState();
 }
@@ -228,7 +236,16 @@ class _FlapPainter extends CustomPainter {
   final MuseFlapColors colors;
   final bool strip;
 
+  /// 1.34.0 减负：排好的字按「字 + 样式 + 宽度 + 整条/逐字」缓存（全局、只留最近 [_tpMax] 项）——翻牌动画每帧、
+  /// 静止重画、父级重建出的新 painter 都不再重排字。
+  static final Map<(String, TextStyle, double, bool), TextPainter> _tps = {};
+  static const _tpMax = 96;
+
   TextPainter _tp(String c, double width) {
+    final key = (c, style, width, strip);
+    final hit = _tps.remove(key);
+    if (hit != null) return _tps[key] = hit;
+    MuseSplitFlap.debugTextLayouts++;
     final tp = TextPainter(
       text: TextSpan(text: c, style: style),
       textDirection: TextDirection.ltr,
@@ -236,12 +253,29 @@ class _FlapPainter extends CustomPainter {
       ellipsis: strip ? '…' : null,
     );
     tp.layout(maxWidth: strip ? math.max(0, width - 2 * MuseBoard.stripPad) : double.infinity);
-    return tp;
+    if (_tps.length >= _tpMax) _tps.remove(_tps.keys.first)?.dispose();
+    return _tps[key] = tp;
+  }
+
+  Offset _inkAt(TextPainter tp, Size size) => Offset(strip ? MuseBoard.stripPad : (size.width - tp.width) / 2, (size.height - tp.height) / 2 + size.height * MuseBoard.inkDrop);
+
+  /// 静止的一片：与上下两半各自裁剪后拼起来的样子相同，但不裁剪、字只画一次。
+  void _rest(Canvas canvas, Size size, String c) {
+    final mid = size.height / 2;
+    final r = Radius.circular(math.min(MuseBoard.tileRadius, size.width * 0.14));
+    canvas.drawRRect(RRect.fromRectAndRadius(Offset.zero & size, r), Paint()..color = colors.tile);
+    canvas.drawRect(Rect.fromLTWH(0, 0, size.width, mid), Paint()..color = MusePalette.white.withValues(alpha: MuseBoard.topLight));
+    canvas.drawRect(Rect.fromLTWH(0, mid, size.width, size.height - mid), Paint()..color = MusePalette.black.withValues(alpha: MuseBoard.bottomDark * 0.5));
+    if (c.isNotEmpty) {
+      final tp = _tp(c, size.width);
+      tp.paint(canvas, _inkAt(tp, size));
+    }
   }
 
   void _half(Canvas canvas, Size size, String c, {required bool top, double scaleY = 1, double shade = 0}) {
     final mid = size.height / 2;
     final half = top ? Rect.fromLTWH(0, 0, size.width, mid) : Rect.fromLTWH(0, mid, size.width, size.height - mid);
+    MuseSplitFlap.debugHalfClips++;
     canvas.save();
     canvas.clipRect(half);
     if (scaleY != 1) {
@@ -255,8 +289,7 @@ class _FlapPainter extends CustomPainter {
     canvas.drawRect(half, Paint()..color = top ? MusePalette.white.withValues(alpha: MuseBoard.topLight) : MusePalette.black.withValues(alpha: MuseBoard.bottomDark * 0.5));
     if (c.isNotEmpty) {
       final tp = _tp(c, size.width);
-      final dx = strip ? MuseBoard.stripPad : (size.width - tp.width) / 2;
-      tp.paint(canvas, Offset(dx, (size.height - tp.height) / 2 + size.height * MuseBoard.inkDrop));
+      tp.paint(canvas, _inkAt(tp, size));
     }
     if (shade > 0) canvas.drawRect(half, Paint()..color = MusePalette.black.withValues(alpha: shade));
     canvas.restore();
@@ -267,11 +300,9 @@ class _FlapPainter extends CustomPainter {
     final mid = size.height / 2;
     final q = controller.value >= 1 ? 1.0 : museFlapProgress(controller.value, index, count);
     if (q >= 1 || from == to) {
-      _half(canvas, size, to, top: true);
-      _half(canvas, size, to, top: false);
+      _rest(canvas, size, to);
     } else if (q <= 0) {
-      _half(canvas, size, from, top: true);
-      _half(canvas, size, from, top: false);
+      _rest(canvas, size, from);
     } else {
       // 新字的上半在后面，旧字的下半在下面；前半程旧字上半片落下，后半程新字下半片展开
       _half(canvas, size, to, top: true);

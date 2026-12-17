@@ -4,7 +4,7 @@
 
 穿云各版本的改动（新在前）。完整说明见 [Releases](https://github.com/yywgov/muse-vpn/releases)。
 
-### 1.34.0 - 2026-12-16
+### 1.34.0 - 2026-12-17
 
 - UI 重构第 1 版（效果图 A 玻璃液态 × D 车站翻牌）：首页连接卡改为伪玻璃「出发板」（渐变 + 细边 + 顶边高光 + 浮起柔影，不用 BackdropFilter），航图保留在板内；航图下新增翻牌区 MuseDepartureBoard（出口城市逐字、延迟逐位、节点名整条、协议逐字），状态行时长改翻牌字（animate: false）
 - 新组件 MuseSplitFlap（lib/features/muse/widget/muse_split_flap.dart）：值变了才翻，上半片落下、下半片展开，每片错峰 45 ms、一片 300 ms、整组 ≤ 600 ms，只播一次；首次出现、系统「移除动画」/ 关闭档直接换字；变短时多的片翻成空白、宽度不跳
@@ -12,6 +12,8 @@
 - Inlet 液态选中块（muse_liquid.dart：MuseInletSpec / museInletPaint / MuseLensTint）：手机浮条与电脑侧栏改为主题色深玻璃（MuseInlet.bar，十个主题色 × 深浅白字 ≥ 4.6:1），选中块是页面色、用凹角从栏上沿 / 右沿接进来；换栏时前缘按速度先伸、后缘留在弹簧位置；字和图标跟着选中块变色
 - Glass Tabs：MuseSegmented 滑块叠玻璃层（顶边高光 + 主题色折射暗环），按速度横向拉长 ≤ 22% / 纵向挤扁 ≤ 12%，停下轻弹一次 160 ms，经过的字略放大；拖动 1:1 跟手不变
 - 令牌 muse_tokens_board.dart；新增 v1340_test；旧断言随新设计更新（glass_test 浮条选中块底色、v1191 侧栏底色与悬停、v1200 连接卡底色、v150_ui 小屏先滚到磁贴）
+- 减负（e2e 模拟器中途掉线后）：出发板与换乘的投影改为单独一层圆角矩形投影（解析式快路径，不再按超椭圆路径离屏模糊），板面、航图、翻牌区、换乘各自一个重绘层；翻牌字静止时不再按半片裁剪、排好的字全局缓存（TextPainter，最多 96 项）；Inlet 路径按「栏 + 位置 + 样式」缓存；守卫 v1340_perf_test
+- e2e 脚本 tool/emulator/run_e2e.sh：adb 调用都加超时、logcat 后台持续抓、设备连续两次离线即停 flutter drive 并打印诊断（模拟器进程、free -m、OOM、adb 状态、每 15 秒主机内存），检查不变；e2e 工作流启动模拟器前停掉 Gradle daemon
 
 ### 1.33.0 - 2026-12-16
 

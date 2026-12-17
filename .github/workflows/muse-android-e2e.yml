@@ -125,6 +125,12 @@ jobs:
           nohup python3 tool/emulator/socks_nodes.py > socks.log 2>&1 &
           sleep 2; cat socks.log
 
+      - name: Free RAM for the emulator (stop Gradle / Kotlin daemons)
+        run: |
+          (cd android && ./gradlew --stop) || true
+          pkill -f 'GradleDaemon|KotlinCompileDaemon|kotlin-daemon' || true
+          sleep 2; free -m
+
       - name: Emulator run
         uses: reactivecircus/android-emulator-runner@v2
         with:
