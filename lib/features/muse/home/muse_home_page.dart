@@ -2042,7 +2042,8 @@ class _EmptyState extends ConsumerWidget {
           child: Container(
             key: const ValueKey('home_empty_guide'),
             padding: const EdgeInsets.all(MuseSpace.s24),
-            decoration: mt.cardDecoration(),
+            // 1.35.0：空态引导是一张凸起卡（MuseRelief.raised）
+            decoration: mt.cardDecoration().copyWith(boxShadow: MuseRelief.raised(mt.dark)),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [

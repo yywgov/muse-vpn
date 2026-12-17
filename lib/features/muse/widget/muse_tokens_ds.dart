@@ -113,6 +113,10 @@ abstract final class MuseRelief {
   /// 浮起（菜单、弹层）
   static List<BoxShadow> float(bool dark) => MuseDSShadow.float(dark);
 
+  /// 弹窗 / 底部表单 / 弹出菜单（Material 面）的浮起：高度与投影色（与 [float] 同一层级，深色压暗更多）
+  static const floatElevation = 6.0;
+  static Color floatShadowColor(bool dark) => dark ? const Color(0xCC000000) : const Color(0x33000000);
+
   /// 凸起面顶边 1 px 高光线：浅色白 70%、深色白 6%
   static Color topHighlight(bool dark) => dark ? const Color(0x0FFFFFFF) : const Color(0xB3FFFFFF);
 

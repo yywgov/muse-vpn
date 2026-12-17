@@ -19,6 +19,7 @@ import 'package:hiddify/features/muse/nodes/muse_nodes_page.dart';
 import 'package:hiddify/features/muse/nodes/node_list.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 import 'package:hiddify/features/muse/widget/signal_arrow.dart';
@@ -410,6 +411,28 @@ void main() {
     test('列表一项的文字：旗帜 名字 · 延迟；未测不写延迟', () {
       expect(museBoardPickLabel('东京 02', 86, flag: '🇯🇵'), '🇯🇵 东京 02 · 86 ms');
       expect(museBoardPickLabel('东京 02', 0), '东京 02');
+    });
+  });
+
+  group('弹层阴影令牌与 e2e', () {
+    testWidgets('弹窗、底部表单、弹出菜单用 MuseRelief 浮起令牌；空态引导是凸起卡', (t) async {
+      for (final style in [MuseThemeStyle.light, MuseThemeStyle.black]) {
+        final theme = museShotTheme(style);
+        final dark = theme.brightness == Brightness.dark;
+        expect(theme.dialogTheme.elevation, MuseRelief.floatElevation);
+        expect(theme.dialogTheme.shadowColor, MuseRelief.floatShadowColor(dark));
+        expect(theme.bottomSheetTheme.modalElevation, MuseRelief.floatElevation);
+        expect(theme.bottomSheetTheme.shadowColor, MuseRelief.floatShadowColor(dark));
+        expect(theme.popupMenuTheme.elevation, MuseRelief.floatElevation);
+      }
+      expect(File('lib/features/muse/home/muse_home_page.dart').readAsStringSync(), contains('cardDecoration().copyWith(boxShadow: MuseRelief.raised(mt.dark))'));
+    });
+
+    test('e2e 启动时信号箭头停下（截图前不交替）', () {
+      final drv = File('test_driver/muse_e2e.dart').readAsStringSync();
+      final main = drv.substring(drv.indexOf('Future<void> main()'));
+      expect(main.indexOf('SignalArrow.enabled = false;'), greaterThan(0));
+      expect(main.indexOf('SignalArrow.enabled = false;'), lessThan(main.indexOf('lazyBootstrap(')));
     });
   });
 
