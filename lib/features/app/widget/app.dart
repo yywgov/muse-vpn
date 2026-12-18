@@ -1,3 +1,4 @@
+import 'package:hiddify/features/muse/home/net_recover.dart';
 import 'package:hiddify/features/muse/data/motion_level.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/data/quick_rules_provider.dart';
@@ -143,6 +144,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     if (PlatformUtils.isAndroid) {
       ref.listen(museOnDemandProvider, (_, _) {});
       ref.listen(museWifiModeProvider, (_, _) {});
+      // 1.35.1 需求 18：网络变化后查一次能否上网，不通就有限次退避重连（事件触发，不轮询）
+      ref.listen(museNetRecoverProvider, (_, _) {});
       // 1.11.0: 隐藏桌面图标 removed — an icon hidden before comes back once
       ref.listen(museRestoreLauncherIconProvider, (_, _) {});
       // 1.11.0: home-screen widget (node · delay, sent only on a change)

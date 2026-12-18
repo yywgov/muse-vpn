@@ -131,22 +131,39 @@ String? museFailoverTarget({required MuseNodeSample failed, required List<MuseNo
 /// 穿云 1.2 - core watchdog (pure logic): [failThreshold] failed health pings in a row while
 /// connected mean the core hung or died, and it gets restarted.
 class MuseWatchdogCounter {
-  MuseWatchdogCounter({this.failThreshold = 3});
+  MuseWatchdogCounter({this.failThreshold = 3, this.maxRestarts = 3, this.healthyAfter = 4});
 
   final int failThreshold;
+
+  /// 1.35.1 需求 18：内核反复卡死时最多连着重启几次（之后等它恢复应答再说，不无限重启）
+  final int maxRestarts;
+
+  /// 连续几次应答正常，才把重启次数清零
+  final int healthyAfter;
+
   int _fails = 0;
+  int _restarts = 0;
+  int _oks = 0;
 
   int get fails => _fails;
+  int get restarts => _restarts;
+
+  /// 1.35.1：第 n 次重启前要连续失败几次——3、6、12（退避），第一次与以前一样
+  int get threshold => failThreshold << _restarts.clamp(0, 4);
 
   /// Returns true when the core should be restarted now.
   bool record({required bool ok}) {
     if (ok) {
       _fails = 0;
+      if (++_oks >= healthyAfter) _restarts = 0;
       return false;
     }
+    _oks = 0;
     _fails++;
-    if (_fails >= failThreshold) {
+    if (_fails >= threshold) {
       _fails = 0;
+      if (_restarts >= maxRestarts) return false;
+      _restarts++;
       return true;
     }
     return false;

@@ -52,6 +52,7 @@ import 'package:hiddify/features/muse/widget/muse_tactile.dart';
 import 'package:hiddify/features/muse/widget/muse_e2e_flags.dart';
 import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
+import 'package:hiddify/features/muse/logic/speed_tools.dart';
 import 'package:hiddify/features/muse/nodes/node_form_dialog.dart';
 import 'package:hiddify/features/muse/nodes/subs_sheet.dart' show MuseSubSwitcher;
 import 'package:hiddify/features/muse/widget/qr_view.dart';

@@ -1,3 +1,4 @@
+import 'package:hiddify/features/muse/logic/speed_tools.dart';
 import 'dart:async';
 import 'dart:io';
 
@@ -140,7 +141,8 @@ class CoreInterfaceMobile extends CoreInterface with InfraLogger {
           case CoreStopping():
           case CoreStarting():
         }
-        await Future.delayed(const Duration(milliseconds: 100));
+        // 1.35.1 需求 18：25 → 50 → 100 ms 逐步放宽（内核通常一两百毫秒就起来，不必每次先等满 100 ms）
+        await Future.delayed(museConnectPollDelay(i));
       } on TimeoutException {
         // just retry
       }
@@ -214,7 +216,7 @@ Future<bool> waitUntilPort(
   int portNumber,
   bool isOpen,
   Future Function()? callFunctionAfterEachFail, {
-  int maxTry = 20,
+  int maxTry = 23,
 }) async {
   for (var i = 0; i < maxTry; i++) {
     if (await isPortOpen("127.0.0.1", portNumber) == isOpen) {
@@ -224,7 +226,8 @@ Future<bool> waitUntilPort(
       await callFunctionAfterEachFail();
     }
 
-    await Future.delayed(const Duration(milliseconds: 100));
+    // 1.35.1 需求 18：25 → 50 → 100 ms；前几次间隔缩短，多给几次机会，总等待不少于原来
+    await Future.delayed(museConnectPollDelay(i));
   }
   return false;
 }

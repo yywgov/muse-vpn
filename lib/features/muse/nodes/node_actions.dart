@@ -154,11 +154,8 @@ Future<void> museRunNodeTest(WidgetRef ref) async {
 /// bounded workers); the list shows them as 测速中 until they answer.
 Future<void> museTestNodes(WidgetRef ref, Set<String> tags) async {
   final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
-  for (final t in tags.take(200)) {
-    try {
-      await notifier.urlTest(t);
-    } catch (_) {}
-  }
+  // 1.35.1 需求 18：同时测 [museTestPoolSize] 个（原来一个测完再测下一个，慢节点拖住整批）
+  await musePool(tags.take(200), notifier.urlTest);
 }
 
 /// Ends the running 测速 in the list (results that still arrive are shown as they come).

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:hiddify/features/muse/data/muse_health.dart';
 import 'package:hiddify/features/muse/logic/core_kind.dart';
+import 'package:hiddify/features/muse/logic/speed_tools.dart';
 import 'package:hiddify/features/muse/data/bundled_compat_rule_sets.dart';
 import 'package:hiddify/features/muse/data/bundled_rule_sets.dart';
 import 'package:hiddify/features/muse/data/muse_prefs_migration.dart';
@@ -209,22 +210,25 @@ Future<void> _bootstrapSteps(ProviderContainer container, Environment env) async
     Logger.bootstrap.info(appInfo.format());
   }
 
-  // 1.11.0 冷启动: the bundled lists are copied once per app build (a stamp in the preferences)
-  // instead of every list being read from the APK on every start to compare sizes
-  await _safeInit("bundled rule-sets", () async {
-    final dirs = container.read(appDirectoriesProvider).requireValue;
-    final prefs = container.read(sharedPreferencesProvider).requireValue;
-    final stamp = appInfo == null ? '' : '${appInfo.version}+${appInfo.buildNumber}';
-    final base = dirs.baseDir.absolute.path;
-    if (museBundledRuleSetsCurrent(saved: prefs.getString(museRuleSetsStampKey), stamp: stamp, baseDir: base, workingDir: dirs.workingDir.absolute.path)) return;
-    await museInstallBundledRuleSets(base);
-    // 1.9.0 #14: 兼容内核's default lists too (first connect needs no download)
-    await museInstallBundledCompatRuleSets(dirs.workingDir.absolute.path);
-    if (stamp.isNotEmpty) await prefs.setString(museRuleSetsStampKey, stamp);
-  }, timeout: 5000);
-  await _safeInit("profile repository", () => container.read(profileRepositoryProvider.future));
-
-  await _safeInit("translations", () => container.read(translationsProvider.future));
+  // 1.35.1 需求 18 冷启动：内置规则集、订阅库、界面文字三者互不依赖，同时做（原来一个接一个）；
+  // 内核在它们都好了之后才初始化（museBootParallel，测试 v1351_speed_test）
+  await museBootParallel([
+    // 1.11.0 冷启动: the bundled lists are copied once per app build (a stamp in the preferences)
+    // instead of every list being read from the APK on every start to compare sizes
+    () => _safeInit("bundled rule-sets", () async {
+      final dirs = container.read(appDirectoriesProvider).requireValue;
+      final prefs = container.read(sharedPreferencesProvider).requireValue;
+      final stamp = appInfo == null ? '' : '${appInfo.version}+${appInfo.buildNumber}';
+      final base = dirs.baseDir.absolute.path;
+      if (museBundledRuleSetsCurrent(saved: prefs.getString(museRuleSetsStampKey), stamp: stamp, baseDir: base, workingDir: dirs.workingDir.absolute.path)) return;
+      await museInstallBundledRuleSets(base);
+      // 1.9.0 #14: 兼容内核's default lists too (first connect needs no download)
+      await museInstallBundledCompatRuleSets(dirs.workingDir.absolute.path);
+      if (stamp.isNotEmpty) await prefs.setString(museRuleSetsStampKey, stamp);
+    }, timeout: 5000),
+    () => _safeInit("profile repository", () => container.read(profileRepositoryProvider.future)),
+    () => _safeInit("translations", () => container.read(translationsProvider.future)),
+  ]);
 
   await _safeInit("active profile", () => container.read(activeProfileProvider.future), timeout: 1000);
   await _safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init());
