@@ -18,7 +18,9 @@ import 'package:hiddify/features/muse/widget/muse_tokens.dart' show MuseFont, Mu
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-String _src(String p) => File(p).readAsStringSync();
+import '../../support/library_source.dart';
+
+String _src(String p) => museLibrarySource(p); // 1.35.2 #8：大文件拆成 part，按整库读
 
 /// [child] under a 动效 level (and optionally the system 「移除动画」).
 Widget _app(Widget child, {MuseMotionLevel level = MuseMotionLevel.standard, bool systemOff = false}) => MaterialApp(

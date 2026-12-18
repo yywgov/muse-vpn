@@ -172,7 +172,7 @@ void main() {
         // 唯一的常驻动画例外：前台 + 有流量 + 标准动效时两半交替
         'lib/features/muse/widget/signal_arrow.dart': 'Timer.periodic',
         // 连接时长的文字每秒走一次（只换字、不是动画；离开首页 / 切后台即停）
-        'lib/features/muse/home/muse_home_page.dart': 'Timer.periodic',
+        'lib/features/muse/home/hero_card.dart': 'Timer.periodic', // 1.35.2 #8：随连接卡从 muse_home_page.dart 拆出
         // 等待态扫光：有超时（museSwitchSweepTimeout），到点即停
         'lib/features/muse/widget/muse_motion_widgets.dart': '.repeat(',
         // 骨架屏闪光：repeat(count: maxPasses)，有次数上限

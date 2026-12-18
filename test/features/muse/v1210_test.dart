@@ -10,6 +10,8 @@ import 'package:hiddify/features/muse/home/muse_home_page.dart' show museSparkMi
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 
+import '../../support/library_source.dart';
+
 Widget _app(Widget child, MuseMotionLevel level) => MaterialApp(
   home: MuseMotionScope(
     level: level,
@@ -127,7 +129,7 @@ void main() {
 
   test('V14 网速迷你图：不足 3 个采样只画基线', () {
     expect(museSparkMinSamples, 3);
-    final s = File('lib/features/muse/home/muse_home_page.dart').readAsStringSync();
+    final s = museLibrarySource('lib/features/muse/home/muse_home_page.dart');
     expect(s, contains('values.length < museSparkMinSamples'));
   });
 

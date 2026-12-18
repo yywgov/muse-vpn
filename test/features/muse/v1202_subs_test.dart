@@ -1,7 +1,6 @@
 // 穿云 1.20.2 - 订阅并入节点页：三栏、节点页标题「订阅名 ▾」与订阅弹层、旧 /config 地址只开一次弹层、
 // 从弹层打开的覆写页 / 编辑页的返回键与预测性返回、首页订阅名、设置「分流规则」、空状态。
 import 'dart:async';
-import 'dart:io';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/material.dart';
@@ -35,7 +34,9 @@ import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-String _src(String p) => File(p).readAsStringSync();
+import '../../support/library_source.dart';
+
+String _src(String p) => museLibrarySource(p); // 1.35.2 #8：大文件拆成 part，按整库读
 
 class _Profiles extends ProfilesNotifier {
   _Profiles(this.list);

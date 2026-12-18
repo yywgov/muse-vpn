@@ -269,6 +269,12 @@ jobs:
           bash tool/ci/annotate_failure.sh make android-apk-release ANDROID_PLATFORM=android-x64
           tool/ci/collect_apk.sh x86_64 Chuanyun-Android-x86_64.apk
 
+      # 1.35.2 #10：各架构 APK 不超过上一版正式发布同名包 +5%（从 GitHub release 读大小；读不到则跳过并警告）
+      - name: APK size gate (vs previous release)
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: dart run tool/ci/apk_size_gate.dart out
+
       - uses: actions/upload-artifact@v4
         with:
           name: Chuanyun-Android

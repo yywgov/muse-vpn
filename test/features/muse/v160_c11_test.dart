@@ -28,6 +28,8 @@ import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/library_source.dart';
+
 // ---------------------------------------------------------------------------------------------
 // 节点: 1000 nodes, delays arriving one at a time
 
@@ -384,7 +386,7 @@ void main() {
     });
 
     test('the hero card no longer ticks the whole card', () {
-      final s = File('lib/features/muse/home/muse_home_page.dart').readAsStringSync();
+      final s = museLibrarySource('lib/features/muse/home/muse_home_page.dart');
       final hero = s.substring(s.indexOf('class MuseHeroCard'), s.indexOf('class MuseUptimeText'));
       expect(hero.contains('Timer.periodic'), isFalse);
       expect(hero.contains('MuseUptimeText('), isTrue);

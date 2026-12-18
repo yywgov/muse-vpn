@@ -18,6 +18,10 @@ on:
         type: choice
         options: ['4096M', '6144M']
         default: '4096M'
+      weak_net:
+        description: '弱网场景（1.35.2）：丢包、断网恢复、切节点中途、Wi‑Fi ↔ 移动网络'
+        type: boolean
+        default: true
 
 # 1.34.0：对照构建（lite）与正常构建可以同时跑，互不取消
 concurrency:
@@ -57,7 +61,8 @@ jobs:
   e2e:
     needs: codegen
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    # 1.35.2：弱网场景约多 4 分钟
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
 
@@ -144,6 +149,9 @@ jobs:
 
       - name: Emulator run
         uses: reactivecircus/android-emulator-runner@v2
+        env:
+          # 1.35.2 #11：弱网场景（PR 运行时 inputs 为空，也跑）
+          MUSE_E2E_WEAK: ${{ inputs.weak_net == false && '0' || '1' }}
         with:
           api-level: 35
           target: google_apis
@@ -163,7 +171,8 @@ jobs:
           for d in /tmp/android-runner/emu-crash-*.db; do
             [ -e "$d" ] && [ ! -e "out/e2e/$(basename "$d").tgz" ] && tar czf "out/e2e/$(basename "$d").tgz" -C "$(dirname "$d")" "$(basename "$d")" || true
           done
-          echo "lite=${{ inputs.lite || false }} ram=${{ inputs.ram || '4096M' }}" > out/e2e/run_inputs.txt
+          echo "lite=${{ inputs.lite || false }} ram=${{ inputs.ram || '4096M' }} weak_net=${{ inputs.weak_net != false }}" > out/e2e/run_inputs.txt
+          bash tool/emulator/netem.sh off || true
           cat out/e2e/results.json 2>/dev/null || true
           cat out/e2e/status_bar_check.txt 2>/dev/null || true
 

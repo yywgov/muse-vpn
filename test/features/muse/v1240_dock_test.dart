@@ -1,13 +1,14 @@
 // 穿云 1.24.0 首页：手机首页 = 更高的航图 + 底部连接条（连接钮与当前节点搬到底栏上方）。
 // Part of 穿云 (GPLv3).
-import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/features/muse/data/changelog.dart';
 import 'package:hiddify/features/muse/home/muse_home_page.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_home.dart';
 
-String _src(String p) => File(p).readAsStringSync();
+import '../../support/library_source.dart';
+
+String _src(String p) => museLibrarySource(p); // 1.35.2 #8：大文件拆成 part，按整库读
 
 void main() {
   group('1.24.0 底部连接条', () {

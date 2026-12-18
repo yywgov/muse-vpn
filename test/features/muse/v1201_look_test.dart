@@ -2,7 +2,6 @@
 // 首页计时与网速块分块重绘。
 // Part of 穿云 (GPLv3).
 import 'dart:async';
-import 'dart:io';
 
 import 'package:fixnum/fixnum.dart';
 import 'package:flutter/foundation.dart';
@@ -37,7 +36,9 @@ import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-String _src(String p) => File(p).readAsStringSync();
+import '../../support/library_source.dart';
+
+String _src(String p) => museLibrarySource(p); // 1.35.2 #8：大文件拆成 part，按整库读
 
 class _Exit extends MuseExitNotifier {
   _Exit() : super(() => 0) {

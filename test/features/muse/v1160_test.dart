@@ -28,7 +28,9 @@ import 'package:hiddify/features/muse/widget/grouped_list.dart' show MuseSwitchT
 import 'package:hiddify/features/profile/add/add_profile_modal.dart' show MuseAddAction;
 import 'package:hiddify/features/muse/logic/per_app_tools.dart';
 
-String _src(String p) => File(p).readAsStringSync();
+import '../../support/library_source.dart';
+
+String _src(String p) => museLibrarySource(p); // 1.35.2 #8：大文件拆成 part，按整库读
 
 void main() {
   group('R17 国内应用识别', () {

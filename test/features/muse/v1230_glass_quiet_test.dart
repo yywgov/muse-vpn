@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 
+import '../../support/library_source.dart';
+
 void main() {
   tearDown(MuseGlassEngine.debugReset);
 
@@ -28,7 +30,7 @@ void main() {
   test('应用入口调用预热；玻璃按「转场或被拖动」降级', () {
     expect(File('lib/features/app/widget/app.dart').readAsStringSync(), contains('MuseGlassEngine.prewarm();'));
     expect(
-      File('lib/features/muse/glass/muse_glass.dart').readAsStringSync(),
+      museLibrarySource('lib/features/muse/glass/muse_glass.dart'),
       contains('transitioning: _transitioning || MuseGlassQuiet.of(context)'),
     );
     // 被拖动 = 转场一样处理：标准档也只画静态毛玻璃

@@ -381,6 +381,127 @@ Future<Map<String, Object?>> launchPaths() async {
   return r;
 }
 
+/// 1.35.2 #11：弱网场景（手动「穿云 Android e2e」默认跑；MUSE_E2E_WEAK=0 关掉）。每个场景之后 VPN 必须还在（或自己连回来），
+/// 隧道里的测试流量必须重新流动、首页速度不为 0，且不能闪退（run_e2e.sh 查 logcat）。
+/// - 丢包：主机 lo 上 netem 只对节点端口 11080–11087 丢包 + 延迟（tool/emulator/netem.sh），adb 不受影响；
+/// - 断网恢复：飞行模式开 12 s 再关；
+/// - 切节点中途：流量进行中切到另一个节点；
+/// - Wi‑Fi ↔ 移动网络：关 Wi‑Fi（模拟器回落到模拟的移动网络）再开。
+bool get weakNetEnabled => Platform.environment['MUSE_E2E_WEAK'] != '0';
+
+Future<ProcessResult> netem(List<String> args) => Process.run('bash', ['tool/emulator/netem.sh', ...args]);
+
+/// 弱网下的一段流量：比正常阶段宽松（丢包时吞吐会降），但必须真的流过节点、首页速度出现过非 0、App 计数不为 0。
+Future<Map<String, Object?>> weakPhase(String name, int seconds, {Future<void> Function()? afterStart, int minNodeBytes = 256 * 1024}) async {
+  final before = jsonDecode(await cmd('stats')) as Map<String, dynamic>;
+  final nodesBefore = await nodeCountersSafe();
+  final proc = await Process.start('adb', ['shell', loopFor(sinkIp)]);
+  if (afterStart != null) await afterStart();
+  var maxDown = 0, zeroRun = 0, worstZeroRun = 0;
+  final samples = <String>[];
+  for (var i = 0; i < seconds; i++) {
+    await sleep(1000);
+    final s = jsonDecode(await cmd('stats')) as Map<String, dynamic>;
+    final down = s['down'] as int;
+    samples.add('${s['up']}/$down');
+    if (down > maxDown) maxDown = down;
+    if (i >= 3) {
+      zeroRun = down <= 0 ? zeroRun + 1 : 0;
+      if (zeroRun > worstZeroRun) worstZeroRun = zeroRun;
+    }
+  }
+  await stopTraffic(proc);
+  final after = jsonDecode(await cmd('stats')) as Map<String, dynamic>;
+  final nodesAfter = await nodeCountersSafe();
+  var nodeDelta = 0;
+  if (nodesBefore != null && nodesAfter != null) {
+    final b = portBytes(nodesBefore), a = portBytes(nodesAfter);
+    for (final k in a.keys) {
+      nodeDelta += a[k]! - (b[k] ?? 0);
+    }
+  }
+  final appDown = (after['downTotal'] as int) - (before['downTotal'] as int);
+  final r = <String, Object?>{'maxDown': maxDown, 'worstZeroRun': worstZeroRun, 'appDownDelta': appDown, 'nodeDelta': nodeDelta, 'samples': samples};
+  results['weak_$name'] = r;
+  stdout.writeln('[e2e] weak $name: $r');
+  if (nodeDelta < minNodeBytes) failures.add('weak $name: traffic did not recover through the nodes (node bytes $nodeDelta)');
+  if (maxDown <= 0) failures.add('weak $name: app showed ↓0B/s the whole time');
+  if (appDown <= 0) failures.add('weak $name: app counted no download ($appDown B) while the node carried $nodeDelta B');
+  // 断流超过 8 s 连续为 0 视为没有恢复（丢包时偶有 1–2 s 的 0 属正常）
+  if (worstZeroRun > 8) failures.add('weak $name: speed stayed 0 for $worstZeroRun s in a row');
+  return r;
+}
+
+Future<bool> stillConnected(String name, {int seconds = 60}) async {
+  final ok = await waitRunning(true, seconds: seconds);
+  if (!ok) failures.add('weak $name: VPN not running afterwards: ${await status()}');
+  final st = await status();
+  if ('${st['error']}'.contains('createService')) failures.add('weak $name: createService error: ${st['error']}');
+  return ok;
+}
+
+Future<Map<String, Object?>> weakNetwork() async {
+  final r = <String, Object?>{};
+  try {
+    if ((await status())['running'] != true) {
+      await cmd('connect');
+      await waitRunning(true, seconds: 60);
+    }
+    await cmd('go:home');
+    // 1. 丢包 8% + 40 ms
+    final on = await netem(['on', '8', '40']);
+    r['netemOn'] = '${on.stdout}${on.stderr}'.trim();
+    if (on.exitCode != 0) {
+      failures.add('weak loss: netem could not be set up: ${r['netemOn']}');
+    } else {
+      await weakPhase('loss', 20);
+      await shot('light-weak-loss', settleMs: 500);
+    }
+    r['netemOff'] = '${(await netem(['off'])).stdout}'.trim();
+    await stillConnected('loss');
+
+    // 2. 断网恢复：飞行模式 12 s
+    await adb(['shell', 'cmd', 'connectivity', 'airplane-mode', 'enable']);
+    await sleep(12000);
+    r['offlineStatus'] = await status();
+    await adb(['shell', 'cmd', 'connectivity', 'airplane-mode', 'disable']);
+    await sleep(8000);
+    if (await stillConnected('offline-recover')) {
+      await weakPhase('offline_recover', 15);
+      await shot('light-weak-offline-recovered', settleMs: 500);
+    }
+
+    // 3. 切节点中途
+    await weakPhase('switch_mid', 16, afterStart: () async {
+      await sleep(5000);
+      r['switchMid'] = await cmd('select:🇯🇵 日本 02');
+    });
+    await stillConnected('switch-mid');
+    final nodes = jsonDecode(await cmd('nodes')) as Map<String, dynamic>;
+    r['selectedAfterSwitch'] = nodes['selected'];
+    if (!'${nodes['selected']}'.contains('日本 02')) failures.add('weak switch-mid: selected node is ${nodes['selected']}, not 日本 02');
+
+    // 4. Wi‑Fi → 移动网络 → Wi‑Fi
+    await adb(['shell', 'svc', 'wifi', 'disable']);
+    await sleep(8000);
+    r['onMobile'] = '${(await adb(['shell', 'dumpsys connectivity | grep -m1 "Active default network"'])).stdout}'.trim();
+    if (await stillConnected('to-mobile')) await weakPhase('on_mobile', 12);
+    await adb(['shell', 'svc', 'wifi', 'enable']);
+    await sleep(10000);
+    r['backOnWifi'] = '${(await adb(['shell', 'dumpsys connectivity | grep -m1 "Active default network"'])).stdout}'.trim();
+    if (await stillConnected('to-wifi')) await weakPhase('back_on_wifi', 12);
+    await cmd('select:lowest');
+  } catch (e) {
+    r['error'] = '$e';
+    failures.add('weak network: $e');
+  } finally {
+    await netem(['off']);
+    await adb(['shell', 'cmd', 'connectivity', 'airplane-mode', 'disable']);
+    await adb(['shell', 'svc', 'wifi', 'enable']);
+  }
+  return r;
+}
+
 Future<void> main() async {
   out.createSync(recursive: true);
   driver = await FlutterDriver.connect(timeout: const Duration(minutes: 3));
@@ -510,6 +631,8 @@ Future<void> main() async {
     results['stale-bg-core'] = await staleBgCoreThenTapHomeConnect();
     // 1.13.0: 小组件 / 快捷开关 / 开机自启 and 连 → 断 → 再连
     results['launch-paths'] = await launchPaths();
+    // 1.35.2 #11：弱网（丢包、断网恢复、切节点中途、Wi‑Fi ↔ 移动网络）
+    if (weakNetEnabled) results['weak-network'] = await weakNetwork();
   }
 
   results['pickApps'] = await cmd('pickApps:com.android.chrome,com.google.android.youtube,com.google.android.apps.maps,'

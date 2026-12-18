@@ -65,7 +65,7 @@ void main() {
   test('代码里不再有中文用的 500 / 700（数字的 Inter 例外写在白名单）', () {
     const allowed = {
       'lib/features/muse/widget/muse_tokens.dart', // MuseType.number（Inter 数字 700）
-      'lib/features/muse/home/muse_home_page.dart', // 协议标签、延迟数字、单位（Inter）
+      'lib/features/muse/home/tile_grid.dart', // 1.35.2 #8 自 muse_home_page.dart 拆出：协议标签、延迟数字、单位（Inter）
       'lib/features/muse/widget/muse_split_flap.dart', // 1.35.0 翻页钟数字（Inter 700 等宽，设计规格 §1.1）
     };
     final hits = <String>[];

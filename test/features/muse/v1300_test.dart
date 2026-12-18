@@ -8,6 +8,8 @@ import 'package:hiddify/features/muse/data/changelog.dart';
 import 'package:hiddify/features/muse/home/muse_home_page.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_home.dart';
 
+import '../../support/library_source.dart';
+
 void main() {
   test('细线风格：独立圆角卡，不再是表格式合并网格', () {
     expect(MuseHomeLook.line.mergedGrid, isFalse);
@@ -67,7 +69,7 @@ void main() {
   test('源码契约：选中块不再用灰蓝 secondaryContainer；错峰只播一次且无循环', () {
     final shell = File('lib/features/muse/shell/muse_shell.dart').readAsStringSync();
     expect(shell, isNot(contains('fill: scheme.secondaryContainer);')));
-    final home = File('lib/features/muse/home/muse_home_page.dart').readAsStringSync();
+    final home = museLibrarySource('lib/features/muse/home/muse_home_page.dart');
     final i = home.indexOf('class MuseStagger');
     final body = home.substring(i);
     expect(body, isNot(contains('repeat(')));

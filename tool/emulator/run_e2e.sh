@@ -63,7 +63,7 @@ density=$(a shell wm density | grep -oE '[0-9]+' | tail -n1)
 a shell getprop ro.build.version.release | tee out/e2e/android.txt
 a logcat -c
 # logcat streamed to a file during the run: still there if the device drops (logcat -d below would hang / be empty)
-timeout 1700 adb logcat > out/e2e/logcat_stream.txt 2>&1 &
+timeout 2000 adb logcat > out/e2e/logcat_stream.txt 2>&1 &
 logcat_pid=$!
 # device watchdog: two offline checks in a row (30 s) → stop flutter drive so the job fails fast with diagnostics
 rm -f out/e2e/device_lost.txt
@@ -79,13 +79,18 @@ rm -f out/e2e/device_lost.txt
     fi
   done ) &
 watch_pid=$!
-timeout 1500 flutter drive --no-pub \
+# 1.35.2 #11：弱网场景（MUSE_E2E_WEAK，默认开）多约 4 分钟
+timeout 1800 flutter drive --no-pub \
   --use-application-binary build/app/outputs/flutter-apk/app-debug.apk \
   --driver test_driver/muse_e2e_test.dart \
   --target test_driver/muse_e2e.dart \
   -d emulator-5554 2>&1 | tee out/e2e/drive.log
 rc=${PIPESTATUS[0]}
 kill "$watch_pid" 2>/dev/null || true
+# 1.35.2 #11：无论 drive 怎样结束，都还原丢包规则与网络
+bash tool/emulator/netem.sh off || true
+a shell cmd connectivity airplane-mode disable || true
+a shell svc wifi enable || true
 lost=0
 if [ -s out/e2e/device_lost.txt ] || [ "$(timeout 10 adb -s emulator-5554 get-state 2>&1 | tr -d '\r')" != "device" ]; then
   lost=1

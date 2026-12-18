@@ -1,6 +1,5 @@
 // 穿云 1.31.0「细边仪表」设计系统：表面阶、细边、实体按键触感、数字里程表、状态逐字出现、版本与更新说明。
 // Part of 穿云 (GPLv3).
-import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -11,7 +10,9 @@ import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
 
-String _src(String p) => File(p).readAsStringSync();
+import '../../support/library_source.dart';
+
+String _src(String p) => museLibrarySource(p); // 1.35.2 #8：大文件拆成 part，按整库读
 
 void main() {
   group('表面阶与细边', () {

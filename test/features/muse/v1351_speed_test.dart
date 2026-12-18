@@ -16,7 +16,9 @@ import 'package:hiddify/features/muse/logic/speed_tools.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-String _src(String p) => File(p).readAsStringSync();
+import '../../support/library_source.dart';
+
+String _src(String p) => museLibrarySource(p); // 1.35.2 #8：大文件拆成 part，按整库读
 
 /// [from] 到 [to] 之间的源码
 String _between(String s, String from, String to) {
@@ -229,7 +231,7 @@ void main() {
         'lib/features/muse/desktop/on_demand.dart',
         'lib/features/muse/home/core_watchdog.dart',
         'lib/features/muse/home/exit_card.dart',
-        'lib/features/muse/home/muse_home_page.dart',
+        'lib/features/muse/home/hero_card.dart', // 1.35.2 #8：连接时长计时随连接卡拆到 hero_card.dart（原 muse_home_page.dart）
         'lib/features/muse/home/net_watch.dart',
         'lib/features/muse/widget/signal_arrow.dart',
       };

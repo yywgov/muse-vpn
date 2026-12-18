@@ -13,6 +13,11 @@
 - IPv6 泄露检测（第 6 项）：连接后跑一次，结果在出口 IP 详情，有泄露建议 设置 › 网络 IPv6「优先 IPv4」；分应用代理开着只看网卡
 - 热切换提示（第 10 项）：手动切换与失效切换后「正在进行的连接稍后才会换到新节点」+「立即断开旧连接」
 - Windows 电量分支换算抽成纯函数 museWindowsPowerFrom 并以模拟返回值测试（v1352_hints_test）
+- 拆大文件（第二批 #8）：首页拆出 hero_card / tile_grid / tile_extras，弧线图拆出 route_motion / route_painters / route_layers，玻璃引擎拆出 glass_dialogs / glass_menu（均为 part，行为不变）；手写文件 ≤ 1000 行、无白名单（v1352_split_test）
+- 发版脚本（#9）：tool/release.py 一条命令串起分支 CI、Windows 冒烟、更新说明、e2e ×2、main 快进、附注 tag、tag CI、sha256、发布页、删锁，支持 --dry-run / --self-test（v1352_release_tools_test）
+- APK 体积守门（#10）：CI 用 tool/ci/apk_size_gate.dart 比较各架构 APK 与上一版正式发布同名包，超过 +5% 失败，读不到跳过并警告
+- 弱网 e2e（#11）：手动「穿云 Android e2e」加丢包（主机 netem 只作用于节点端口）、断网恢复、切节点中途、Wi‑Fi ↔ 移动网络四个场景（输入 weak_net，默认开）
+- 内核上游补丁清单（#12）：docs/core-upstream-1.35.2.md，只列 hiddify-core / sing-box 自基线以来的安全相关修复，不换内核
 
 ### 1.35.1 - 2026-12-18
 

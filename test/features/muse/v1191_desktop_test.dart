@@ -36,6 +36,8 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../support/library_source.dart';
+
 class _Exit extends MuseExitNotifier {
   _Exit() : super(() => 0) {
     state = const MuseExitResult(info: MuseExitInfo(ip: '45.76.112.9', country: 'JP'));
@@ -196,7 +198,7 @@ void main() {
       expect(museDotStride(1.1), greaterThan(1));
       expect(1.1 * museDotStride(1.1) * MuseDesk.dotRadiusShare, greaterThanOrEqualTo(MuseDesk.dotMinRadius));
       expect(museDotStride(10), 1);
-      final src = File('lib/features/muse/home/route_map/muse_route_map.dart').readAsStringSync();
+      final src = museLibrarySource('lib/features/muse/home/route_map/muse_route_map.dart');
       expect(src.contains('clamp(0.6, 6.0)'), isFalse, reason: '不再按物理像素限制');
     });
 

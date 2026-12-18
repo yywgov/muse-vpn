@@ -18,7 +18,9 @@ import 'package:hiddify/features/muse/widget/muse_skeleton.dart';
 import 'package:hiddify/features/muse/widget/muse_theme_reveal.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart' show museThemeRevealMs;
 
-String _src(String p) => File(p).readAsStringSync();
+import '../../support/library_source.dart';
+
+String _src(String p) => museLibrarySource(p); // 1.35.2 #8：大文件拆成 part，按整库读
 
 bool _framePending(WidgetTester t) =>
     SchedulerBinding.instance.hasScheduledFrame || t.binding.transientCallbackCount > 0;

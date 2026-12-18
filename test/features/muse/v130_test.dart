@@ -224,7 +224,7 @@ void main() {
         expect(settings, isNot(contains("'$gone'")), reason: gone);
       }
       expect(settings, contains('智能保持连接'));
-      final home = File('lib/features/muse/home/muse_home_page.dart').readAsStringSync();
+      final home = museLibrarySource('lib/features/muse/home/muse_home_page.dart');
       for (final gone in ['导入后点上方圆形按钮连接', '连接后显示节点', "'当前  ", '复制服务商给你的订阅链接']) {
         expect(home, isNot(contains(gone)), reason: gone);
       }

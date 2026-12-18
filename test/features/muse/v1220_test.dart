@@ -22,7 +22,9 @@ import 'package:hiddify/features/settings/overview/settings_page.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-String _src(String p) => File(p).readAsStringSync();
+import '../../support/library_source.dart';
+
+String _src(String p) => museLibrarySource(p); // 1.35.2 #8：大文件拆成 part，按整库读
 
 /// v1.21.0 设置搜索索引里的全部标题（a = 仅 Android，w = 仅 Windows，v = 开发者选项，d = 调试测试页）。
 const _titles121 = <(String, String)>[

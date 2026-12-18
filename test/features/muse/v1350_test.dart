@@ -30,6 +30,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'shot_harness.dart';
+import '../../support/library_source.dart';
 
 const _colors = MuseFlapColors(tile: Color(0xFFEEEEEE), ink: Color(0xFF111111), split: Color(0xFFFFFFFF), hinge: Color(0xFF999999));
 
@@ -425,7 +426,7 @@ void main() {
         expect(theme.bottomSheetTheme.shadowColor, MuseRelief.floatShadowColor(dark));
         expect(theme.popupMenuTheme.elevation, MuseRelief.floatElevation);
       }
-      expect(File('lib/features/muse/home/muse_home_page.dart').readAsStringSync(), contains('cardDecoration().copyWith(boxShadow: MuseRelief.raised(mt.dark))'));
+      expect(museLibrarySource('lib/features/muse/home/muse_home_page.dart'), contains('cardDecoration().copyWith(boxShadow: MuseRelief.raised(mt.dark))'));
     });
 
     test('e2e 启动时信号箭头停下（截图前不交替）', () {

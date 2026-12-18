@@ -9,6 +9,8 @@ import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 
+import '../../support/library_source.dart';
+
 ThemeData _theme(Brightness b) => ThemeData(colorScheme: museSeededScheme(brightness: b));
 
 Future<void> _pumpList(WidgetTester t, {Brightness b = Brightness.light}) async {
@@ -126,7 +128,7 @@ void main() {
   });
 
   test('首页与节点页都套上了', () {
-    expect(File('lib/features/muse/home/muse_home_page.dart').readAsStringSync(), contains("ValueKey('home_scroll_edge')"));
+    expect(museLibrarySource('lib/features/muse/home/muse_home_page.dart'), contains("ValueKey('home_scroll_edge')"));
     expect(File('lib/features/muse/nodes/node_list.dart').readAsStringSync(), contains("ValueKey('node_scroll_edge')"));
   });
 }
