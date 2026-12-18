@@ -192,7 +192,7 @@ class PackageNamesPage extends HookConsumerWidget {
                         : app == null
                         ? appBasedRouting.notInstalled
                         : pkg,
-                    style: theme.textTheme.bodySmall?.copyWith(color: warn ? markColor : null),
+                    style: MuseTextLevel.footnote.style(context).copyWith(color: warn ? markColor : null),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),

@@ -1,11 +1,12 @@
 // 穿云 1.6.0 C1 - flat cards, selection badges, switches and section groups on the surface
-// levels (structure by fill, colour only for state; list cards never cast a shadow).
+// levels (structure by fill, colour only for state). 1.35.1: a card on the page is raised (MuseRelief).
 // Design rules adapted from GPL-3.0 code, Copyright (C) chen08209 (see THIRD_PARTY_NOTICES.md).
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
 
 /// A flat card one surface level above the one it sits on. Selected cards keep their fill and
@@ -83,6 +84,13 @@ class _MuseCardState extends State<MuseCard> {
         child: body,
       ),
     );
+    // 1.35.1：页面上的卡片（卡片层）凸起（MuseRelief.raised）；卡里套的内嵌块不投影
+    if (lvl == MuseSurface.card) {
+      card = DecoratedBox(
+        decoration: ShapeDecoration(shape: MuseShape.of(widget.radius), shadows: MuseRelief.raised(scheme.brightness == Brightness.dark)),
+        child: card,
+      );
+    }
     // 1.23.0 N19：可点的卡片按下即缩到 0.98（按下约 100ms、松开 snap 弹簧，可打断）；关闭档不缩
     if (tappable && museMotionLevel(context) != MuseMotionLevel.off) {
       card = Listener(

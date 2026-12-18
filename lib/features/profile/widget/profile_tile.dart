@@ -14,6 +14,7 @@ import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/muse/logic/node_order.dart';
 import 'package:hiddify/features/muse/logic/subscription_bar.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 import 'package:flutter/rendering.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
@@ -74,7 +75,8 @@ class ProfileTile extends HookConsumerWidget {
     final card = Card(
       key: const ValueKey('profile_tile_card'),
       margin: EdgeInsets.zero,
-      color: active ? scheme.secondaryContainer : scheme.surfaceContainerHighest,
+      // 1.35.1：未选中的订阅卡用卡片色（与其他二级页卡片一致），外面一层凸起阴影
+      color: active ? scheme.secondaryContainer : MuseTheme.of(context).card,
       surfaceTintColor: MusePalette.transparent,
       shadowColor: MusePalette.transparent,
       shape: MuseShape.md,
@@ -109,7 +111,14 @@ class ProfileTile extends HookConsumerWidget {
       ),
     );
 
-    return Padding(padding: margin, child: card);
+    return Padding(
+      padding: margin,
+      child: DecoratedBox(
+        key: const ValueKey('profile_tile_relief'),
+        decoration: ShapeDecoration(shape: MuseShape.md, shadows: MuseRelief.raised(theme.brightness == Brightness.dark)),
+        child: card,
+      ),
+    );
   }
 
   /// The tappable content: the profile name followed by the subscription info.
@@ -184,9 +193,9 @@ class ProfileTile extends HookConsumerWidget {
                   key: const ValueKey('subscription_summary'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurface.withValues(alpha: 0.6),
-                    fontFeatures: const [FontFeature.tabularFigures()],
+                  // 1.35.1：中文说明字不低于 14（MuseTextLevel.footnote），色取主题次级文字
+                  style: MuseTextLevel.footnote.style(context, color: MuseTheme.of(context).text2).copyWith(
+                    fontFeatures: MuseType.tabular,
                   ),
                 ),
               if (profile is RemoteProfileEntity) const Gap(2),
@@ -496,7 +505,7 @@ class ProfileSubscriptionInfo extends HookConsumerWidget {
                 consumed: subInfo.consumption.sizeGB(),
                 total: subInfo.total.sizeGB(),
               ),
-              style: theme.textTheme.bodySmall,
+              style: MuseTextLevel.footnote.style(context, color: MuseTheme.of(context).text2),
               overflow: TextOverflow.ellipsis,
             ),
           ),
@@ -504,7 +513,7 @@ class ProfileSubscriptionInfo extends HookConsumerWidget {
         Flexible(
           child: Text(
             remaining.$1,
-            style: theme.textTheme.bodySmall?.copyWith(color: remaining.$2),
+            style: MuseTextLevel.footnote.style(context, color: remaining.$2),
             overflow: TextOverflow.ellipsis,
           ),
         ),

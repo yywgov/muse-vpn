@@ -44,7 +44,7 @@ class SettingGenericList<T extends Object> extends ConsumerWidget {
                             const Gap(2),
                             Text(
                               t.pages.settings.routing.routeRule.rule.notAvailableInThisPlatform,
-                              style: theme.textTheme.labelSmall!.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                              style: MuseTextLevel.footnote.style(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
                               overflow: TextOverflow.ellipsis,
                               maxLines: 1,
                             ),
@@ -54,7 +54,7 @@ class SettingGenericList<T extends Object> extends ConsumerWidget {
                       ],
                     )
                   : Text(title),
-              trailing: Text('${values.length}'),
+              trailing: Text('${values.length}', style: MuseTextLevel.secondary.style(context, color: theme.colorScheme.onSurfaceVariant)),
             ),
             if (values.isNotEmpty)
               SettingDetailChips<T>(values: values, useEllipsis: useEllipsis, isPackageName: isPackageName),

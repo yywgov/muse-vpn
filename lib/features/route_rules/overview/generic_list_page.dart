@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:gap/gap.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
@@ -29,27 +30,25 @@ class GenericListPage extends HookConsumerWidget {
       if (result is String) ref.read(provider.notifier).add(result);
     }
 
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(ruleEnum.present(t)),
-        actions: [
-          IconButton(
-            onPressed: list.isEmpty
-                ? null
-                : () async {
-                    final result = await ref
-                        .read(dialogNotifierProvider.notifier)
-                        .showConfirmation(
-                          title: t.pages.settings.routing.routeRule.genericList.clearList,
-                          message: t.pages.settings.routing.routeRule.genericList.clearListMsg,
-                        );
-                    if (result == true) ref.read(provider.notifier).reset();
-                  },
-            icon: const Icon(Icons.clear_all_outlined),
-          ),
-          const Gap(8),
-        ],
-      ),
+    return MuseScaffold(
+      title: ruleEnum.present(t),
+      actions: [
+        IconButton(
+          onPressed: list.isEmpty
+              ? null
+              : () async {
+                  final result = await ref
+                      .read(dialogNotifierProvider.notifier)
+                      .showConfirmation(
+                        title: t.pages.settings.routing.routeRule.genericList.clearList,
+                        message: t.pages.settings.routing.routeRule.genericList.clearListMsg,
+                      );
+                  if (result == true) ref.read(provider.notifier).reset();
+                },
+          icon: const Icon(Icons.clear_all_outlined),
+        ),
+        const Gap(8),
+      ],
       floatingActionButton: list.isNotEmpty
           ? FloatingActionButton(onPressed: addNewValue, child: const Icon(Icons.add_outlined))
           : FloatingActionButton.extended(

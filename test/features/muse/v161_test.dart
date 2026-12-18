@@ -106,7 +106,7 @@ void main() {
         final scheme = Theme.of(t.element(find.byKey(const ValueKey('a')))).colorScheme;
         Card card(String k) => t.widget<Card>(find.descendant(of: find.byKey(ValueKey(k)), matching: find.byKey(const ValueKey('profile_tile_card'))));
         expect(card('a').color, scheme.secondaryContainer);
-        expect(card('b').color, scheme.surfaceContainerHighest);
+        expect(card('b').color, MuseSurface.card.color(scheme)); // 1.35.1：未选中订阅卡用卡片色 + 凸起阴影
         expect(card('a').elevation, 0);
         Material leading(String k) => t.widget<Material>(find.descendant(of: find.byKey(ValueKey(k)), matching: find.byKey(const ValueKey('profile_tile_leading'))));
         expect(leading('a').color, scheme.primaryContainer);

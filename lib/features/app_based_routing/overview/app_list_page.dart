@@ -360,14 +360,14 @@ class AppListPage extends HookConsumerWidget with PresLogger {
                     const Gap(6),
                     Text(
                       t.pages.settings.routing.appBasedRouting.autoTag,
-                      style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.primary),
+                      style: MuseTextLevel.footnote.style(context, weight: FontWeight.w600).copyWith(color: theme.colorScheme.primary),
                     ),
                   ],
                 ],
               ),
               subtitle: Text(
                 package.packageName,
-                style: Theme.of(context).textTheme.bodySmall,
+                style: MuseTextLevel.footnote.style(context, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

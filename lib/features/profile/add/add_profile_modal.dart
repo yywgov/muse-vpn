@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
@@ -266,7 +267,7 @@ class AddProfileManual extends HookConsumerWidget {
                             ),
                             Text(
                               _genSliderText(t, updateInterval.value.round()),
-                              style: theme.textTheme.labelSmall!.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                              style: MuseTextLevel.footnote.style(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
                             ),
                           ],
                         ),

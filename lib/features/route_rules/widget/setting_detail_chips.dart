@@ -1,5 +1,6 @@
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
@@ -147,7 +148,10 @@ class SettingDetailChip<T extends Object> extends ConsumerWidget {
     if (useEllipsis && value.length > 20) {
       text = '${value.substring(0, 10)}...${value.substring(value.length - 10)}';
     }
-    return Text(t == null ? text : t![text] ?? text, style: theme.textTheme.labelMedium);
+    return Text(
+      t == null ? text : t![text] ?? text,
+      style: TextStyle(fontSize: MuseTextLevel.footnote.size, fontWeight: FontWeight.w600, color: theme.colorScheme.onSurface),
+    );
   }
 
   @override
@@ -193,14 +197,14 @@ class AndroidAppInfo extends HookConsumerWidget {
               child: CircleAvatar(backgroundColor: Colors.transparent, child: Image.memory(app.data!.icon!)),
             ),
             const Gap(4),
-            Text(app.data!.name, style: Theme.of(context).textTheme.labelMedium),
+            Text(app.data!.name, style: MuseTextLevel.footnote.style(context, weight: FontWeight.w600)),
           ],
         ),
       );
     } else if (app.hasError || (app.hasData && app.data == null)) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s8, vertical: MuseSpace.s4),
-        child: Text(useEllipsis(), style: Theme.of(context).textTheme.labelMedium),
+        child: Text(useEllipsis(), style: MuseTextLevel.footnote.style(context, weight: FontWeight.w600)),
       );
     } else {
       return const Padding(
@@ -235,7 +239,8 @@ class ScrollBtn extends ConsumerWidget {
           decoration: BoxDecoration(
             color: theme.colorScheme.primaryContainer,
             borderRadius: borderRadius,
-            boxShadow: [BoxShadow(color: theme.colorScheme.shadow, blurRadius: 12, offset: const Offset(0, 3))],
+            // 1.35.1：阴影取实体按键令牌（MuseRelief.key），不手写
+            boxShadow: MuseRelief.key(theme.brightness == Brightness.dark),
           ),
           child: Icon(
             isStart ? Icons.arrow_left_outlined : Icons.arrow_right_outlined,

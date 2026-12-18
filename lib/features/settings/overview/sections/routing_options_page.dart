@@ -68,7 +68,7 @@ class RoutingOptionsPage extends HookConsumerWidget {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: MuseSpace.page(context), vertical: MuseSpace.s8),
             child: DecoratedBox(
-              decoration: mt.cardDecoration(radius: MuseSection.radius),
+              decoration: mt.raisedDecoration(radius: MuseSection.radius),
               child: ClipRSuperellipse(
                 borderRadius: MuseSection.radius,
                 child: Material(

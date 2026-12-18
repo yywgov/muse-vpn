@@ -4,6 +4,7 @@ import 'package:hiddify/features/muse/data/secure_screen.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
@@ -59,30 +60,28 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
               },
             );
             // 1.16.0 B8: 订阅详情 shows the subscription link: no screenshots while it is open
-            return MuseSecureScope(child: Scaffold(
-              appBar: AppBar(
-                title: Text(t.pages.profileDetails.title),
-                actions: [
-                  TextButton.icon(
-                    onPressed: isLoading || !data.isDetailsChanged
-                        ? null
-                        : () async {
-                            if (formKey.currentState!.validate()) {
-                              await ref.read(provider.notifier).save().then((success) {
-                                ref
-                                    .read(inAppNotificationControllerProvider)
-                                    .showSuccessToast(t.pages.profiles.msg.save.success);
-                                // 1.20.2：也会从订阅弹层用根导航打开（不是 go_router 页面），用 Navigator 关闭两种都对
-                                if (success && context.mounted) Navigator.of(context).pop();
-                              });
-                            }
-                          },
-                    icon: const Icon(Icons.check_outlined),
-                    label: Text(t.common.save),
-                  ),
-                  const Gap(8),
-                ],
-              ),
+            return MuseSecureScope(child: MuseScaffold(
+              title: t.pages.profileDetails.title,
+              actions: [
+                TextButton.icon(
+                  onPressed: isLoading || !data.isDetailsChanged
+                      ? null
+                      : () async {
+                          if (formKey.currentState!.validate()) {
+                            await ref.read(provider.notifier).save().then((success) {
+                              ref
+                                  .read(inAppNotificationControllerProvider)
+                                  .showSuccessToast(t.pages.profiles.msg.save.success);
+                              // 1.20.2：也会从订阅弹层用根导航打开（不是 go_router 页面），用 Navigator 关闭两种都对
+                              if (success && context.mounted) Navigator.of(context).pop();
+                            });
+                          }
+                        },
+                  icon: const Icon(Icons.check_outlined),
+                  label: Text(t.common.save),
+                ),
+                const Gap(8),
+              ],
               body: ListView(
                 children: [
                   Form(
@@ -111,7 +110,7 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                               children: [
                                 Text(
                                   t.common.url,
-                                  style: theme.textTheme.labelMedium!.copyWith(color: theme.colorScheme.onSurface),
+                                  style: MuseTextLevel.footnote.style(context, weight: FontWeight.w600).copyWith(color: theme.colorScheme.onSurface),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -120,7 +119,7 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                                 MuseMaskedUrl(
                                   url: url,
                                   masked: museMaskSubUrl(url),
-                                  style: theme.textTheme.bodySmall!.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                                  style: MuseTextLevel.footnote.style(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
                                 ),
                               ],
                             ),
@@ -160,7 +159,7 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                                             ),
                                             Text(
                                               _genSliderText(t, userOverride.updateInterval ?? 0),
-                                              style: theme.textTheme.labelSmall!.copyWith(
+                                              style: MuseTextLevel.footnote.style(context).copyWith(
                                                 color: theme.colorScheme.onSurfaceVariant,
                                               ),
                                             ),
@@ -206,7 +205,7 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text.rich(
-                                    style: Theme.of(context).textTheme.bodySmall,
+                                    style: MuseTextLevel.footnote.style(context, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                     TextSpan(
                                       children: [
                                         _buildSubProp(
@@ -231,7 +230,7 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                                   ),
                                   const Gap(12),
                                   Text.rich(
-                                    style: Theme.of(context).textTheme.bodySmall,
+                                    style: MuseTextLevel.footnote.style(context, color: Theme.of(context).colorScheme.onSurfaceVariant),
                                     TextSpan(
                                       children: [
                                         _buildSubProp(
@@ -254,8 +253,8 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
               ),
             ));
           },
-          error: (error, stackTrace) => Scaffold(
-            appBar: AppBar(title: Text(t.pages.profileDetails.title)),
+          error: (error, stackTrace) => MuseScaffold(
+            title: t.pages.profileDetails.title,
             body: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -267,8 +266,8 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
               ),
             ),
           ),
-          loading: () => Scaffold(
-            appBar: AppBar(title: Text(t.pages.profileDetails.title)),
+          loading: () => MuseScaffold(
+            title: t.pages.profileDetails.title,
             body: const Center(child: CircularProgressIndicator()),
           ),
         );

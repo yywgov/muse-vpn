@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
@@ -25,22 +26,20 @@ class RulePage extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
     final isRuleEdited = ref.watch(IsRuleEditedProvider(ruleListOrder));
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(t.pages.settings.routing.routeRule.rule.title),
-        actions: [
-          IconButton(
-            onPressed: isRuleEdited
-                ? () async {
-                    await ref.read(ruleNotifierProvider(ruleListOrder).notifier).save();
-                    if (context.mounted) context.pop();
-                  }
-                : null,
-            icon: const Icon(Icons.check_outlined),
-          ),
-          const Gap(8),
-        ],
-      ),
+    return MuseScaffold(
+      title: t.pages.settings.routing.routeRule.rule.title,
+      actions: [
+        IconButton(
+          onPressed: isRuleEdited
+              ? () async {
+                  await ref.read(ruleNotifierProvider(ruleListOrder).notifier).save();
+                  if (context.mounted) context.pop();
+                }
+              : null,
+          icon: const Icon(Icons.check_outlined),
+        ),
+        const Gap(8),
+      ],
       body: SingleChildScrollView(
         child: Column(
           children: [

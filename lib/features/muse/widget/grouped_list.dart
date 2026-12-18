@@ -62,7 +62,7 @@ abstract final class MuseColors {
 /// A page on the cloud background behind a transparent app bar. [large] = a tab's root page:
 /// left-aligned large title.
 class MuseScaffold extends StatelessWidget {
-  const MuseScaffold({super.key, this.title, this.titleWidget, this.actions, required this.body, this.leading, this.large = false, this.showAppBar = true});
+  const MuseScaffold({super.key, this.title, this.titleWidget, this.actions, required this.body, this.leading, this.large = false, this.showAppBar = true, this.floatingActionButton});
 
   final String? title;
   final Widget? titleWidget;
@@ -73,6 +73,9 @@ class MuseScaffold extends StatelessWidget {
 
   /// 1.19.1 A6: the wide 首页 draws its own tool row instead of a top bar
   final bool showAppBar;
+
+  /// 1.35.1：旧规则编辑页的「添加」按钮（二级页统一用 MuseScaffold）
+  final Widget? floatingActionButton;
 
   /// 1.19.1 A9: a page title on a wide window — 24 / w600 on every page (was 28 bold on the large
   /// pages, 22 regular on the rest).
@@ -118,6 +121,7 @@ class MuseScaffold extends StatelessWidget {
               iconTheme: halo == null ? null : IconThemeData(color: scheme.onSurface, size: MuseIconSize.regular, shadows: halo),
               actionsIconTheme: halo == null ? null : IconThemeData(color: scheme.onSurfaceVariant, size: MuseIconSize.regular, shadows: halo),
             ),
+      floatingActionButton: floatingActionButton,
       body: body,
     );
     return MuseBackground(child: extend ? MuseGlassBarTracker(child: page) : page);
@@ -208,7 +212,8 @@ class MuseSection extends HookWidget {
               ),
             ),
           DecoratedBox(
-            decoration: theme.cardDecoration(radius: MuseSection.radius),
+            // 1.35.1：分组卡由平卡细边框改为凸起阴影令牌（MuseRelief.raised）
+            decoration: theme.raisedDecoration(radius: MuseSection.radius),
             child: ClipRSuperellipse(
               borderRadius: MuseSection.radius,
               child: Material(

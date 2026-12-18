@@ -559,6 +559,10 @@ class MuseTheme {
   BoxDecoration cardDecoration({Color? color, BorderRadius radius = MuseRadius.cardAll}) =>
       BoxDecoration(color: color ?? card, borderRadius: radius, border: Border.all(color: hairline, width: MuseDSBorder.width));
 
+  /// 1.35.1：二、三级页面的分组卡 / 卡片 = 卡片色 + 凸起阴影（MuseRelief.raised），不再用平卡细边框
+  BoxDecoration raisedDecoration({Color? color, BorderRadius radius = MuseRadius.cardAll}) =>
+      BoxDecoration(color: color ?? card, borderRadius: radius, boxShadow: MuseRelief.raised(dark));
+
   /// ShapeBorder for Material cards (no border).
   ShapeBorder cardShape({BorderRadius radius = MuseRadius.cardAll}) => RoundedSuperellipseBorder(borderRadius: radius);
 

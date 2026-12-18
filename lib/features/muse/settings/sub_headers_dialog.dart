@@ -58,7 +58,7 @@ class _MuseSubHeadersDialogState extends State<MuseSubHeadersDialog> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('更新这个订阅时一起发送，用于需要令牌或设备号的面板。每行一个，格式「名称: 值」。只保存在本机，不会同步或备份，日志中会打码。', style: Theme.of(context).textTheme.bodySmall),
+          Text('更新这个订阅时一起发送，用于需要令牌或设备号的面板。每行一个，格式「名称: 值」。只保存在本机，不会同步或备份，日志中会打码。', style: MuseTextLevel.footnote.style(context, color: Theme.of(context).colorScheme.onSurfaceVariant)),
           const SizedBox(height: MuseSpace.s12),
           TextField(
             key: const ValueKey('sub_headers_field'),

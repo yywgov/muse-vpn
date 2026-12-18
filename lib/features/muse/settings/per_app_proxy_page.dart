@@ -2,6 +2,7 @@
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
@@ -238,7 +239,7 @@ class _AutoSelection extends HookConsumerWidget {
       minTileHeight: 48,
       minVerticalPadding: 6,
       titleTextStyle: theme.textTheme.bodyMedium,
-      subtitleTextStyle: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      subtitleTextStyle: MuseTextLevel.footnote.style(context).copyWith(color: theme.colorScheme.onSurfaceVariant),
       title: Text(mode == AppProxyMode.exclude ? '常用国内 App 不走代理' : '常用海外 App 走代理（在线列表）'),
       subtitle: status,
       trailing: Row(

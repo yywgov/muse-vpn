@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/optional_range.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
@@ -22,8 +23,8 @@ class TlsTricksPage extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final t = ref.watch(translationsProvider).requireValue;
     final canChangeOption = ref.watch(ConfigOptions.enableTlsFragment);
-    return Scaffold(
-      appBar: AppBar(title: Text(t.pages.settings.tlsTricks.title)),
+    return MuseScaffold(
+      title: t.pages.settings.tlsTricks.title,
       body: ListView(
         children: [
           SwitchListTile.adaptive(
