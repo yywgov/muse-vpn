@@ -730,10 +730,11 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
 
     Widget faceOf(MuseNodeFace f) {
       final inverse = f == MuseNodeFace.inverse;
-      final bg = inverse ? scheme.inverseSurface : mt.card;
-      final ink = inverse ? scheme.onInverseSurface : mt.text1;
-      final ink2 = inverse ? scheme.onInverseSurface.withValues(alpha: MuseNodeCardFlip.inverseSecondary) : mt.text2;
-      final flaps = inverse ? MuseFlapColors.inverse(scheme, bg) : MuseFlapColors.of(scheme, bg);
+      // 1.35.1：选中面跟随配色——浅色 = 浅底深字（翻牌格浅格深字），深色 = 原反色面（MuseSelectedFace）
+      final bg = inverse ? MuseSelectedFace.bg(scheme, mt.card) : mt.card;
+      final ink = inverse ? MuseSelectedFace.ink(scheme) : mt.text1;
+      final ink2 = inverse ? MuseSelectedFace.ink2(scheme) : mt.text2;
+      final flaps = inverse ? MuseFlapColors.selected(scheme, bg) : MuseFlapColors.of(scheme, bg);
       final parts = museDelayParts(view);
       final dot = museNodeDelayStyle(context, view).dot;
       final Widget corner = widget.checked != null

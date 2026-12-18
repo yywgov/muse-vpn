@@ -302,3 +302,28 @@ abstract final class MuseGlassTabs {
   static const sheenLight = 0.55;
   static const sheenDark = 0.08;
 }
+
+/// 1.35.1 选中节点卡（「反色面」）的颜色跟随配色（用户 12-18：浅色模式下翻牌仍是黑色）：
+/// 浅色 = 浅底深字（卡片色叠一层很淡的主题色，翻牌格也是浅格深字）；深色 = 保持 1.35.0 的反色面（浅卡深字）。
+/// 正文、次要字、翻牌字对各自的底都 ≥ [minContrast]（v1351_test 守住）。
+abstract final class MuseSelectedFace {
+  /// 浅色下选中卡叠的主题色浓度
+  static const tint = 0.12;
+
+  /// 深色反色面上次要文字的透明度（同 1.35.0）
+  static const inverseSecondary = 0.72;
+
+  /// 文字最低对比度
+  static const minContrast = 4.5;
+
+  static bool _dark(ColorScheme s) => s.brightness == Brightness.dark;
+
+  /// 卡底
+  static Color bg(ColorScheme s, Color card) => _dark(s) ? s.inverseSurface : Color.alphaBlend(s.primary.withValues(alpha: tint), card);
+
+  /// 主文字
+  static Color ink(ColorScheme s) => _dark(s) ? s.onInverseSurface : s.onSurface;
+
+  /// 次要文字（国家、ⓘ）
+  static Color ink2(ColorScheme s) => _dark(s) ? s.onInverseSurface.withValues(alpha: inverseSecondary) : s.onSurfaceVariant;
+}

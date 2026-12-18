@@ -532,9 +532,10 @@ void main() {
     // 不会出现主色字压主色底（原来约 1.5:1）的情况
     test('选中节点卡（反色面）的文字用反色前景色（不再主色字压主色底）', () {
       final src = File('lib/features/muse/nodes/node_rows.dart').readAsStringSync();
-      expect(src, contains('final bg = inverse ? scheme.inverseSurface : mt.card;'));
-      expect(src, contains('final ink = inverse ? scheme.onInverseSurface : mt.text1;'));
-      expect(src, contains('final ink2 = inverse ? scheme.onInverseSurface.withValues(alpha: MuseNodeCardFlip.inverseSecondary) : mt.text2;'));
+      // 1.35.1：选中面颜色集中到 MuseSelectedFace（浅色 = 浅底深字，深色 = 反色面），对比度在 v1351_test 量
+      expect(src, contains('final bg = inverse ? MuseSelectedFace.bg(scheme, mt.card) : mt.card;'));
+      expect(src, contains('final ink = inverse ? MuseSelectedFace.ink(scheme) : mt.text1;'));
+      expect(src, contains('final ink2 = inverse ? MuseSelectedFace.ink2(scheme) : mt.text2;'));
     });
 
     test('电脑窗口页面标题行 56；Windows 冒烟脚本点击侧栏的 x 落在 64 宽图标栏内', () {

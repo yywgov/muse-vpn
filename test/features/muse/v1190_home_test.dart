@@ -146,7 +146,9 @@ void _expectClassicCore() {
   expect(find.byKey(const ValueKey('home_mode_pill')), findsOneWidget);
   expect(find.byKey(const ValueKey('home_timer')), findsOneWidget);
   expect(find.byType(MuseTileGrid), findsOneWidget);
-  expect(find.byKey(const ValueKey('home_edit_tiles')), findsOneWidget);
+  // 1.35.1：编辑首页只走右上角铅笔，底部入口去掉
+  expect(find.byKey(const ValueKey('home_edit_button')), findsOneWidget);
+  expect(find.byKey(const ValueKey('home_edit_tiles')), findsNothing);
   expect(find.textContaining('东京'), findsWidgets);
 }
 

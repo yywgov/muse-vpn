@@ -121,17 +121,16 @@ void main() {
       await _done(tester);
     });
 
-    testWidgets('1.6.3 $name: the 编辑首页 button after the tiles opens the tile editor', (tester) async {
+    testWidgets('1.35.1 $name: no 编辑首页 button after the tiles (only the top-right pencil)', (tester) async {
       await _pump(tester, size: size, desktop: desktop);
-      final button = find.byKey(const ValueKey('home_edit_tiles'));
       final scrollable = find.descendant(of: find.byKey(const ValueKey('home_dashboard')), matching: find.byType(Scrollable)).first;
-      await tester.scrollUntilVisible(button, 200, scrollable: scrollable);
-      // 1.22.0 玻璃：页面延伸到底栏下面，「看得见」可能还在玻璃后面；滚到底让它露在底栏上方
       final pos = tester.state<ScrollableState>(scrollable).position;
       pos.jumpTo(pos.maxScrollExtent);
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.descendant(of: button, matching: find.text('编辑首页')), findsOneWidget);
-      await tester.tap(button);
+      expect(find.byKey(const ValueKey('home_edit_tiles')), findsNothing);
+      expect(find.text('编辑首页'), findsNothing, reason: 'the only entry is the pencil icon (tooltip only)');
+      expect(find.byKey(const ValueKey('home_edit_button')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('home_edit_button')));
       await _expectEditorOpen(tester);
       await _done(tester);
     });

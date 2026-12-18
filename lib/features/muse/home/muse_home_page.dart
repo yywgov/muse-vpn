@@ -258,17 +258,8 @@ class MuseDeskHome extends ConsumerWidget {
                   key: const ValueKey('home_desk_right'),
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    // 1.35.1：底部「编辑首页」入口去掉，编辑只走右上角铅笔（home_edit_button）
                     const MuseTileGrid(),
-                    const SizedBox(height: MuseSpace.s8),
-                    Center(
-                      child: TextButton.icon(
-                        key: const ValueKey('home_edit_tiles'),
-                        style: TextButton.styleFrom(foregroundColor: museBrandOf(context), shape: MuseShape.full),
-                        onPressed: () => showMuseTileEditor(context),
-                        icon: const Icon(Icons.dashboard_customize_outlined, size: MuseIconSize.small),
-                        label: const Text('编辑首页'),
-                      ),
-                    ),
                   ],
                 ),
               ),
@@ -438,18 +429,9 @@ class _Dashboard extends ConsumerWidget {
             MuseHeroCard(dock: dock),
             const SizedBox(height: MuseHomeA.gap),
             if (transfer) ...[const MuseTransferRows(), const SizedBox(height: MuseHomeA.gap)],
+            // 1.35.1：底部「编辑首页」入口去掉（用户要求），编辑只走右上角铅笔（home_edit_button）；
+            // 长按磁贴打开编辑器照旧
             const MuseTileGrid(),
-            const SizedBox(height: MuseSpace.s8),
-            // 1.6.3: the editor at the end of the tiles too
-            Center(
-              child: TextButton.icon(
-                key: const ValueKey('home_edit_tiles'),
-                style: TextButton.styleFrom(foregroundColor: museBrandOf(context), shape: MuseShape.full),
-                onPressed: () => showMuseTileEditor(context),
-                icon: const Icon(Icons.dashboard_customize_outlined, size: MuseIconSize.small),
-                label: const Text('编辑首页'),
-              ),
-            ),
           ],
         ),
       ),

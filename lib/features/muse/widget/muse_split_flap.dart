@@ -35,6 +35,9 @@ class MuseFlapColors {
     return MuseFlapColors(tile: tile, ink: dark ? ink : s.onInverseSurface, split: board, hinge: MusePalette.transparent, shine: MusePalette.transparent, shadow: MusePalette.transparent);
   }
 
+  /// 1.35.1：选中节点卡上的翻牌格跟随配色——浅色 = 浅格深字（同普通格），深色 = 反色格（同 1.35.0）。
+  factory MuseFlapColors.selected(ColorScheme s, Color board) => s.brightness == Brightness.dark ? MuseFlapColors.inverse(s, board) : MuseFlapColors.of(s, board);
+
   final Color tile;
   final Color ink;
   final Color split;
