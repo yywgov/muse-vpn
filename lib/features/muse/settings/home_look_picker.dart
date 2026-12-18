@@ -5,7 +5,8 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/home/route_map/muse_route_map.dart' show museLinkedColor;
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
@@ -137,7 +138,7 @@ class MuseChoiceCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: semantics,
+      label: museZh(semantics),
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(

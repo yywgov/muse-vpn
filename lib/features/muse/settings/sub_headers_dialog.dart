@@ -1,7 +1,8 @@
 // 穿云 1.14.0 R14 - 订阅 ⋯ › 请求头: one 「名称: 值」 per line, checked before saving.
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/sub_headers.dart';
@@ -67,7 +68,7 @@ class _MuseSubHeadersDialogState extends State<MuseSubHeadersDialog> {
             maxLines: 6,
             autocorrect: false,
             enableSuggestions: false,
-            decoration: InputDecoration(hintText: '名称: 值（每行一个）', errorText: _error, errorMaxLines: 3),
+            decoration: InputDecoration(hintText: museZh('名称: 值（每行一个）'), errorText: museZh(_error), errorMaxLines: 3),
           ),
         ],
       ),

@@ -3,7 +3,8 @@
 // the 「发现新版本」 dialog of the update check.
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/data/changelog.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';

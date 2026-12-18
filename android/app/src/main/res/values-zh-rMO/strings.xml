@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 生成文件，勿手改：python3 tool/zh_hant/gen.py（简体 values/strings.xml 的繁体） -->
+<resources>
+    <string name="app_name">穿雲</string>
+    <string name="stop">斷開</string>
+    <string name="quick_toggle">穿雲開關</string>
+    <string name="shortcut_mode">切換規則/全局</string>
+    <string name="shortcut_scan">掃碼添加</string>
+    <string name="shortcut_test">測速</string>
+    <string name="widget_description">一鍵連接或斷開，顯示當前節點與延遲</string>
+    <string name="status_starting">正在連接…</string>
+    <string name="status_started">已連接</string>
+    <string name="notification_channel_name">連接狀態</string>
+    <string name="notification_channel_desc">穿雲連接時的常駐通知，可在系統設置中關閉</string>
+</resources>

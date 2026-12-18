@@ -7,7 +7,8 @@
 
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/widget/muse_e2e_flags.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
@@ -212,7 +213,7 @@ class MuseSplitFlapState extends State<MuseSplitFlap> with SingleTickerProviderS
             color: widget.colors.ink,
             fontFeatures: MuseType.tabular,
           )
-        : TextStyle(fontFamily: MuseFont.cjk, fontSize: size, height: 1, fontWeight: FontWeight.w600, color: widget.colors.ink);
+        : TextStyle(fontFamily: MuseFont.cjkFace, fontSize: size, height: 1, fontWeight: FontWeight.w600, color: widget.colors.ink);
   }
 
   @override
@@ -224,7 +225,7 @@ class MuseSplitFlapState extends State<MuseSplitFlap> with SingleTickerProviderS
     if (MuseE2eFlags.lite) {
       final shownText = _to.join();
       return Semantics(
-        label: widget.semanticsLabel ?? widget.text,
+        label: museZh(widget.semanticsLabel ?? widget.text),
         excludeSemantics: true,
         child: SizedBox(
           key: const ValueKey('muse_flap_lite'),
@@ -274,7 +275,7 @@ class MuseSplitFlapState extends State<MuseSplitFlap> with SingleTickerProviderS
             ),
           );
     return Semantics(
-      label: widget.semanticsLabel ?? widget.text,
+      label: museZh(widget.semanticsLabel ?? widget.text),
       excludeSemantics: true,
       child: RepaintBoundary(child: body),
     );
@@ -311,7 +312,9 @@ class _FlapPainter extends CustomPainter {
   static final Map<(String, TextStyle, double, bool), TextPainter> _tps = {};
   static const _tpMax = 96;
 
-  TextPainter _tp(String c, double width) {
+  TextPainter _tp(String raw, double width) {
+    // 1.35.2：直接画字处也转繁体（缓存按转换后的字）
+    final c = museZh(raw);
     final key = (c, style, width, strip);
     final hit = _tps.remove(key);
     if (hit != null) return _tps[key] = hit;

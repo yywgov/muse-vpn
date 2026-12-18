@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/utils/text_utils.dart';
@@ -51,7 +52,7 @@ class CustomTextFormField extends HookConsumerWidget {
       decoration: InputDecoration(
         isDense: true,
         label: label != null ? Text(label!) : null,
-        hintText: hint,
+        hintText: museZh(hint),
         hintStyle: Theme.of(context).textTheme.bodySmall,
         constraints: effectiveConstraints,
         suffixIcon: suffixIcon,

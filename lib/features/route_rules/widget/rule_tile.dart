@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
@@ -89,9 +90,9 @@ class RuleTile extends HookConsumerWidget {
                   ? const MuseRowIcon(Icons.lock_outlined, key: ValueKey('lan_rule_locked'))
                   : ReorderableDragStartListener(
                       index: index,
-                      child: const MouseRegion(
+                      child: MouseRegion(
                         cursor: SystemMouseCursors.grab,
-                        child: Tooltip(message: '拖动调整先后', child: MuseRowIcon(Icons.drag_handle_outlined)),
+                        child: Tooltip(message: museZh('拖动调整先后'), child: const MuseRowIcon(Icons.drag_handle_outlined)),
                       ),
                     ),
               title: Text(builtin?.present(t, region) ?? rule.name, style: MuseTextLevel.body.style(context)),

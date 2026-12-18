@@ -3,7 +3,8 @@
 // is never changed. While connected the 覆写 listener applies the change (no reconnect by hand).
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/muse/config/sub_override_page.dart' show museSaveOverride;
@@ -98,7 +99,7 @@ Widget _field(TextEditingController c, String label, {String? key, bool number =
     keyboardType: number ? TextInputType.number : null,
     autocorrect: false,
     enableSuggestions: !secret,
-    decoration: InputDecoration(labelText: label, hintText: hint, isDense: true),
+    decoration: InputDecoration(labelText: museZh(label), hintText: museZh(hint), isDense: true),
   ),
 );
 
@@ -172,7 +173,7 @@ class _MuseNodeFormDialogState extends State<MuseNodeFormDialog> {
               DropdownButtonFormField<MuseFormProtocol>(
                 key: const ValueKey('node_add_protocol'),
                 initialValue: p,
-                decoration: const InputDecoration(labelText: '协议', isDense: true),
+                decoration: InputDecoration(labelText: museZh('协议'), isDense: true),
                 items: [for (final e in MuseFormProtocol.values) DropdownMenuItem(value: e, child: Text(e.label))],
                 onChanged: (v) => setState(() => _protocol = v ?? _protocol),
               ),
@@ -185,7 +186,7 @@ class _MuseNodeFormDialogState extends State<MuseNodeFormDialog> {
               if (p == MuseFormProtocol.shadowsocks)
                 DropdownButtonFormField<String>(
                   initialValue: _method,
-                  decoration: const InputDecoration(labelText: '加密方式', isDense: true),
+                  decoration: InputDecoration(labelText: museZh('加密方式'), isDense: true),
                   items: [for (final m in museSsMethods) DropdownMenuItem(value: m, child: Text(m))],
                   onChanged: (v) => setState(() => _method = v ?? _method),
                 ),

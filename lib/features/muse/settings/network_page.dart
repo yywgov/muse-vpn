@@ -180,7 +180,7 @@ Future<void> museEditProxyBypass(BuildContext context, WidgetRef ref) async {
           controller: controller,
           minLines: 6,
           maxLines: 12,
-          decoration: const InputDecoration(helperText: '每行一个，支持 * 通配；下次连接时生效'),
+          decoration: InputDecoration(helperText: museZh('每行一个，支持 * 通配；下次连接时生效')),
         ),
       ),
       actions: [

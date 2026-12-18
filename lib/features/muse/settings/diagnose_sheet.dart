@@ -9,7 +9,8 @@ import 'package:hiddify/core/app_info/app_info_provider.dart';
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
@@ -350,7 +351,7 @@ class _DiagnoseSheetState extends ConsumerState<MuseDiagnoseView> {
                               )
                             : IconButton(
                                 key: const ValueKey('diagnose_exit_refresh'),
-                                tooltip: '刷新',
+                                tooltip: museZh('刷新'),
                                 padding: EdgeInsets.zero,
                                 iconSize: MuseIconSize.small,
                                 icon: Icon(Icons.refresh_outlined, color: mt.text3),

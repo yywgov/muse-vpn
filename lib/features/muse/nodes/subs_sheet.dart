@@ -5,7 +5,8 @@
 // /config（快捷方式、托盘、深链、冒烟脚本）都打开同一个弹层。
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/data/secure_store.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -163,7 +164,7 @@ class MuseSubSwitcher extends HookConsumerWidget {
     }, [pending]);
     return Semantics(
       button: true,
-      label: '切换订阅，当前 $shown${count > 1 ? '，共 $count 个' : ''}',
+      label: museZh('切换订阅，当前 $shown${count > 1 ? '，共 $count 个' : ''}'),
       excludeSemantics: true,
       child: Material(
           type: MaterialType.transparency,
@@ -229,7 +230,7 @@ class MuseSubsPanel extends ConsumerWidget {
           if (remotes > 0)
             IconButton(
               key: const ValueKey('subs_update_all'),
-              tooltip: '更新全部订阅',
+              tooltip: museZh('更新全部订阅'),
               // each row shows its own 「正在更新…」 while it runs
               onPressed: () => ref.read(foregroundProfilesUpdateNotifierProvider.notifier).trigger(),
               icon: const Icon(Icons.sync_outlined),
@@ -454,7 +455,7 @@ class _SubRow extends ConsumerWidget {
             profile,
             (context, toggle, _) => IconButton(
               key: ValueKey('subs_row_menu_${profile.id}'),
-              tooltip: '${profile.name} 的操作',
+              tooltip: museZh('${profile.name} 的操作'),
               onPressed: toggle,
               icon: const Icon(Icons.more_vert_outlined),
             ),

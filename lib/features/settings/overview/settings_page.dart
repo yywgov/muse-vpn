@@ -15,7 +15,8 @@
 // Old names still find their new place through search (logic/settings_index.dart); every
 // preference keeps its storage key.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/home/muse_home_page.dart' show MuseStagger;
 import 'package:go_router/go_router.dart';
@@ -402,7 +403,7 @@ class MuseSettingsSearchBar extends StatelessWidget {
     final mt = MuseTheme.of(context);
     return Semantics(
       button: true,
-      label: '搜索设置',
+      label: museZh('搜索设置'),
       excludeSemantics: true,
       child: Material(
         color: mt.inner,

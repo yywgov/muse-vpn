@@ -1,7 +1,8 @@
 // 穿云 - 订阅 tab: subscriptions + routing rules (1.3.0: named 订阅 everywhere).
 // Part of 穿云 (Chuanyun), a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/model/failures.dart';
@@ -38,7 +39,7 @@ class MuseConfigPage extends HookConsumerWidget {
           IconButton(
             onPressed: () => ref.read(foregroundProfilesUpdateNotifierProvider.notifier).trigger(),
             icon: const Icon(Icons.sync_outlined),
-            tooltip: t.pages.profiles.updateSubscriptions,
+            tooltip: museZh(t.pages.profiles.updateSubscriptions),
           ),
           // 1.6.0 C6: arrange the subscriptions by dragging
           if ((asyncProfiles.valueOrNull?.length ?? 0) > 1)
@@ -46,7 +47,7 @@ class MuseConfigPage extends HookConsumerWidget {
               key: const ValueKey('profile_order_button'),
               onPressed: () => showMuseProfileOrder(context, ref, asyncProfiles.requireValue),
               icon: const Icon(Icons.swap_vert_outlined),
-              tooltip: '排序',
+              tooltip: museZh('排序'),
             ),
           // 1.10.0: 订阅自动更新 moved here from the 设置 home page (same preference)
           MusePopupMenuButton<String>(
@@ -88,7 +89,7 @@ class MuseConfigPage extends HookConsumerWidget {
             onPressed: () => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(),
             // a subscription link waits on the clipboard
             icon: Badge(isLabelVisible: offer, smallSize: 8, backgroundColor: museBrandOf(context), child: const Icon(Icons.add_outlined)),
-            tooltip: '添加',
+            tooltip: museZh('添加'),
           ),
           const SizedBox(width: MuseSpace.s8),
         ],

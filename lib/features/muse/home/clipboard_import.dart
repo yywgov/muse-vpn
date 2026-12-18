@@ -4,7 +4,8 @@
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
@@ -148,7 +149,7 @@ class MuseClipboardOfferTile extends HookConsumerWidget {
           title: Text('导入剪贴板里的订阅', style: MuseType.body(context).copyWith(fontWeight: FontWeight.w600)),
           subtitle: host.isEmpty ? null : Text(host, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseType.caption(context)),
           trailing: IconButton(
-            tooltip: '忽略',
+            tooltip: museZh('忽略'),
             icon: Icon(Icons.close_outlined, size: MuseIconSize.small, color: mt.text3),
             onPressed: done,
           ),

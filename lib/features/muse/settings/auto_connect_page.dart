@@ -9,7 +9,8 @@
 // 1.20.5：取消「打开即连接」（Android「启动」组只剩这一项，整组去掉；自动化广播说明移到「定时」组页脚）。
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/settings/wifi_mode_page.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/features/auto_start/notifier/auto_start_notifier.dart';

@@ -19,7 +19,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/features/muse/home/route_map/route_countries.dart';
 import 'package:hiddify/features/muse/home/route_map/route_geo.dart';
@@ -525,9 +526,9 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
     return Semantics(
       // 1.35.2 第二批 #6：读屏先说这是「线路地图」，延迟念「毫秒」
-      label: widget.connected && exit.known
+      label: museZh(widget.connected && exit.known
           ? '线路地图：${widget.home.name} 到 ${exit.city!.name}（${exit.source.label}）${delay > 0 ? '，延迟 $delay 毫秒' : ''}'
-          : '线路地图：$caption',
+          : '线路地图：$caption'),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -705,7 +706,7 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
         : TextStyle(fontSize: look.labelSize, height: 1.2, fontWeight: look.labelWeight, color: scheme.onSurface);
     Size measure(String text) {
       final tp = TextPainter(
-        text: TextSpan(text: text, style: style),
+        text: TextSpan(text: museZh(text), style: style),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
         maxLines: 1,

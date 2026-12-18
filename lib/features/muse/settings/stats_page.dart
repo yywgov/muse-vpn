@@ -136,7 +136,7 @@ class _MuseBarChart extends StatelessWidget {
             for (final b in bars)
               Expanded(
                 child: Tooltip(
-                  message: '${b.$1}  ${museBytes(b.$2)}',
+                  message: museZh('${b.$1}  ${museBytes(b.$2)}'),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
@@ -184,7 +184,7 @@ class _MuseAppBars extends StatelessWidget {
       children: [
         for (final a in apps)
           Semantics(
-            label: '${a.$1} ${museBytes(a.$2)}',
+            label: museZh('${a.$1} ${museBytes(a.$2)}'),
             excludeSemantics: true,
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: MuseSpace.s4),

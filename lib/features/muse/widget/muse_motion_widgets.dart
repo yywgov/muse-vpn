@@ -5,7 +5,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 
 /// Rolls [child] when [value] changes: the old content slides up out of a mask in 260 ms, the new
@@ -328,7 +329,7 @@ class _MuseOdometerState extends State<MuseOdometer> with SingleTickerProviderSt
       );
     }
     return Semantics(
-      label: to,
+      label: museZh(to),
       child: ExcludeSemantics(child: Row(mainAxisSize: MainAxisSize.min, children: children)),
     );
   }
@@ -419,7 +420,7 @@ class _MuseRollingDigitsState extends State<MuseRollingDigits> with SingleTicker
     final to = widget.to, from = widget.from;
     final total = _c.duration!.inMicroseconds.toDouble();
     return Semantics(
-      label: to,
+      label: museZh(to),
       child: ExcludeSemantics(
         child: AnimatedBuilder(
           animation: _c,

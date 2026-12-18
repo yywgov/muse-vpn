@@ -3,7 +3,8 @@ import 'package:hiddify/features/muse/logic/sub_tools.dart';
 import 'package:hiddify/features/muse/data/secure_screen.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -177,7 +178,7 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                                               0.0,
                                           max: 96,
                                           divisions: 96,
-                                          label: (userOverride.updateInterval ?? 0).toString(),
+                                          label: museZh((userOverride.updateInterval ?? 0).toString()),
                                           onChanged: (double value) => ref
                                               .read(ProfileDetailsNotifierProvider(id).notifier)
                                               .setUserOverride(userOverride.copyWith(updateInterval: value.toInt())),
@@ -276,7 +277,7 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
   InlineSpan _buildSubProp(IconData icon, String text, String semanticLabel) {
     return TextSpan(
       children: [
-        WidgetSpan(child: Icon(icon, size: MuseIconSize.tiny, semanticLabel: semanticLabel)),
+        WidgetSpan(child: Icon(icon, size: MuseIconSize.tiny, semanticLabel: museZh(semanticLabel))),
         const TextSpan(text: " "),
         TextSpan(text: text),
       ],

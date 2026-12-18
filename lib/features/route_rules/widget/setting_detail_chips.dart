@@ -1,5 +1,6 @@
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';

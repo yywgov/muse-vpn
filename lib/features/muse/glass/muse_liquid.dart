@@ -10,7 +10,8 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 import 'package:flutter/physics.dart';
 import 'package:flutter/rendering.dart';
@@ -727,7 +728,7 @@ class MusePopupMenuButton<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MuseGlassMenuAnchor(
     builder: (ctx, toggle, open) => IconButton(
-      tooltip: tooltip ?? MaterialLocalizations.of(ctx).showMenuTooltip,
+      tooltip: museZh(tooltip ?? MaterialLocalizations.of(ctx).showMenuTooltip),
       icon: icon ?? const Icon(Icons.more_vert_outlined),
       style: style,
       onPressed: enabled ? toggle : null,

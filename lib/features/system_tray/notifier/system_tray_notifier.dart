@@ -30,6 +30,7 @@ import 'package:hiddify/utils/utils.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
+import 'package:hiddify/core/localization/zh_hant.dart' show museZh;
 
 part 'system_tray_notifier.g.dart';
 
@@ -141,11 +142,11 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
         if (e.key == '-')
           MenuItem.separator()
         else if (e.children.isNotEmpty)
-          MenuItem.submenu(key: e.key, label: e.label, disabled: e.disabled, submenu: _menuOf(e.children))
+          MenuItem.submenu(key: e.key, label: museZh(e.label), disabled: e.disabled, submenu: _menuOf(e.children))
         else if (e.checkable)
-          MenuItem.checkbox(key: e.key, label: e.label, checked: e.checked, disabled: e.disabled)
+          MenuItem.checkbox(key: e.key, label: museZh(e.label), checked: e.checked, disabled: e.disabled)
         else
-          MenuItem(key: e.key, label: e.label, disabled: e.disabled),
+          MenuItem(key: e.key, label: museZh(e.label), disabled: e.disabled),
     ],
   );
 

@@ -23,7 +23,8 @@ import 'dart:math' as math;
 
 import 'package:hiddify/features/muse/nodes/auto_region_chip.dart';
 import 'package:hiddify/features/muse/home/auto_fastest.dart' show museAutoFastestTag;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
@@ -281,7 +282,7 @@ class MuseNodeList extends HookConsumerWidget {
           if (selecting.value)
             IconButton(
               key: const ValueKey('node_select_button'),
-              tooltip: '完成',
+              tooltip: museZh('完成'),
               visualDensity: tapDensity,
               icon: const Icon(Icons.close_outlined, size: MuseIconSize.small),
               onPressed: () {
@@ -293,7 +294,7 @@ class MuseNodeList extends HookConsumerWidget {
             if (nodeTotal > 6)
               IconButton(
                 key: const ValueKey('node_search_button'),
-                tooltip: searching.value ? '关闭搜索' : '搜索节点',
+                tooltip: museZh(searching.value ? '关闭搜索' : '搜索节点'),
                 visualDensity: tapDensity,
                 icon: Icon(searching.value ? Icons.search_off_outlined : Icons.search_outlined, size: MuseIconSize.small),
                 onPressed: () {
@@ -386,7 +387,7 @@ class MuseNodeList extends HookConsumerWidget {
           builder: (context, c) {
             final scaler = MediaQuery.textScalerOf(context);
             double textW(String t, TextStyle? st) {
-              final tp = TextPainter(text: TextSpan(text: t, style: st), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)
+              final tp = TextPainter(text: TextSpan(text: museZh(t), style: st), textDirection: TextDirection.ltr, textScaler: scaler, maxLines: 1)
                 ..layout();
               final w = tp.width;
               tp.dispose();
@@ -460,7 +461,7 @@ class MuseNodeList extends HookConsumerWidget {
             textInputAction: TextInputAction.search,
             decoration: InputDecoration(
               isDense: true,
-              hintText: '搜索节点，如 日本、HK、IPLC',
+              hintText: museZh('搜索节点，如 日本、HK、IPLC'),
               prefixIcon: const Icon(Icons.search_outlined, size: MuseIconSize.small),
               filled: true,
               fillColor: mt.card,

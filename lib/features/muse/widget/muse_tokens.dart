@@ -6,6 +6,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:hiddify/core/localization/zh_hant.dart' show MuseZh;
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 
@@ -661,7 +662,13 @@ abstract final class MuseFont {
   /// 1.19.2: what a [family] (Latin / digits only) text falls back to glyph by glyph — the bundled
   /// Chinese face first (a node name like 「东京 02」 was drawn half in Inter, half in the system
   /// font), then on Windows the bundled Emoji face for flags.
-  static List<String> get fallback => !kIsWeb && Platform.isWindows ? const [cjk, 'Emoji'] : const [cjk];
+  /// 1.35.2：繁体时不回退 MuseHei（它是简体子集，没有繁体字形），交给系统字体按繁体 locale 回退。
+  static List<String> get fallback => MuseZh.hant
+      ? (!kIsWeb && Platform.isWindows ? const ['Emoji'] : const [])
+      : (!kIsWeb && Platform.isWindows ? const [cjk, 'Emoji'] : const [cjk]);
+
+  /// 1.35.2：直接指定中文字体处用它——简体 MuseHei；繁体 null（系统字体）。
+  static String? get cjkFace => MuseZh.hant ? null : cjk;
 }
 
 /// 1.23.0 P4：旧的 4 档样式，转调到 [MuseTextLevel] 的 7 档后弃用（新代码直接用 MuseTextLevel）。

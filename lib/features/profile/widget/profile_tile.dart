@@ -8,7 +8,8 @@ import 'package:hiddify/features/muse/settings/sub_filter_dialog.dart';
 import 'package:hiddify/features/muse/settings/sub_headers_dialog.dart';
 import 'package:hiddify/features/muse/logic/sub_tools.dart';
 import 'package:hiddify/features/muse/widget/qr_view.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/config/runtime_config_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
@@ -275,9 +276,9 @@ class ProfileActionButton extends HookConsumerWidget {
       if (isUpdating) {
         return Semantics(
           key: const ValueKey('updating'),
-          label: t.pages.profiles.update,
+          label: museZh(t.pages.profiles.update),
           liveRegion: true,
-          child: Tooltip(message: t.pages.profiles.update, child: const _UpdatingIndicator()),
+          child: Tooltip(message: museZh(t.pages.profiles.update), child: const _UpdatingIndicator()),
         );
       }
 
@@ -285,7 +286,7 @@ class ProfileActionButton extends HookConsumerWidget {
       if (outcome case final success?) {
         return Semantics(
           key: ValueKey(success),
-          label: success ? t.pages.profiles.msg.update.success : t.pages.profiles.msg.update.failure,
+          label: museZh(success ? t.pages.profiles.msg.update.success : t.pages.profiles.msg.update.failure),
           liveRegion: true,
           child: Icon(
             success ? Icons.check_circle_outlined : Icons.error_outlined,
@@ -299,7 +300,7 @@ class ProfileActionButton extends HookConsumerWidget {
           key: const ValueKey('update'),
           button: true,
           child: Tooltip(
-            message: t.pages.profiles.update,
+            message: museZh(t.pages.profiles.update),
             child: InkWell(
               borderRadius: ProfileTileConst.startBorderRadius(Directionality.of(context), squareBottom: squareBottom),
               onTap: () => ref
@@ -315,7 +316,7 @@ class ProfileActionButton extends HookConsumerWidget {
       return Semantics(
         button: true,
         child: Tooltip(
-          message: MaterialLocalizations.of(context).showMenuTooltip,
+          message: museZh(MaterialLocalizations.of(context).showMenuTooltip),
           child: InkWell(
             borderRadius: ProfileTileConst.startBorderRadius(Directionality.of(context), squareBottom: squareBottom),
             onTap: toggleVisibility,

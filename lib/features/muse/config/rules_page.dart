@@ -6,7 +6,8 @@
 // 单个订阅覆写页右上 ⋯ 里。
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/features/muse/config/sub_override_page.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';

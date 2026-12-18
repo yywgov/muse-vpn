@@ -3,7 +3,8 @@
 // 1.20.3：原「按 Wi‑Fi 切换模式」页（1.15.0 R23）已无入口，删除；切换逻辑仍在 desktop/wifi_mode.dart。
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
@@ -147,7 +148,7 @@ class MuseWifiRulesPage extends HookConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(e.value.title, key: ValueKey('wifi_rule_act_${e.key}')),
-                      IconButton(key: ValueKey('wifi_rule_remove_${e.key}'), tooltip: '移除', icon: const Icon(Icons.delete_outlined), onPressed: () => save({...acts}..remove(e.key))),
+                      IconButton(key: ValueKey('wifi_rule_remove_${e.key}'), tooltip: museZh('移除'), icon: const Icon(Icons.delete_outlined), onPressed: () => save({...acts}..remove(e.key))),
                     ],
                   ),
                   onTap: () async {
@@ -174,7 +175,7 @@ class MuseWifiRulesPage extends HookConsumerWidget {
                       child: TextField(
                         key: const ValueKey('wifi_rule_input'),
                         controller: input,
-                        decoration: const InputDecoration(hintText: '输入 Wi‑Fi 名称', isDense: true),
+                        decoration: InputDecoration(hintText: museZh('输入 Wi‑Fi 名称'), isDense: true),
                         onSubmitted: (v) async {
                           await add(v);
                           input.clear();

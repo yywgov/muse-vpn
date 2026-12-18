@@ -75,7 +75,7 @@ class MuseDepartureBoard extends ConsumerWidget {
           Semantics(
             key: const ValueKey('home_board'),
             container: true,
-            label: summary,
+            label: museZh(summary),
             excludeSemantics: true,
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
@@ -194,7 +194,7 @@ class MuseBoardPickBox extends StatelessWidget {
       items: items,
       builder: (context, toggle) => Semantics(
         button: true,
-        label: semantics,
+        label: museZh(semantics),
         excludeSemantics: true,
         child: Material(
           color: mt.inner,
@@ -438,7 +438,7 @@ class _TransferRow extends StatelessWidget {
     final scaler = MediaQuery.textScalerOf(context).clamp(maxScaleFactor: MuseBoard.maxScale);
     return Semantics(
       button: true,
-      label: '换到 $name，延迟 $delay 毫秒',
+      label: museZh('换到 $name，延迟 $delay 毫秒'),
       excludeSemantics: true,
       child: InkWell(
         onTap: onTap,

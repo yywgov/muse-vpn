@@ -4,7 +4,8 @@
 // Layout rules adapted from GPL-3.0 code, Copyright (C) chen08209 (see THIRD_PARTY_NOTICES.md).
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/router/adaptive_layout/shell_route_action.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
@@ -399,7 +400,7 @@ class _DockItem extends StatelessWidget {
     return Semantics(
       selected: selected,
       button: true,
-      label: label,
+      label: museZh(label),
       // 1.34.0：深玻璃浮条上不画水波（选中块按下即动，就是按压反馈；白色水波在深色栏上很突兀）
       child: InkResponse(
         onTap: onTap,
@@ -508,7 +509,7 @@ class MuseSidebar extends StatelessWidget {
     final onBar = MuseNavBar.onBar(scheme);
     final toggle = IconButton(
       key: const ValueKey('muse_sidebar_toggle'),
-      tooltip: expanded ? '收起侧栏' : '展开侧栏',
+      tooltip: museZh(expanded ? '收起侧栏' : '展开侧栏'),
       color: onBar,
       icon: Icon(expanded ? Icons.menu_open_outlined : Icons.menu_outlined, color: onBar),
       onPressed: onToggle,
@@ -685,7 +686,7 @@ class _MuseNavItemState extends State<MuseNavItem> {
             Semantics(
               selected: selected,
               button: true,
-              label: widget.label,
+              label: museZh(widget.label),
               child: Material(
                 key: const ValueKey('muse_nav_fill'),
                 color: fill,
@@ -699,7 +700,7 @@ class _MuseNavItemState extends State<MuseNavItem> {
                   overlayColor: const WidgetStatePropertyAll(MusePalette.transparent),
                   splashFactory: NoSplash.splashFactory,
                   child: Tooltip(
-                    message: expanded ? '' : widget.label,
+                    message: museZh(expanded ? '' : widget.label),
                     child: Stack(
                       children: [
                         Positioned.fill(

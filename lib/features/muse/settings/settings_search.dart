@@ -3,7 +3,8 @@
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/logic/settings_index.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
@@ -48,7 +49,7 @@ class _MuseSettingsSearchState extends State<MuseSettingsSearch> {
               child: TextField(
                 key: const ValueKey('settings_search_field'),
                 autofocus: true,
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search_outlined), hintText: '搜索设置，如 DNS、去广告、备份'),
+                decoration: InputDecoration(prefixIcon: Icon(Icons.search_outlined), hintText: museZh('搜索设置，如 DNS、去广告、备份')),
                 onChanged: (v) => setState(() => _query = v),
               ),
             ),

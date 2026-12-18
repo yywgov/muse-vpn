@@ -10,6 +10,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
+import 'package:hiddify/core/localization/zh_hant.dart' show museZh;
 
 /// 1.23.0 N11：弹层手势的令牌。
 abstract final class MuseSheetDrag {
@@ -265,7 +266,7 @@ class MuseSheetPageState extends State<MuseSheetPage> with SingleTickerProviderS
     // 1.23.0 N26：拖动 / 弹回途中弹层的玻璃降成静态，停稳后恢复
     sheet = MuseGlassQuiet(moving: moving, child: sheet);
     sheet = KeyedSubtree(key: _sheetKey, child: sheet);
-    sheet = Semantics(scopesRoute: true, namesRoute: true, explicitChildNodes: true, label: '弹层', child: sheet);
+    sheet = Semantics(scopesRoute: true, namesRoute: true, explicitChildNodes: true, label: museZh('弹层'), child: sheet);
     if (route.enableDrag) {
       sheet = RawGestureDetector(
         gestures: {

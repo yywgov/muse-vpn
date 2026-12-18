@@ -1,7 +1,8 @@
 // 穿云 1.5.0 #43 - 只显示 / 排除 for one subscription (on top of 设置 › 节点's global filters).
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
@@ -69,13 +70,13 @@ class _SubFilterDialogState extends State<_SubFilterDialog> {
           TextField(
             key: const ValueKey('sub_filter_include'),
             controller: _include,
-            decoration: InputDecoration(labelText: '只显示', hintText: '正则，如 香港|日本', errorText: _includeError),
+            decoration: InputDecoration(labelText: museZh('只显示'), hintText: museZh('正则，如 香港|日本'), errorText: museZh(_includeError)),
           ),
           const SizedBox(height: MuseSpace.s12),
           TextField(
             key: const ValueKey('sub_filter_exclude'),
             controller: _exclude,
-            decoration: InputDecoration(labelText: '排除', hintText: '正则，如 过期|剩余', errorText: _excludeError),
+            decoration: InputDecoration(labelText: museZh('排除'), hintText: museZh('正则，如 过期|剩余'), errorText: museZh(_excludeError)),
           ),
         ],
       ),

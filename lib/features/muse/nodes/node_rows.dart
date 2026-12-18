@@ -766,7 +766,7 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
                 if (widget.favorite) const Icon(Icons.star_rounded, size: MuseIconSize.tiny, color: MusePalette.star, key: ValueKey('node_star')),
                 Semantics(
                   button: true,
-                  label: f == MuseNodeFace.back ? '收起详情' : '节点详情',
+                  label: museZh(f == MuseNodeFace.back ? '收起详情' : '节点详情'),
                   child: InkResponse(
                     key: ValueKey('node_card_info_${proxy.tag}'),
                     onTap: _toggleDetails,
@@ -908,8 +908,8 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
     return Semantics(
       button: true,
       selected: widget.selected,
-      label: museNodeSemanticsLabel(museStripFlags(name), view.text, selected: widget.selected),
-      hint: widget.selected ? null : '点按切换到这个节点',
+      label: museZh(museNodeSemanticsLabel(museStripFlags(name), view.text, selected: widget.selected)),
+      hint: museZh(widget.selected ? null : '点按切换到这个节点'),
       child: MuseTactile(
         key: ValueKey('node_tactile_${proxy.tag}'),
         shape: shape,

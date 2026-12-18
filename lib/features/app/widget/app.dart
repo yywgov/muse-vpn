@@ -33,7 +33,7 @@ import 'package:hiddify/features/muse/home/node_quality.dart';
 import 'package:hiddify/features/muse/home/reachability.dart';
 import 'package:hiddify/core/localization/locale_extensions.dart';
 import 'package:hiddify/core/localization/locale_preferences.dart';
-import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/core/localization/zh_hant.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/core/router/go_router/helper/active_breakpoint_notifier.dart';
@@ -92,6 +92,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     MuseGlassEngine.prewarm();
     final router = ref.watch(goRouterNotiferProvider);
     final locale = ref.watch(localePreferencesProvider);
+    // 1.35.2 第二批 #7：系统语言是繁体中文时整个应用显示繁体（zh_hant.dart）
+    final zhLocale = ref.watch(museZhLocaleProvider);
     // 1.25.0 外观 › 配色只有 浅色 / 纯黑 / 暖纸：由存的键读出（旧值归到最近的一个），主题自己定深浅
     final colors = ref.watch(museColorChoiceProvider);
     final (themeStyle, themeMode) = colors.target;
@@ -173,18 +175,20 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
           child: ConnectionWrapper(
             MaterialApp.router(
               routerConfig: router,
-              locale: locale.flutterLocale,
-              supportedLocales: AppLocaleUtils.supportedLocales,
+              locale: zhLocale,
+              supportedLocales: MuseZh.supportedLocales,
               localizationsDelegates: GlobalMaterialLocalizations.delegates,
               debugShowCheckedModeBanner: false,
               themeMode: theme.themeMode,
               theme: theme.lightTheme(null),
               darkTheme: theme.darkTheme(null),
-              title: Constants.appName,
+              title: museZh(Constants.appName),
               builder: (context, routed) {
                 final theme = Theme.of(context);
                 // 1.17.0 R19: no pages while the window is hidden in the tray (Windows)
                 Widget child = MuseHiddenRelease(child: routed ?? const SizedBox());
+                // 1.35.2：简繁切换（系统语言变了）时页面整体重建，常量文字也换成新字形
+                child = KeyedSubtree(key: ValueKey(zhLocale), child: child);
                 // 1.18.0 P6: 动效档位给所有页面；「关闭」同时告诉 Flutter 自带控件不做动画
                 child = museWrapMotion(context, motionLevel, child);
                 // 1.28.0：全应用文字的行间距均分到字上下（默认按字体上下度量比例分，中文 + 拉丁混排会偏上或偏下）
@@ -275,6 +279,13 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
 
   void setupStateListener(WidgetRef ref) {
     final appLifecycleState = useAppLifecycleState();
+
+    // 1.35.2 第二批 #7：系统语言改了（如切到繁体中文）就重定简繁
+    useEffect(() {
+      final observer = MuseZhLocaleObserver(() => ref.read(museZhLocaleProvider.notifier).syncWithSystem());
+      WidgetsBinding.instance.addObserver(observer);
+      return () => WidgetsBinding.instance.removeObserver(observer);
+    }, const []);
 
     useEffect(() {
       loggy.info("current app state");

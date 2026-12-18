@@ -14,6 +14,7 @@ import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hiddify/core/localization/zh_hant.dart' show museZh;
 
 /// 箭头的形状。
 enum SignalArrowKind {
@@ -184,7 +185,7 @@ class SignalArrowState extends ConsumerState<SignalArrow> with WidgetsBindingObs
     };
     // 1.35.2 第二批 #6：读屏读中文状态（在已有中文总述的按钮里会被父级合并掉，不重复念）
     return Semantics(
-      label: museSignalArrowLabel(live: live),
+      label: museZh(museSignalArrowLabel(live: live)),
       excludeSemantics: true,
       child: RepaintBoundary(
         child: CustomPaint(painter: _PaintCounter(), child: body),

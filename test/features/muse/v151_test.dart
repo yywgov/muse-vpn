@@ -226,7 +226,7 @@ void _expectCentred(WidgetTester tester, Finder control, int count) {
     expect(seg.width, moreOrLessEquals(segs.first.width, epsilon: 1), reason: 'segment $i same width');
     expect(seg.top - box.top, moreOrLessEquals(MuseSpace.s4, epsilon: 0.5), reason: 'top inset');
     expect(box.bottom - seg.bottom, moreOrLessEquals(MuseSpace.s4, epsilon: 0.5), reason: 'bottom inset');
-    final text = tester.getRect(find.descendant(of: find.descendant(of: control, matching: find.byKey(museSegmentKey(i))), matching: find.byType(Text)));
+    final text = tester.getRect(find.descendant(of: find.descendant(of: control, matching: find.byKey(museSegmentKey(i))), matching: find.byWidgetPredicate((w) => w is Text)));
     expect(text.center.dx, moreOrLessEquals(seg.center.dx, epsilon: 1), reason: 'segment $i label centred horizontally');
     expect(text.center.dy, moreOrLessEquals(seg.center.dy, epsilon: 1), reason: 'segment $i label centred vertically');
     expect(text.left, greaterThanOrEqualTo(seg.left - 0.5));

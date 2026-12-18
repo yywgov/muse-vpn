@@ -6,6 +6,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:hiddify/core/localization/zh_hant.dart' show museZh;
 import 'package:hiddify/features/muse/data/chuanyun_platform.dart';
 import 'package:hiddify/features/muse/logic/error_text.dart' show museUserText;
 
@@ -43,8 +44,11 @@ String museWindowsToastScript(String title, String text, {String appId = _powers
 /// Shows a system notification; never throws.
 /// 1.35.2：标题与正文先经中文映射层（纯英文的错误换成中文说明；含节点名等的中文句子不动）。
 Future<void> museNotify({required int id, required String title, required String text}) async {
-  final shownTitle = museUserText(title, error: false);
-  final shownText = museUserText(text, error: false);
+  var shownTitle = museUserText(title, error: false);
+  var shownText = museUserText(text, error: false);
+  // 1.35.2 第二批 #7：系统语言是繁体中文时通知也显示繁体（Android 原生侧 ChuanyunZh 同样会转，重复转换结果不变）
+  shownTitle = museZh(shownTitle);
+  shownText = museZh(shownText);
   try {
     if (Platform.isAndroid) {
       await ChuanyunPlatform.showAlert(id: id, title: shownTitle, text: shownText);

@@ -8,7 +8,8 @@
 
 import 'dart:io';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart' show MuseSidebar;
@@ -303,7 +304,7 @@ class _CaptionButtonState extends State<_CaptionButton> {
     final family = widget.glyphFamily;
     return Semantics(
       button: true,
-      label: widget.tooltip,
+      label: museZh(widget.tooltip),
       // no Tooltip: the bar sits above the app's Navigator, outside any Overlay
       child: MouseRegion(
         onEnter: (_) => setState(() => _hover = true),

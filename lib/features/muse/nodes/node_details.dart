@@ -127,7 +127,7 @@ Future<void> _showMuseNodeDetails(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SelectableText(name, style: MuseType.title(sheetContext)),
+              SelectableText(museZh(name), style: MuseType.title(sheetContext)),
               const SizedBox(height: MuseSpace.s12),
               for (final (k, v) in rows)
                 Padding(
@@ -148,7 +148,7 @@ Future<void> _showMuseNodeDetails(
                   padding: const EdgeInsets.all(MuseSpace.s12),
                   decoration: BoxDecoration(color: MusePalette.red.withValues(alpha: 0.08), borderRadius: MuseRadius.smallAll),
                   constraints: const BoxConstraints(maxHeight: 140),
-                  child: SingleChildScrollView(child: SelectableText(invalidError, style: MuseType.caption(sheetContext))),
+                  child: SingleChildScrollView(child: SelectableText(museZh(invalidError), style: MuseType.caption(sheetContext))),
                 ),
                 const SizedBox(height: MuseSpace.s8),
                 OutlinedButton.icon(

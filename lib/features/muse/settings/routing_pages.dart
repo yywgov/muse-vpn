@@ -272,7 +272,7 @@ Future<void> showMuseBlockedHostsSheet(BuildContext context) => showMuseSnapShee
               title: Text(h, maxLines: 1, overflow: TextOverflow.ellipsis),
               trailing: IconButton(
                 key: ValueKey('blocked_host_delete_$h'),
-                tooltip: '取消屏蔽',
+                tooltip: museZh('取消屏蔽'),
                 icon: const Icon(Icons.delete_outlined),
                 onPressed: () => ref.read(MusePrefs.blockedHosts.notifier).update(museBlockedHostsToRaw([for (final x in hosts) if (x != h) x])),
               ),
@@ -315,7 +315,7 @@ class MusePresetsPage extends HookConsumerWidget {
               onChanged: (v) => query.value = v,
               textInputAction: TextInputAction.search,
               decoration: InputDecoration(
-                hintText: '搜索，如 YouTube、github.com',
+                hintText: museZh('搜索，如 YouTube、github.com'),
                 prefixIcon: const Icon(Icons.search_outlined),
                 filled: true,
                 fillColor: mt.card,
@@ -420,7 +420,7 @@ class MuseNodeRulesPage extends HookConsumerWidget {
 
     return MuseScaffold(
       title: '指定节点',
-      actions: [IconButton(key: const ValueKey('node_rule_add'), tooltip: '添加', icon: const Icon(Icons.add_outlined), onPressed: () => edit())],
+      actions: [IconButton(key: const ValueKey('node_rule_add'), tooltip: museZh('添加'), icon: const Icon(Icons.add_outlined), onPressed: () => edit())],
       body: MuseGroupedBody(
         children: [
           MuseSection(
@@ -437,7 +437,7 @@ class MuseNodeRulesPage extends HookConsumerWidget {
                   subtitleMaxLines: 4,
                   trailing: IconButton(
                     key: ValueKey('node_rule_delete_$i'),
-                    tooltip: '删除',
+                    tooltip: museZh('删除'),
                     icon: const Icon(Icons.delete_outlined),
                     onPressed: () => save([...rules]..removeAt(i)),
                   ),
@@ -474,7 +474,7 @@ class MuseRemoteRuleSetsPage extends HookConsumerWidget {
 
     return MuseScaffold(
       title: '远程规则集',
-      actions: [IconButton(key: const ValueKey('remote_set_add'), tooltip: '添加', icon: const Icon(Icons.add_outlined), onPressed: add)],
+      actions: [IconButton(key: const ValueKey('remote_set_add'), tooltip: museZh('添加'), icon: const Icon(Icons.add_outlined), onPressed: add)],
       body: MuseGroupedBody(
         children: [
           MuseSection(
@@ -489,7 +489,7 @@ class MuseRemoteRuleSetsPage extends HookConsumerWidget {
                   subtitle: '${museOutboundTitle(sets[i].outbound)} · ${Uri.tryParse(sets[i].url)?.host ?? ''}',
                   trailing: IconButton(
                     key: ValueKey('remote_set_delete_$i'),
-                    tooltip: '删除',
+                    tooltip: museZh('删除'),
                     icon: const Icon(Icons.delete_outlined),
                     onPressed: () => save([...sets]..removeAt(i)),
                   ),
@@ -532,11 +532,11 @@ class MuseRuleTesterPage extends HookConsumerWidget {
               maxLines: 5,
               keyboardType: TextInputType.multiline,
               decoration: InputDecoration(
-                hintText: '输入网址或域名，如 chatgpt.com；可一次粘贴多个',
+                hintText: museZh('输入网址或域名，如 chatgpt.com；可一次粘贴多个'),
                 filled: true,
                 fillColor: mt.card,
                 border: const OutlineInputBorder(borderRadius: MuseRadius.cardAll, borderSide: BorderSide.none),
-                suffixIcon: IconButton(key: const ValueKey('rule_test_go'), tooltip: '开始测试', icon: const Icon(Icons.arrow_forward_outlined), onPressed: run),
+                suffixIcon: IconButton(key: const ValueKey('rule_test_go'), tooltip: museZh('开始测试'), icon: const Icon(Icons.arrow_forward_outlined), onPressed: run),
               ),
             ),
           ),
@@ -604,7 +604,7 @@ Future<void> showMuseQuickRulesSheet(BuildContext context) => showMuseSnapSheet<
               title: Text(r.host, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(r.way.title),
               trailing: IconButton(
-                tooltip: '删除',
+                tooltip: museZh('删除'),
                 icon: const Icon(Icons.delete_outlined),
                 onPressed: () => ref.read(MusePrefs.quickRules.notifier).update(museQuickRulesToRaw(museRemoveQuickRule(rules, r.host))),
               ),

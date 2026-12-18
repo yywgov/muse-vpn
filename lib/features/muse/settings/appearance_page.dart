@@ -87,9 +87,9 @@ class MuseAccentPicker extends ConsumerWidget {
         Semantics(
           button: true,
           selected: selected,
-          label: '主题色 $label',
+          label: museZh('主题色 $label'),
           child: Tooltip(
-            message: label,
+            message: museZh(label),
             excludeFromSemantics: true,
             child: InkWell(
             key: key,
@@ -144,7 +144,7 @@ class MuseAccentPicker extends ConsumerWidget {
                 ),
               Semantics(
                 button: true,
-                label: '自定义主题色',
+                label: museZh('自定义主题色'),
                 child: InkWell(
                   key: const ValueKey('accent_add_custom'),
                   customBorder: const CircleBorder(),

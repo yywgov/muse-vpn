@@ -2,7 +2,8 @@
 // then). Level filter, search, pause, copy and a redacted export. At most 1000 lines in memory.
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/activity/activity_page.dart' show museActivityTitle;
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -57,12 +58,12 @@ class MuseLogsPage extends HookConsumerWidget {
       actions: [
         IconButton(
           key: const ValueKey('logs_pause'),
-          tooltip: paused.value == null ? '暂停' : '继续',
+          tooltip: museZh(paused.value == null ? '暂停' : '继续'),
           icon: Icon(paused.value == null ? Icons.pause_outlined : Icons.play_arrow_outlined),
           onPressed: capture ? () => paused.value = paused.value == null ? List.of(live) : null : null,
         ),
         IconButton(
-          tooltip: '复制',
+          tooltip: museZh('复制'),
           icon: const Icon(Icons.copy_outlined),
           onPressed: lines.isEmpty
               ? null
@@ -72,7 +73,7 @@ class MuseLogsPage extends HookConsumerWidget {
                 },
         ),
         IconButton(
-          tooltip: '导出',
+          tooltip: museZh('导出'),
           icon: const Icon(Icons.save_alt_outlined),
           onPressed: lines.isEmpty ? null : () => museSaveTextFile(context, 'chuanyun-logs.txt', museLogExportText(lines)),
         ),
@@ -109,7 +110,7 @@ class MuseLogsPage extends HookConsumerWidget {
                 const SizedBox(height: MuseSpace.s8),
                 TextField(
                   key: const ValueKey('logs_search'),
-                  decoration: const InputDecoration(prefixIcon: Icon(Icons.search_outlined), hintText: '搜索日志', isDense: true),
+                  decoration: InputDecoration(prefixIcon: Icon(Icons.search_outlined), hintText: museZh('搜索日志'), isDense: true),
                   onChanged: (v) => query.value = v,
                 ),
               ],

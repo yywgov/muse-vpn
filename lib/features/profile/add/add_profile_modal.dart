@@ -2,7 +2,8 @@ import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -280,7 +281,7 @@ class AddProfileManual extends HookConsumerWidget {
                           value: updateInterval.value,
                           max: 96,
                           divisions: 96,
-                          label: updateInterval.value.round().toString(),
+                          label: museZh(updateInterval.value.round().toString()),
                           onChanged: (double value) => updateInterval.value = value,
                         ),
                       ),

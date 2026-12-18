@@ -14,7 +14,8 @@ import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/data/quick_rules_provider.dart';
 import 'package:hiddify/features/muse/logic/quick_rules.dart';
 import 'dart:ui' show FontFeature;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/activity/activity_page.dart' show museActivityTitle;
@@ -91,10 +92,10 @@ class MuseConnectionsPage extends HookConsumerWidget {
           itemBuilder: (_) => [for (final s in MuseConnSort.values) PopupMenuItem(value: s, child: Text('按${s.title}'))],
         ),
         if (tab.value == 0)
-          IconButton(key: const ValueKey('conn_close_all'), tooltip: '关闭全部', icon: const Icon(Icons.clear_all_outlined), onPressed: live.isEmpty ? null : closeAll)
+          IconButton(key: const ValueKey('conn_close_all'), tooltip: museZh('关闭全部'), icon: const Icon(Icons.clear_all_outlined), onPressed: live.isEmpty ? null : closeAll)
         else
           IconButton(
-            tooltip: '清空',
+            tooltip: museZh('清空'),
             icon: const Icon(Icons.delete_sweep_outlined),
             onPressed: history.length == 0
                 ? null
@@ -131,7 +132,7 @@ class MuseConnectionsPage extends HookConsumerWidget {
                   index: 2,
                   child: TextField(
                     key: const ValueKey('conn_search'),
-                    decoration: const InputDecoration(prefixIcon: Icon(Icons.search_outlined), hintText: '搜索主机、规则、节点或进程', isDense: true),
+                    decoration: InputDecoration(prefixIcon: Icon(Icons.search_outlined), hintText: museZh('搜索主机、规则、节点或进程'), isDense: true),
                     onChanged: (v) => query.value = v,
                   ),
                 ),
@@ -332,7 +333,7 @@ Future<void> showMuseConnDetail(BuildContext context, WidgetRef ref, MuseConn c,
               title: k,
               trailing: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: MuseSize.sideColumn - MuseSize.labelColumnWide),
-                child: SelectableText(v, textAlign: TextAlign.end, style: MuseTextLevel.secondary.style(ctx)),
+                child: SelectableText(museZh(v), textAlign: TextAlign.end, style: MuseTextLevel.secondary.style(ctx)),
               ),
             );
       return ListView(
@@ -566,10 +567,10 @@ class MuseConnAppIcon extends ConsumerWidget {
     final px = (MuseSize.appIcon * MediaQuery.devicePixelRatioOf(context)).round();
     final fallback = Icon(app.package != null ? Icons.android_outlined : Icons.terminal_outlined, size: MuseSize.appIcon, color: scheme.onSurfaceVariant);
     final pkg = app.package;
-    if (pkg == null) return Semantics(label: app.name, child: fallback);
+    if (pkg == null) return Semantics(label: museZh(app.name), child: fallback);
     final icon = ref.watch(museAppIconProvider(pkg)).valueOrNull;
     return Semantics(
-      label: app.name,
+      label: museZh(app.name),
       child: icon == null
           ? fallback
           : ClipOval(

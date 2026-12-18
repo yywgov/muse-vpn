@@ -110,7 +110,7 @@ void main() {
       final glyph = tester.getRect(find.descendant(of: find.byKey(const ValueKey('home_connect_switch')), matching: find.byType(Icon)));
       final btnInk = shot.ink(glyph)!;
       final pick = tester.getRect(find.byKey(const ValueKey('home_board_node_pick')));
-      final name = tester.getRect(find.descendant(of: find.byKey(const ValueKey('home_board_node_pick')), matching: find.byType(Text)).last);
+      final name = tester.getRect(find.descendant(of: find.byKey(const ValueKey('home_board_node_pick')), matching: find.byWidgetPredicate((w) => w is Text)).last);
       final nameInk = shot.ink(name.inflate(1))!;
       final arrow = tester.getRect(find.descendant(of: find.byKey(const ValueKey('home_board_node_pick')), matching: find.byType(SignalArrow)));
       final arrowInk = shot.ink(arrow)!;

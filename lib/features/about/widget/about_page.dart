@@ -13,7 +13,8 @@
 // 1.11.0: 设置 › 备份与同步 is gone; 导出配置 / 导入配置 are two small links at the bottom, next to
 // 开源许可 (same backup file as before; old backups still import).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:go_router/go_router.dart';
@@ -185,7 +186,7 @@ class AboutPage extends HookConsumerWidget {
                       const Gap(MuseSpace.s4),
                       Semantics(
                         button: idle,
-                        label: idle ? '检查更新' : null,
+                        label: museZh(idle ? '检查更新' : null),
                         child: InkWell(
                           key: const ValueKey('about_check_update'),
                           borderRadius: MuseRadius.smallAll,

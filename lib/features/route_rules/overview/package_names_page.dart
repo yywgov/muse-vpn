@@ -2,7 +2,8 @@ import 'package:dartx/dartx.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/widget/muse_skeleton.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:gap/gap.dart';
 import 'package:hiddify/core/localization/translations.dart';
@@ -115,7 +116,7 @@ class PackageNamesPage extends HookConsumerWidget {
                 onChanged: (value) => searchQuery.value = value.trim(),
                 autofocus: true,
                 decoration: InputDecoration(
-                  hintText: "${localizations.searchFieldLabel}...",
+                  hintText: museZh("${localizations.searchFieldLabel}..."),
                   isDense: true,
                   filled: false,
                   border: InputBorder.none,
@@ -132,7 +133,7 @@ class PackageNamesPage extends HookConsumerWidget {
                   isSearching.value = false;
                 },
                 icon: const Icon(Icons.close_outlined),
-                tooltip: localizations.cancelButtonLabel,
+                tooltip: museZh(localizations.cancelButtonLabel),
               ),
               bottom: chips,
             )
@@ -142,7 +143,7 @@ class PackageNamesPage extends HookConsumerWidget {
                 IconButton(
                   icon: const Icon(Icons.search_outlined),
                   onPressed: () => isSearching.value = true,
-                  tooltip: localizations.searchFieldLabel,
+                  tooltip: museZh(localizations.searchFieldLabel),
                 ),
                 MusePopupMenuButton<void>(
                   icon: const Icon(Icons.more_vert_outlined),
@@ -180,7 +181,7 @@ class PackageNamesPage extends HookConsumerWidget {
                       if (outside) ...[
                         const Gap(4),
                         Tooltip(
-                          message: appBasedRouting.outsideVpn,
+                          message: museZh(appBasedRouting.outsideVpn),
                           child: Icon(Icons.remove_moderator_outlined, size: MuseIconSize.tiny, color: markColor),
                         ),
                       ],

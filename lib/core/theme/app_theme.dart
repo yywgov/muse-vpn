@@ -186,7 +186,7 @@ class AppTheme {
       navigationBarTheme: _navBar(s),
       navigationRailTheme: _rail(s),
       dividerTheme: DividerThemeData(color: s.outlineVariant, thickness: MuseSize.hairline, space: MuseSize.hairline),
-      fontFamily: fontFamily,
+      fontFamily: _family,
       fontFamilyFallback: fontFallback,
       pageTransitionsTheme: _transitions,
       extensions: const <ThemeExtension<dynamic>>{ConnectionButtonTheme.light},

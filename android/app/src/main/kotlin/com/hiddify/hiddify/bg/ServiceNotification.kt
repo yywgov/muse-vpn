@@ -126,7 +126,7 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
         lastText = null
         service.startForeground(
             notificationId, notificationBuilder
-                .setContentTitle(profileName.takeIf { it.isNotBlank() } ?: service.getString(R.string.app_name))
+                .setContentTitle(ChuanyunZh.t(profileName).takeIf { it.isNotBlank() } ?: service.getString(R.string.app_name))
                 .setContentText(service.getString(contentTextId)).build()
         )
     }
@@ -158,8 +158,9 @@ class ServiceNotification(private val status: MutableLiveData<Status>, private v
 
     /** 穿云: 「已连接 · 自动最快 · 节点」 under the profile name; no speed (it was always 0 and confusing). */
     fun updateStatus(status: SystemInfo) {
-        val content = ChuanyunLabels.notificationText(status.current_outbound)
-        val title = status.current_profile.ifBlank { activeTitle ?: service.getString(R.string.app_name) }
+        // 穿云 1.35.2：繁体系统显示繁体（ChuanyunZh）
+        val content = ChuanyunZh.t(ChuanyunLabels.notificationText(status.current_outbound))
+        val title = ChuanyunZh.t(status.current_profile.ifBlank { activeTitle ?: service.getString(R.string.app_name) })
         val text = "$title\n$content"
         if (text == lastText) return
         lastText = text

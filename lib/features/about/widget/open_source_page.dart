@@ -4,7 +4,8 @@
 // 「上游项目 Hiddify」 sits in 许可与源代码. The font licence files (assets/fonts/OFL-*.txt) stay bundled.
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/utils/utils.dart';

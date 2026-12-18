@@ -21,11 +21,14 @@ object ChuanyunAlerts {
     const val ID_SUBSCRIPTION = 2102
     const val ID_REVOKED = 2103
 
-    fun show(context: Context, id: Int, title: String, text: String) {
+    fun show(context: Context, id: Int, rawTitle: String, rawText: String) {
+        // 穿云 1.35.2：繁体系统显示繁体
+        val title = ChuanyunZh.t(rawTitle)
+        val text = ChuanyunZh.t(rawText)
         val nm = Application.notification
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             nm.createNotificationChannel(
-                NotificationChannel(CHANNEL, "提醒", NotificationManager.IMPORTANCE_DEFAULT)
+                NotificationChannel(CHANNEL, ChuanyunZh.t("提醒"), NotificationManager.IMPORTANCE_DEFAULT)
             )
         }
         val flags = PendingIntent.FLAG_UPDATE_CURRENT or

@@ -259,7 +259,7 @@ class _Tile extends ConsumerWidget {
                   // 1.20.0: a short title (「网速」) leaves the rest of the row to the trailing caption,
                   // so 「↑ 1.0 KB/s」 is not cut at 800 px; a long title still keeps its share
                   final tp = TextPainter(
-                    text: TextSpan(text: title, style: titleStyle),
+                    text: TextSpan(text: museZh(title), style: titleStyle),
                     textDirection: TextDirection.ltr,
                     textScaler: MediaQuery.textScalerOf(context),
                     maxLines: 1,

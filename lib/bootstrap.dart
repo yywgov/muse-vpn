@@ -47,6 +47,7 @@ import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:path/path.dart' as p;
 import 'package:hiddify/features/muse/data/crash_recorder.dart';
+import 'package:hiddify/core/localization/zh_hant.dart' show MuseZh;
 
 /// 1.11.0 冷启动: jobs deferred until the first frame is on screen.
 final museAfterFirstFrame = <Future<void> Function()>[];
@@ -56,6 +57,8 @@ final museColdStart = Stopwatch();
 
 Future<void> lazyBootstrap(WidgetsBinding widgetsBinding, Environment env) async {
   museColdStart.start();
+  // 1.35.2 第二批 #7：按系统语言定简繁（繁体中文 zh-Hant / TW / HK / MO 显示繁体）
+  MuseZh.syncWithSystem();
   if (!kIsWeb) {
     FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   }

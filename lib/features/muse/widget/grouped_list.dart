@@ -1,7 +1,8 @@
 // 穿云 - shared presentation widgets (1.3.0: built on muse_tokens.dart).
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/theme/app_theme.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
@@ -386,7 +387,7 @@ class MuseInfoButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Semantics(
     button: true,
-    label: open ? '收起说明' : '说明',
+    label: museZh(open ? '收起说明' : '说明'),
     child: InkResponse(
       onTap: onTap,
       radius: MuseIconSize.small,

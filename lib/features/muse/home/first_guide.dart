@@ -3,7 +3,8 @@
 // 添加订阅后弹「订阅已添加」：测速并选最快 → 连接（1.35.2 第二批 #5）。不读剪贴板、不联网、无计时器。
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';

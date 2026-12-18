@@ -8,6 +8,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
+import 'package:hiddify/core/localization/zh_hant.dart' show museZh;
 
 /// Shows its [child] (a group of [MuseSkeletonBox]es) after [MuseMotion.skeletonDelay], fading in once.
 class MuseSkeleton extends StatefulWidget {
@@ -111,7 +112,7 @@ class MuseSkeletonState extends State<MuseSkeleton> with SingleTickerProviderSta
 
   @override
   Widget build(BuildContext context) => Semantics(
-    label: '加载中',
+    label: museZh('加载中'),
     child: ExcludeSemantics(
       child: FadeTransition(opacity: CurvedAnimation(parent: _c, curve: MuseMotion.curve), child: widget.child),
     ),

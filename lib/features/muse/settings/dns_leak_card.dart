@@ -1,7 +1,8 @@
 // 穿云 1.15.0 R20 - 诊断里的「DNS 泄漏检测」：点按「开始检测」才发一次请求，结果与失败都用中文显示。
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/muse/data/port_override.dart';

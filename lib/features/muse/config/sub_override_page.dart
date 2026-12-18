@@ -5,7 +5,8 @@
 
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
@@ -89,7 +90,7 @@ class MuseSubOverridePage extends HookConsumerWidget {
                   title: o.rules[i].value,
                   subtitle: '${o.rules[i].match.label} → ${o.rules[i].target.label}',
                   trailing: IconButton(
-                    tooltip: '删除',
+                    tooltip: museZh('删除'),
                     icon: Icon(Icons.delete_outlined, size: MuseIconSize.small, color: mt.text2),
                     onPressed: () => save(o.copyWith(rules: [...o.rules]..removeAt(i))),
                   ),
@@ -115,7 +116,7 @@ class MuseSubOverridePage extends HookConsumerWidget {
                   title: o.groups[i].name,
                   subtitle: '${o.groups[i].urlTest ? '自动选择' : '手动选择'}${o.groups[i].filter.isEmpty ? ' · 全部节点' : ' · ${o.groups[i].filter}'}',
                   trailing: IconButton(
-                    tooltip: '删除',
+                    tooltip: museZh('删除'),
                     icon: Icon(Icons.delete_outlined, size: MuseIconSize.small, color: mt.text2),
                     onPressed: () => save(o.copyWith(groups: [...o.groups]..removeAt(i))),
                   ),
@@ -159,7 +160,7 @@ class _NodesSection extends HookWidget {
             minLines: 2,
             maxLines: 6,
             style: MuseType.caption(context),
-            decoration: const InputDecoration(hintText: 'vless://…'),
+            decoration: InputDecoration(hintText: museZh('vless://…')),
           ),
         ),
         MuseTile(
@@ -201,7 +202,7 @@ class MuseOverrideJsonPage extends HookConsumerWidget {
                   minLines: 6,
                   maxLines: 20,
                   style: MuseType.caption(context),
-                  decoration: InputDecoration(errorText: error.value),
+                  decoration: InputDecoration(errorText: museZh(error.value)),
                 ),
               ),
               MuseTile(
@@ -269,19 +270,19 @@ class _RuleDialog extends HookWidget {
             DropdownButtonFormField<MuseOverrideMatch>(
               key: const ValueKey('override_rule_match'),
               initialValue: match.value,
-              decoration: const InputDecoration(labelText: '匹配'),
+              decoration: InputDecoration(labelText: museZh('匹配')),
               items: [for (final m in MuseOverrideMatch.values) DropdownMenuItem(value: m, child: Text(m.label))],
               onChanged: (v) => match.value = v ?? match.value,
             ),
             TextField(
               key: const ValueKey('override_rule_value'),
               controller: c,
-              decoration: const InputDecoration(labelText: '内容', hintText: '如 example.com 或 1.2.3.0/24'),
+              decoration: InputDecoration(labelText: museZh('内容'), hintText: museZh('如 example.com 或 1.2.3.0/24')),
             ),
             DropdownButtonFormField<MuseOverrideTarget>(
               key: const ValueKey('override_rule_target'),
               initialValue: target.value,
-              decoration: const InputDecoration(labelText: '去向'),
+              decoration: InputDecoration(labelText: museZh('去向')),
               items: [for (final t in MuseOverrideTarget.values) DropdownMenuItem(value: t, child: Text(t.label))],
               onChanged: (v) => target.value = v ?? target.value,
             ),
@@ -319,11 +320,11 @@ class _GroupDialog extends HookWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(key: const ValueKey('override_group_name'), controller: name, decoration: const InputDecoration(labelText: '名称')),
+            TextField(key: const ValueKey('override_group_name'), controller: name, decoration: InputDecoration(labelText: museZh('名称'))),
             TextField(
               key: const ValueKey('override_group_filter'),
               controller: filter,
-              decoration: const InputDecoration(labelText: '节点筛选（正则，可留空）', hintText: '如 香港|HK'),
+              decoration: InputDecoration(labelText: museZh('节点筛选（正则，可留空）'), hintText: museZh('如 香港|HK')),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

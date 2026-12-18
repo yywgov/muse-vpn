@@ -13,7 +13,8 @@ import 'package:hiddify/features/muse/logic/node_history.dart' show MuseNodeQual
 import 'package:hiddify/features/muse/data/port_override.dart';
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -337,7 +338,7 @@ class MuseDeskToolRow extends ConsumerWidget {
                     ? const SizedBox.shrink()
                     : Semantics(
                         button: true,
-                        label: '切换订阅，当前 $summary',
+                        label: museZh('切换订阅，当前 $summary'),
                         excludeSemantics: true,
                         child: Material(
                           type: MaterialType.transparency,
@@ -385,7 +386,7 @@ class MuseDeskToolRow extends ConsumerWidget {
               ),
             IconButton(
               key: const ValueKey('home_edit_button'),
-              tooltip: '编辑首页',
+              tooltip: museZh('编辑首页'),
               icon: const Icon(Icons.edit_outlined),
               onPressed: () => showMuseTileEditor(context),
             ),

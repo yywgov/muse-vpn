@@ -3,7 +3,8 @@
 // was removed; 按需运行 now lives on 设置 › 启动与断线 › Wi‑Fi 规则 (wifi_mode_page.dart).
 // Part of 穿云 (GPLv3).
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';

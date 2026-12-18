@@ -1,7 +1,8 @@
 // 穿云 - shared bits for the Shadowrocket-style screens.
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
@@ -208,7 +209,7 @@ class _MuseMaskedUrlState extends State<MuseMaskedUrl> {
       ),
       IconButton(
         key: const ValueKey('masked_url_toggle'),
-        tooltip: _shown ? '隐藏' : '显示完整链接',
+        tooltip: museZh(_shown ? '隐藏' : '显示完整链接'),
         iconSize: MuseIconSize.small,
         visualDensity: VisualDensity.compact,
         icon: Icon(_shown ? Icons.visibility_off_outlined : Icons.visibility_outlined),

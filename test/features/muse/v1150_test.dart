@@ -72,7 +72,7 @@ void main() {
     test('DNS 页有按钮，只在点按时调用，中文提示', () {
       final s = _src('lib/features/muse/activity/dns_view.dart');
       expect(s, contains("ValueKey('dns_flush_cache')"));
-      expect(s, contains("tooltip: '清空 DNS 缓存'"));
+      expect(s, contains("tooltip: museZh('清空 DNS 缓存')"));
       expect(s, contains('清空失败，内核暂不可用'));
       expect(s, contains('连接后才能清空 DNS 缓存'));
     });

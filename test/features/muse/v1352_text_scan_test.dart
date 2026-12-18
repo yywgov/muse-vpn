@@ -5,9 +5,9 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/features/muse/logic/error_text.dart';
 
-/// 出现在这些位置的字面量算用户可见
+/// 出现在这些位置的字面量算用户可见（1.35.2 #7：外面包了 museZh(…) 的同样算）
 final _context = RegExp(
-  r'''(?:\bText|SelectableText|TextSpan\(text:|showErrorToast|showInfoToast|showSuccessToast|showAlert\([^)]*?(?:title|text):|tooltip:|labelText:|hintText:|helperText:|errorText:|semanticsLabel:|semanticLabel:|\btitle:|\bsubtitle:|\blabel:|\bmessage:|\bhint:|MuseErrorText|MuseFriendlyError|MuseConfigIssue|CustomToast\.\w+|showCustomAlert\w*)\s*\(?\s*(?:const\s+)?(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")''',
+  r'''(?:\bText|SelectableText|TextSpan\(text:|showErrorToast|showInfoToast|showSuccessToast|showAlert\([^)]*?(?:title|text):|tooltip:|labelText:|hintText:|helperText:|errorText:|semanticsLabel:|semanticLabel:|\btitle:|\bsubtitle:|\blabel:|\bmessage:|\bhint:|MuseErrorText|MuseFriendlyError|MuseConfigIssue|CustomToast\.\w+|showCustomAlert\w*)\s*\(?\s*(?:museZh\(\s*)?(?:const\s+)?(?:'((?:[^'\\\n]|\\.)*)'|"((?:[^"\\\n]|\\.)*)")''',
 );
 
 String _stripComments(String src) => src

@@ -2,7 +2,8 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:hiddify/features/muse/data/secure_screen.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter/services.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';

@@ -241,7 +241,7 @@ void main() {
     test('检查更新 lives on 关于 (no separate update page)', () {
       final about = File('lib/features/about/widget/about_page.dart').readAsStringSync();
       // 1.10.0: tapping the version line checks; a new version's dialog carries its 更新内容
-      expect(about, contains("label: idle ? '检查更新' : null"));
+      expect(about, contains("label: museZh(idle ? '检查更新' : null)"));
       expect(about, contains('onTap: idle ? checkUpdate : null'));
       expect(about, contains('notes: updater.lastNotes'));
     });

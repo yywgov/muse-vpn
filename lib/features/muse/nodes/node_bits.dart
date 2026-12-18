@@ -12,7 +12,7 @@ class MuseProtocolTag extends StatelessWidget {
   /// laid-out width at the current text scale
   static double widthOf(BuildContext context, String text) {
     final tp = TextPainter(
-      text: TextSpan(text: text, style: MuseType.caption(context)),
+      text: TextSpan(text: museZh(text), style: MuseType.caption(context)),
       textDirection: TextDirection.ltr,
       textScaler: MediaQuery.textScalerOf(context),
       maxLines: 1,

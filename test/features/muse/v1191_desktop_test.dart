@@ -297,7 +297,7 @@ void main() {
       expect((button.dy - block.dy).abs(), lessThan(8));
       expect(t.getSize(find.byKey(const ValueKey('home_connect_press'))).width, MuseDesk.startButton);
       // 1.35.0：卡内节点行删去（去重），节点名在出发板「节点」行（headline 17）
-      final name = t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('home_board_node_pick')), matching: find.byType(Text)).last);
+      final name = t.widget<Text>(find.descendant(of: find.byKey(const ValueKey('home_board_node_pick')), matching: find.byWidgetPredicate((w) => w is Text)).last);
       expect(name.style!.fontSize, greaterThanOrEqualTo(16));
       // 换行时不留孤零零的「·」
       expect(find.byKey(const ValueKey('home_status_dot')), findsNothing);
@@ -310,7 +310,7 @@ void main() {
       expect(t.takeException(), isNull);
       // 1.35.0：节点名、订阅名都在出发板的 ⇅ 行里（一行省略）
       for (final k in ['home_board_node_pick', 'home_board_sub_pick']) {
-        final name = t.widget<Text>(find.descendant(of: find.byKey(ValueKey(k)), matching: find.byType(Text)).last);
+        final name = t.widget<Text>(find.descendant(of: find.byKey(ValueKey(k)), matching: find.byWidgetPredicate((w) => w is Text)).last);
         expect(name.maxLines, 1, reason: k);
         expect(name.overflow, TextOverflow.ellipsis, reason: k);
       }

@@ -291,7 +291,7 @@ class MuseHeroCard extends HookConsumerWidget {
     );
     return Semantics(
       container: true,
-      label: '连接',
+      label: museZh('连接'),
       child: KeyedSubtree(key: const ValueKey('home_connect_section'), child: card),
     );
   }
@@ -478,7 +478,7 @@ class MuseStartButtonState extends State<MuseStartButton> {
       button: true,
       toggled: on,
       enabled: onTap != null,
-      label: widget.semanticLabel,
+      label: museZh(widget.semanticLabel),
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
@@ -615,7 +615,7 @@ Widget museMinTapTarget(Widget child, double size) => size >= MuseSize.minTap
       );
 
 /// 1.19.1: [child] with a hover tooltip of [message] (none when null).
-Widget museMaybeTooltip(String? message, Widget child) => message == null ? child : Tooltip(message: message, child: child);
+Widget museMaybeTooltip(String? message, Widget child) => message == null ? child : Tooltip(message: museZh(message), child: child);
 
 /// 1.18.0 P3: the node-name sweep stops after this even if the core never answers.
 const museSwitchSweepTimeout = Duration(seconds: 10);
