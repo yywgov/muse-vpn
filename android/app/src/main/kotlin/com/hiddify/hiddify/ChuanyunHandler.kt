@@ -57,6 +57,8 @@ class ChuanyunHandler : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
     }
 
     private var channel: MethodChannel? = null
+    // 1.35.2 #2：订阅地址加密的系统密钥库通道（ChuanyunSecure）
+    private var secureChannel: MethodChannel? = null
     // 1.15.0 R23: Wi‑Fi 变化事件（只在 Dart 订阅时注册系统回调）
     private var wifiEvents: io.flutter.plugin.common.EventChannel? = null
     private val wifiWatch = com.hiddify.hiddify.bg.ChuanyunWifiWatch { context }
@@ -69,6 +71,8 @@ class ChuanyunHandler : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         channel = MethodChannel(flutterPluginBinding.binaryMessenger, channelName)
         channel!!.setMethodCallHandler(this)
+        secureChannel = MethodChannel(flutterPluginBinding.binaryMessenger, ChuanyunSecure.channelName)
+        secureChannel!!.setMethodCallHandler(ChuanyunSecure)
         wifiEvents = io.flutter.plugin.common.EventChannel(flutterPluginBinding.binaryMessenger, com.hiddify.hiddify.bg.ChuanyunWifiWatch.channelName)
         wifiEvents!!.setStreamHandler(wifiWatch)
         powerEvents = io.flutter.plugin.common.EventChannel(flutterPluginBinding.binaryMessenger, com.hiddify.hiddify.bg.ChuanyunPowerWatch.channelName)
@@ -78,6 +82,8 @@ class ChuanyunHandler : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
         channel?.setMethodCallHandler(null)
         channel = null
+        secureChannel?.setMethodCallHandler(null)
+        secureChannel = null
         wifiEvents?.setStreamHandler(null)
         wifiEvents = null
         wifiWatch.unregister()

@@ -12,6 +12,7 @@ import 'package:hiddify/core/utils/exception_handler.dart';
 import 'package:hiddify/features/muse/logic/compat_profile.dart';
 import 'package:hiddify/features/muse/logic/sub_guard.dart';
 import 'package:hiddify/features/profile/data/profile_data_mapper.dart';
+import 'package:hiddify/features/muse/data/secure_store.dart';
 import 'package:hiddify/features/profile/data/profile_data_source.dart';
 import 'package:hiddify/features/profile/data/profile_parser.dart';
 import 'package:hiddify/features/profile/data/profile_path_resolver.dart';
@@ -153,7 +154,10 @@ class ProfileRepositoryImpl with ExceptionHandler, InfraLogger implements Profil
 
   @override
   TaskEither<ProfileFailure, Unit> upsertRemote(String url, {UserOverride? userOverride, CancelToken? cancelToken, bool force = false}) =>
-      TaskEither.tryCatch(
+      // 1.35.2 #2：地址解不开（系统密钥库打不开）时不去下载、不新建，提示重新导入；订阅本身不动
+      museUrlUnreadable(url)
+          ? TaskEither.left(const ProfileFailure.invalidUrl(museUnreadableHint))
+          : TaskEither.tryCatch(
         () async => await _profileDataSource.getByUrl(url).then((profEntry) => profEntry?.toEntity()),
         ProfileFailure.unexpected,
       ).flatMap((profEntity) {

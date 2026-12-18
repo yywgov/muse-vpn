@@ -9,6 +9,7 @@ import 'package:hiddify/features/muse/data/bundled_rule_sets.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/data/port_override.dart';
 import 'package:hiddify/features/muse/data/rule_set_updater.dart';
+import 'package:hiddify/features/muse/data/secure_store.dart';
 import 'package:hiddify/features/muse/data/muse_prefs_migration.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -229,7 +230,16 @@ Future<void> _bootstrapSteps(ProviderContainer container, Environment env) async
       await museInstallBundledCompatRuleSets(dirs.workingDir.absolute.path);
       if (stamp.isNotEmpty) await prefs.setString(museRuleSetsStampKey, stamp);
     }, timeout: 5000),
-    () => _safeInit("profile repository", () => container.read(profileRepositoryProvider.future)),
+    // 1.35.2 #2：订阅库第一次被读之前先打开密钥库并把旧明文地址迁移成密文（museSecureBoot 不抛错；不可用就照旧明文，下次再试）
+    () => _safeInit("profile repository", () async {
+      final migrated = await museSecureBoot(
+        container.read(sharedPreferencesProvider).requireValue,
+        () => container.read(profileDataSourceProvider).sealPlainUrls(),
+      );
+      if (migrated > 0) Logger.bootstrap.info('sealed $migrated subscription url(s)');
+      if (!MuseSecureStore.ready) Logger.bootstrap.warning('subscription key store not ready: ${MuseSecureStore.lastError}');
+      return container.read(profileRepositoryProvider.future);
+    }),
     () => _safeInit("translations", () => container.read(translationsProvider.future)),
   ]);
 

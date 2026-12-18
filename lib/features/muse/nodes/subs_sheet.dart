@@ -6,6 +6,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
+import 'package:hiddify/features/muse/data/secure_store.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
@@ -423,6 +424,15 @@ class _SubRow extends ConsumerWidget {
                         Text(barText, style: MuseType.caption(context).copyWith(color: bar.warn ? scheme.error : mt.text2)),
                       ],
                     ],
+                  ),
+                ],
+                // 1.35.2 #2：地址解不开（系统密钥库打不开）——订阅照常可用，只提示重新导入
+                if (remote != null && museUrlUnreadable(remote.url)) ...[
+                  const SizedBox(height: MuseSpace.s4),
+                  Text(
+                    museUnreadableHint,
+                    key: ValueKey('subs_url_unreadable_${profile.id}'),
+                    style: MuseType.caption(context).copyWith(color: scheme.error),
                   ),
                 ],
                 if (meta.isNotEmpty) ...[

@@ -1,3 +1,4 @@
+import 'package:hiddify/features/muse/data/secure_store.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
 import 'package:hiddify/features/muse/config/sub_override_page.dart' show MuseSubOverridePage;
@@ -372,7 +373,9 @@ class ProfileActionsMenu extends HookConsumerWidget {
         AdaptiveMenuItem(
           leadingIcon: const Icon(Icons.qr_code_2_outlined),
           title: '二维码分享',
-          onTap: () => showMuseQrDialog(
+          onTap: () => museUrlUnreadable(remote.url)
+              ? _museUnreadableToast(ref)
+              : showMuseQrDialog(
             context,
             title: remote.name,
             data: museSubscriptionQrPayload(remote.url, name: remote.name),
@@ -386,6 +389,7 @@ class ProfileActionsMenu extends HookConsumerWidget {
           leadingIcon: const Icon(Icons.link_outlined),
           title: '复制链接',
           onTap: () async {
+            if (museUrlUnreadable(remote.url)) return _museUnreadableToast(ref);
             final ok = await ref
                 .read(dialogNotifierProvider.notifier)
                 .showConfirmation(
@@ -546,3 +550,10 @@ Future<void> museOpenSubOverride(BuildContext context, ProfileEntity profile) =>
   context,
   rootNavigator: true,
 ).push(MaterialPageRoute<void>(builder: (_) => MuseSubOverridePage(profileId: profile.id, profileName: profile.name)));
+
+/// 1.35.2 #2：地址解不开时，分享 / 复制改为提示重新导入（订阅不删）。
+void _museUnreadableToast(WidgetRef ref) {
+  try {
+    ref.read(inAppNotificationControllerProvider).showErrorToast(museUnreadableHint);
+  } catch (_) {}
+}

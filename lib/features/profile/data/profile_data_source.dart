@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:hiddify/core/db/db.dart';
+import 'package:hiddify/features/muse/data/secure_store.dart';
 import 'package:hiddify/features/profile/model/profile_sort_enum.dart';
 import 'package:hiddify/utils/utils.dart';
 
@@ -16,6 +17,9 @@ abstract interface class ProfileDataSource {
   Future<void> insert(ProfileEntriesCompanion entry);
   Future<void> edit(String id, ProfileEntriesCompanion entry);
   Future<void> deleteById(String id, bool isActive);
+
+  /// 1.35.2 #2：把还是明文的订阅地址加密保存（启动时一次；密钥没就绪就什么都不做）。返回加密了几条。
+  Future<int> sealPlainUrls();
 }
 
 Map<SortMode, OrderingMode> orderMap = {SortMode.ascending: OrderingMode.asc, SortMode.descending: OrderingMode.desc};
@@ -24,25 +28,41 @@ Map<SortMode, OrderingMode> orderMap = {SortMode.ascending: OrderingMode.asc, So
 class ProfileDao extends DatabaseAccessor<Db> with _$ProfileDaoMixin, InfraLogger implements ProfileDataSource {
   ProfileDao(super.db);
 
+  // 1.35.2 #2：订阅地址在库里是加密的（MuseSecureStore）；这一层以上看到的都是明文，写入时在这里加密。
+  static ProfileEntry? _opened(ProfileEntry? e) =>
+      e == null || !MuseSecureStore.isSealed(e.url) ? e : e.copyWith(url: Value(MuseSecureStore.openOrPlaceholder(e.url)));
+
+  // 解不开的占位地址绝不写回库里（会盖掉原来的密文）：这一列不动
+  static ProfileEntriesCompanion _sealed(ProfileEntriesCompanion c) {
+    if (!c.url.present || c.url.value == null) return c;
+    if (museUrlUnreadable(c.url.value)) return c.copyWith(url: const Value.absent());
+    return c.copyWith(url: Value(MuseSecureStore.seal(c.url.value!)));
+  }
+
   @override
   Future<ProfileEntry?> getById(String id) async {
-    return await (profileEntries.select()..where((tbl) => tbl.id.equals(id))).getSingleOrNull();
+    return _opened(await (profileEntries.select()..where((tbl) => tbl.id.equals(id))).getSingleOrNull());
   }
 
   @override
   Future<ProfileEntry?> getByUrl(String url) async {
-    return await (select(profileEntries)
-          ..where((tbl) => tbl.url.like('%$url%'))
-          ..limit(1))
-        .getSingleOrNull();
+    // 加密后不能在 SQL 里比较：逐条解开再比（订阅只有几条）；语义与原来的 LIKE '%url%' 相同
+    final rows = await (select(profileEntries)..where((tbl) => tbl.url.isNotNull())).get();
+    for (final r in rows) {
+      final plain = MuseSecureStore.open(r.url);
+      if (plain != null && plain.contains(url)) return _opened(r);
+    }
+    return null;
   }
 
   @override
   Future<ProfileEntry?> getByName(String name) async {
-    return await (select(profileEntries)
-          ..where((tbl) => tbl.name.equals(name))
-          ..limit(1))
-        .getSingleOrNull();
+    return _opened(
+      await (select(profileEntries)
+            ..where((tbl) => tbl.name.equals(name))
+            ..limit(1))
+          .getSingleOrNull(),
+    );
   }
 
   @override
@@ -51,7 +71,27 @@ class ProfileDao extends DatabaseAccessor<Db> with _$ProfileDaoMixin, InfraLogge
           ..where((tbl) => tbl.active.equals(true))
           ..limit(1))
         .watchSingleOrNull()
+        .map(_opened)
         .distinct();
+  }
+
+  @override
+  Future<int> sealPlainUrls() async {
+    if (!MuseSecureStore.ready) return 0;
+    var n = 0;
+    await transaction(() async {
+      final rows = await (select(profileEntries)..where((tbl) => tbl.url.isNotNull())).get();
+      for (final r in rows) {
+        final url = r.url!;
+        if (url.isEmpty || MuseSecureStore.isSealed(url)) continue;
+        final sealed = MuseSecureStore.seal(url);
+        // 写入前确认能解回原文，才替换明文
+        if (!MuseSecureStore.isSealed(sealed) || MuseSecureStore.open(sealed) != url) continue;
+        await (update(profileEntries)..where((tbl) => tbl.id.equals(r.id))).write(ProfileEntriesCompanion(url: Value(sealed)));
+        n++;
+      }
+    });
+    return n;
   }
 
   @override
@@ -80,7 +120,8 @@ class ProfileDao extends DatabaseAccessor<Db> with _$ProfileDaoMixin, InfraLogge
             ProfilesSort.lastUpdate => (tbl) => OrderingTerm(expression: tbl.lastUpdate, mode: orderMap[sortMode]!),
           },
         ]))
-        .watch();
+        .watch()
+        .map((rows) => [for (final r in rows) _opened(r)!]);
   }
 
   @override
@@ -93,7 +134,7 @@ class ProfileDao extends DatabaseAccessor<Db> with _$ProfileDaoMixin, InfraLogge
       while (await getByName(name.toString()) != null) {
         name.write('${randomInt(0, 9).run()}');
       }
-      await into(profileEntries).insert(entry.copyWith(name: Value(name.toString())));
+      await into(profileEntries).insert(_sealed(entry).copyWith(name: Value(name.toString())));
     });
   }
 
@@ -108,7 +149,7 @@ class ProfileDao extends DatabaseAccessor<Db> with _$ProfileDaoMixin, InfraLogge
       if (entry.active.present && entry.active.value) {
         await update(profileEntries).write(const ProfileEntriesCompanion(active: Value(false)));
       }
-      await (update(profileEntries)..where((tbl) => tbl.id.equals(id))).write(entry);
+      await (update(profileEntries)..where((tbl) => tbl.id.equals(id))).write(_sealed(entry));
     });
   }
 
