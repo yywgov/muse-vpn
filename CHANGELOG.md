@@ -4,6 +4,13 @@
 
 穿云各版本的改动（新在前）。完整说明见 [Releases](https://github.com/yywgov/muse-vpn/releases)。
 
+### 1.35.1 - 2026-12-18
+
+- 导入不能失败（需求 13，规格 §6）：import_rescue 归一 / 识别（YAML、Base64 各变体、各协议链接、JSON 配置、夹杂文字），坏节点跳过并说明原因；下载换 UA 重试；内核拒收时原文重试 + 分半找出能用节点；提示「已导入 N 个，跳过 M 个（原因）」；格式名改中性说法「通用订阅格式 / JSON 配置 / 节点链接」（v1351_import_test）
+- 速度与稳定（需求 18，规格 §7）：冷启动三步并行、连接轮询 25→50→100 ms 退避、多选测速限并发 4、Android 网络变化后有限次退避重连（事件触发，不轮询）、看门狗有限次退避；节点热切换走选择器（v1351_speed_test）
+- 首页去掉底部「编辑首页」入口；浅色下选中节点卡与翻牌格浅底深字（MuseSelectedFace / MuseFlapColors.selected，v1351_test）
+- 二、三级页面统一 1.35 设计语言：MuseSection / 页面层 MuseCard / 订阅卡 / 分流选项卡由平卡细边框改凸起令牌（MuseTheme.raisedDecoration、MuseRelief.raised）；订阅管理「N 天前更新」等 11–12 号小字改 footnote 14；规则编辑、规则列表、TLS 技巧、订阅详情改用 MuseScaffold；规则芯片阴影改 MuseRelief.key（v1351_pages_test：37 页 × 浅深，320 宽、字号 1.3；v1351_pages_scan_test：禁硬编码颜色 / 阴影 / 径向扫描渐变 / 旧小字阶 / 平卡细边框）
+
 ### 1.35.0 - 2026-12-18
 
 - 拟物改版（设计规格 docs/design-1.35.md）：阴影令牌 MuseRelief（凸起 / 按键 / 凹陷 / 浮起，圆角矩形投影垫底）；导航栏 MuseNavBar——手机浮条与电脑侧栏同一套凸起栏 + 凹陷选中格（内阴影），去掉 1.34 Inlet 凹角（修选中块边缘断裂 / 色差），侧栏两段渐变改纯色

@@ -79,6 +79,7 @@ void main() {
     expect(museCompatReadsNatively(_sip008), isFalse);
     expect(museCompatReadsNatively(_wg), isFalse);
     final repo = File('lib/features/profile/data/profile_repository.dart').readAsStringSync();
-    expect(repo, contains('if (!museCompatReadsNatively(body)) return _coreValidate('));
+    // 1.35.1：_rescuedValidate 内部仍走 _coreValidate（v170_m34_test 守住）
+    expect(repo, contains('if (!museCompatReadsNatively(body)) return _rescuedValidate('));
   });
 }

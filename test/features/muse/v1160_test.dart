@@ -304,7 +304,7 @@ void main() {
     test('the four sensitive places are wrapped; Android sets FLAG_SECURE on the window', () {
       expect(_src('lib/features/muse/nodes/node_details.dart'), contains('museSecureFor(context, () => _showMuseNodeDetails('));
       expect(_src('lib/features/muse/widget/qr_view.dart'), contains('await museSecureFor(context, () => showMuseDialog<void>('));
-      expect(_src('lib/features/profile/details/profile_details_page.dart'), contains('return MuseSecureScope(child: Scaffold('));
+      expect(_src('lib/features/profile/details/profile_details_page.dart'), contains('return MuseSecureScope(child: MuseScaffold('));
       final kt = _src('android/app/src/main/kotlin/com/hiddify/hiddify/ChuanyunHandler.kt');
       expect(kt, contains('"set_secure_screen"'));
       expect(kt, contains('addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE)'));

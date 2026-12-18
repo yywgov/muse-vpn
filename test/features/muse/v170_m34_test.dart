@@ -178,7 +178,9 @@ void main() {
     test('Android + 兼容内核 saves as it came; every core save drops the kept original; delete too', () {
       final repo = _code('lib/features/profile/data/profile_repository.dart');
       expect(repo, contains('if (_compatSavesAsIs())'));
-      expect(repo, contains('if (!museCompatReadsNatively(body)) return _coreValidate('));
+      // 1.35.1 需求 13：内核校验外面包一层 _rescuedValidate（拒收时原文重试 + 分半找能用节点），里面仍是 _coreValidate
+      expect(repo, contains('if (!museCompatReadsNatively(body)) return _rescuedValidate('));
+      expect(RegExp(r'_rescuedValidate\([^)]*\)[^{]*\{[\s\S]*?_coreValidate\(').hasMatch(repo), isTrue);
       expect(repo, contains('_compatStore.saveAsIs(File(path), body)'));
       expect(RegExp(r'_coreValidate\([\s\S]*?dropOriginal\(File\(path\)\)').hasMatch(repo), isTrue);
       expect(RegExp(r'deleteById[\s\S]*?dropOriginal').hasMatch(repo), isTrue);

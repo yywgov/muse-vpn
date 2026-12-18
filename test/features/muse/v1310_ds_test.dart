@@ -195,7 +195,7 @@ void main() {
   });
 
   test('版本 1.31.0+240 与更新说明', () {
-    expect(_src('pubspec.yaml'), matches(RegExp(r'version: 1\.3[1-9]\.0\+\d+')));
+    expect(_src('pubspec.yaml'), matches(RegExp(r'version: 1\.3[1-9]\.\d+\+\d+')));
     expect(museChangelog.keys, contains('1.31.0'));
     expect(museChangelog['1.31.0'], hasLength(4));
     expect(museChangelog['1.31.0']!.join(), contains('居中'));
