@@ -274,7 +274,7 @@ void main() {
       expect(jsonDecode(js), containsPair('congestion_control', 'bbr'));
       expect(museNodeCopyText(_config, 'wg', MuseNodeCopyFormat.json), isNotNull);
       expect(museNodeCopyText(_config, 'wg', MuseNodeCopyFormat.link), isNull);
-      expect(MuseNodeCopyFormat.values.map((e) => e.label), ['链接', 'Clash', 'JSON 配置']);
+      expect(MuseNodeCopyFormat.values.map((e) => e.label), ['链接', '通用订阅格式', 'JSON 配置']);
     });
 
     test('#31 full-parameter duplicates ignore the name only', () {

@@ -243,7 +243,7 @@ class MuseRoutingMoreMenu extends ConsumerWidget {
         PopupMenuItem(key: ValueKey('routing_paste_rules'), value: 'paste', child: Text('粘贴规则')),
         PopupMenuDivider(),
         PopupMenuItem(key: ValueKey('routing_export'), value: 'export', child: Text('导出规则')),
-        PopupMenuItem(key: ValueKey('routing_export_singbox'), value: 'export_singbox', child: Text('导出为 sing-box 格式')),
+        PopupMenuItem(key: ValueKey('routing_export_singbox'), value: 'export_singbox', child: Text('导出为 JSON 格式')),
       ],
     );
   }

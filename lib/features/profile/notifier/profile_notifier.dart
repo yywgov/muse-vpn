@@ -1,3 +1,4 @@
+import 'package:hiddify/features/muse/logic/import_rescue.dart';
 import 'package:hiddify/features/muse/logic/compat_profile.dart';
 import 'package:hiddify/features/muse/logic/sub_guard.dart';
 import 'package:hiddify/features/muse/logic/sub_tools.dart';
@@ -37,7 +38,10 @@ class AddProfileNotifier extends _$AddProfileNotifier with AppLogger {
       final notification = ref.read(inAppNotificationControllerProvider);
       switch (next) {
         case AsyncData(value: final _?):
-          notification.showSuccessToast(t.pages.profiles.msg.save.success);
+          // 穿云 1.35.1 需求 13：「已导入 N 个节点」/「已导入 N 个，跳过 M 个（原因）」
+          final report = museLastImport;
+          museLastImport = null;
+          notification.showSuccessToast(report == null || report.imported == 0 ? t.pages.profiles.msg.save.success : museImportSummary(report));
         case AsyncError(:final error):
           if (error case ProfileInvalidUrlFailure()) {
             notification.showErrorToast(t.pages.profiles.msg.invalidUrl);
@@ -70,11 +74,15 @@ class AddProfileNotifier extends _$AddProfileNotifier with AppLogger {
   Future<void> addClipboard(String rawInput) async {
     if (state.isLoading) return;
     state = const AsyncLoading();
+    museLastImport = null;
     state = await AsyncValue.guard(() async {
       // final activeProfile = await ref.read(activeProfileProvider.future);
       // final markAsActive = activeProfile == null || ref.read(Preferences.markNewProfileActive);
       final TaskEither<ProfileFailure, Unit> task;
-      if (LinkParser.parse(rawInput) case (final rs)?) {
+      // 穿云 1.35.1 需求 13：先去掉 BOM / 零宽字符；整段只是一个订阅地址（前后可带一行说明）时当订阅链接
+      final cleaned = museCleanImportText(rawInput);
+      final subUrl = museImportUrl(cleaned);
+      if (LinkParser.parse(cleaned) ?? (subUrl == null ? null : LinkParser.parse(subUrl)) case (final rs)?) {
         loggy.debug("adding profile, url: [${rs.url}]");
         _warnPlainHttp(rs.url);
         task = _profilesRepo.upsertRemote(
@@ -84,7 +92,8 @@ class AddProfileNotifier extends _$AddProfileNotifier with AppLogger {
         );
       } else {
         loggy.debug("adding profile, content");
-        task = _profilesRepo.addLocal(safeDecodeBase64(rawInput));
+        // 内容（链接、Base64、通用订阅格式、JSON 配置）由 ProfileParser.addLocal 整理，Base64 也在那里解开
+        task = _profilesRepo.addLocal(cleaned);
       }
       return await task
           .match(
@@ -104,6 +113,7 @@ class AddProfileNotifier extends _$AddProfileNotifier with AppLogger {
   Future<void> addManual({required String url, required UserOverride userOverride}) async {
     if (state.isLoading) return;
     state = const AsyncLoading();
+    museLastImport = null;
     _warnPlainHttp(url);
     state = await AsyncValue.guard(() async {
       final task = _profilesRepo.upsertRemote(url, userOverride: userOverride);

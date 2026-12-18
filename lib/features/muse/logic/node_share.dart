@@ -8,7 +8,8 @@ import 'dart:convert';
 /// #35: the formats 复制 offers.
 enum MuseNodeCopyFormat {
   link('链接'),
-  clash('Clash'),
+  // 1.35.1：中性说法，不写其他软件的名字
+  clash('通用订阅格式'),
   json('JSON 配置');
 
   const MuseNodeCopyFormat(this.label);

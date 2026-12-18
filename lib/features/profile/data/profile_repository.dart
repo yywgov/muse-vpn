@@ -1,3 +1,5 @@
+import 'package:hiddify/features/muse/logic/import_file.dart';
+import 'package:hiddify/features/muse/logic/import_rescue.dart';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -335,7 +337,7 @@ class ProfileRepositoryImpl with ExceptionHandler, InfraLogger implements Profil
         () => File(tempPath).readAsString(),
         ProfileFailure.unexpected,
       ).flatMap((body) {
-        if (!museCompatReadsNatively(body)) return _coreValidate(path, tempPath, profileOverride, debug);
+        if (!museCompatReadsNatively(body)) return _rescuedValidate(path, tempPath, profileOverride, debug);
         return TaskEither(() async {
           final problem = await _compatStore.saveAsIs(File(path), body);
           if (problem != null) return left(ProfileFailure.invalidConfig(problem));
@@ -344,8 +346,47 @@ class ProfileRepositoryImpl with ExceptionHandler, InfraLogger implements Profil
         });
       });
     }
-    return _coreValidate(path, tempPath, profileOverride, debug);
+    return _rescuedValidate(path, tempPath, profileOverride, debug);
   }
+
+  /// 穿云 1.35.1 需求 13（多级兜底）：内核拒收整理后的内容时，① 用原文再试；② 把节点分半重试，找出内核能用的
+  /// 那部分（坏的记为「内核无法识别」跳过）；③ 一个也不行才报错，原因优先用整理时的中文说明。
+  TaskEither<ProfileFailure, Unit> _rescuedValidate(String path, String tempPath, String? profileOverride, bool debug) => TaskEither(() async {
+    final record = museRescueRecord(tempPath);
+    try {
+      final first = await _coreValidate(path, tempPath, profileOverride, debug).run();
+      if (first.isRight()) return first;
+      final temp = File(tempPath);
+      final current = await temp.readAsString();
+      if (record != null && record.original.trim().isNotEmpty && record.original != current) {
+        await temp.writeAsString(record.original);
+        final again = await _coreValidate(path, tempPath, profileOverride, debug).run();
+        if (again.isRight()) return again;
+      }
+      final units = museImportUnits(current) ?? (record == null ? null : museImportUnits(record.original));
+      if (units != null && units.units.isNotEmpty) {
+        Future<bool> works(List<int> idx) async {
+          await temp.writeAsString(units.build([for (final i in idx) units.units[i]]));
+          return (await _coreValidate(path, tempPath, profileOverride, debug).run()).isRight();
+        }
+
+        final kept = await museKeepWorking(units.units.length, works);
+        if (kept.isNotEmpty) {
+          await temp.writeAsString(units.build([for (final i in kept) units.units[i]]));
+          final last = await _coreValidate(path, tempPath, profileOverride, debug).run();
+          if (last.isRight()) {
+            museNoteCoreKept(units, kept);
+            loggy.info('subscription imported in part: ${kept.length} of ${units.units.length} nodes');
+            return last;
+          }
+        }
+      }
+      final reason = record?.result.error;
+      return reason != null ? left(ProfileFailure.invalidConfig(reason)) : first;
+    } finally {
+      museForgetRescue(tempPath);
+    }
+  });
 
   /// The loaded core checks the body and saves the profile (标准内核: its conversion; 兼容内核 on
   /// Windows: the body as it came). A kept original is then older than the profile and dropped.

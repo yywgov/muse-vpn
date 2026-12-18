@@ -1,6 +1,8 @@
 import 'package:hiddify/features/muse/logic/sub_headers.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/sub_tools.dart';
+import 'package:hiddify/features/muse/logic/import_file.dart';
+import 'package:hiddify/features/muse/logic/import_rescue.dart';
 import 'dart:convert';
 import 'dart:io';
 
@@ -71,6 +73,8 @@ class ProfileParser {
             cancelToken: CancelToken(),
             ref: _ref,
           );
+          // 穿云 1.35.1 需求 13：粘贴 / 文件内容先整理（链接、Base64、通用订阅格式、JSON 配置；坏节点跳过）
+          await museRescueTempFile(tempFilePath);
         }, (_, _) => const ProfileFailure.unexpected())
         .flatMap((_) => TaskEither.fromEither(populateHeaders(content: content)))
         .flatMap(
@@ -155,47 +159,88 @@ class ProfileParser {
     // if (url.startsWith("http://"))
     //   throw const ProfileFailure.invalidUrl('HTTP is not supported. Please use HTTPS for secure connection.');
 
-    final rs = await _httpClient
-        .download(
-          url.trim(),
-          tempFilePath,
-          cancelToken: cancelToken,
-          // 穿云 1.5.0 #41: 设置 › 节点 › 订阅更新方式
-          // 穿云 1.14.0 R14: 订阅自定义请求头 (never logged)
-          extraHeaders: museSubHeadersFor(_ref.read(MusePrefs.subHeaders), profileId),
-          pickMode: (proxyUp) => museSubFetchMode(MuseSubFetch.fromKey(_ref.read(MusePrefs.subFetch)), proxyUp: proxyUp),
-          // 穿云 1.4.1: 设置 › 节点 › 订阅 UA ('auto' keeps the app's own)
-          userAgent:
-              museUserAgentFor(_ref.read(MusePrefs.subUserAgent), appVersion: '') ??
-              (_ref.read(ConfigOptions.useXrayCoreWhenPossible)
-                  ? _httpClient.userAgent.replaceAll("HiddifyNext", "HiddifyNextX")
-                  : null),
-        )
-        .catchError((err) {
-          if (CancelToken.isCancel(err as DioException)) {
-            throw const ProfileFailure.cancelByUser('HTTP request for getting profile content canceled by user.');
-          }
-          // 穿云 1.5.0 #45: the status code / cause in plain words with what to try
-          final plain = museSubFetchError(
-            status: err.response?.statusCode,
-            kind: err.type.name,
-            detail: '${err.error ?? err.message ?? ''}',
-          );
-          if (plain.isNotEmpty) throw ProfileFailure.unexpected(plain, err.stackTrace);
-          throw err;
-        });
-    await expandRemoteLinesInParallel(
-      tempFilePath: tempFilePath,
-      httpClient: _httpClient,
-      cancelToken: cancelToken ?? CancelToken(),
-      ref: _ref,
-    );
+    // 穿云 1.35.1 需求 13：服务器按 UA 给格式。先用设置里的 UA；拿到的内容里没有能用的节点、或服务器拒绝（4xx / 5xx）时，
+    // 换其他 UA 再要一次（网络不通、超时不换，免得白等）。都不行时用第一次拿到的内容交给内核。
+    final order = museImportUserAgentOrder(_ref.read(MusePrefs.subUserAgent));
+    Response<dynamic>? firstRs;
+    Response<dynamic>? goodRs;
+    _FetchFailure? firstFailure;
+    String? firstBody;
+    for (final key in order) {
+      final Response<dynamic> rs;
+      try {
+        rs = await _download(url, tempFilePath, cancelToken, profileId: profileId, uaKey: key);
+      } on _FetchFailure catch (e) {
+        if (!e.retryable) {
+          if (firstRs == null) throw e.failure;
+          break;
+        }
+        firstFailure ??= e;
+        continue;
+      }
+      await expandRemoteLinesInParallel(
+        tempFilePath: tempFilePath,
+        httpClient: _httpClient,
+        cancelToken: cancelToken ?? CancelToken(),
+        ref: _ref,
+      );
+      final body = utf8.decode(await File(tempFilePath).readAsBytes(), allowMalformed: true);
+      if ((await museRescueTempFile(tempFilePath)).ok) {
+        goodRs = rs;
+        break;
+      }
+      firstRs ??= rs;
+      firstBody ??= body;
+    }
+    final rs = goodRs ?? firstRs;
+    if (rs == null) throw firstFailure!.failure;
+    if (goodRs == null) {
+      // 换了 UA 也没拿到能用的内容：放回第一次的内容，交给内核判断（它给不出节点时报整理时的中文原因）
+      await File(tempFilePath).writeAsString(firstBody!);
+      await museRescueTempFile(tempFilePath);
+    }
     // fixing headers before return
     return rs.headers.map.map((key, value) {
       if (value.length == 1) return MapEntry(key, value.first);
       return MapEntry(key, value);
     });
   }, (err, st) => err is ProfileFailure ? err : ProfileFailure.unexpected(err, st));
+
+  /// One download of the subscription with the user agent of [uaKey] (设置 › 节点 › 订阅 UA keys).
+  Future<Response<dynamic>> _download(String url, String tempFilePath, CancelToken? cancelToken, {String? profileId, required String uaKey}) => _httpClient
+      .download(
+        url.trim(),
+        tempFilePath,
+        cancelToken: cancelToken,
+        // 穿云 1.5.0 #41: 设置 › 节点 › 订阅更新方式
+        // 穿云 1.14.0 R14: 订阅自定义请求头 (never logged)
+        extraHeaders: museSubHeadersFor(_ref.read(MusePrefs.subHeaders), profileId),
+        pickMode: (proxyUp) => museSubFetchMode(MuseSubFetch.fromKey(_ref.read(MusePrefs.subFetch)), proxyUp: proxyUp),
+        // 穿云 1.4.1: 设置 › 节点 › 订阅 UA ('auto' keeps the app's own)
+        userAgent:
+            museUserAgentFor(uaKey, appVersion: '') ??
+            (_ref.read(ConfigOptions.useXrayCoreWhenPossible)
+                ? _httpClient.userAgent.replaceAll("HiddifyNext", "HiddifyNextX")
+                : null),
+      )
+      .catchError((Object err) {
+        if (err is! DioException) throw err;
+        if (CancelToken.isCancel(err)) {
+          throw const ProfileFailure.cancelByUser('HTTP request for getting profile content canceled by user.');
+        }
+        // 穿云 1.5.0 #45: the status code / cause in plain words with what to try
+        final plain = museSubFetchError(
+          status: err.response?.statusCode,
+          kind: err.type.name,
+          detail: '${err.error ?? err.message ?? ''}',
+        );
+        // 1.35.1：服务器回了错误码（换个 UA 可能就给）→ 可重试；网络不通、超时 → 不重试
+        throw _FetchFailure(
+          plain.isNotEmpty ? ProfileFailure.unexpected(plain, err.stackTrace) : ProfileFailure.unexpected(err, err.stackTrace),
+          retryable: err.response != null,
+        );
+      });
+
   Future<void> expandRemoteLinesInParallel({
     required String tempFilePath,
     required DioHttpClient httpClient,
@@ -529,4 +574,11 @@ class ProfileParser {
     });
     return main;
   }
+}
+
+/// 穿云 1.35.1：一次下载失败，以及换个 UA 值不值得再试（服务器回了错误码才值得）。
+class _FetchFailure implements Exception {
+  const _FetchFailure(this.failure, {required this.retryable});
+  final ProfileFailure failure;
+  final bool retryable;
 }

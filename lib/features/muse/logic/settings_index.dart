@@ -170,7 +170,7 @@ const museSettingEntries = <MuseSettingEntry>[
   MuseSettingEntry('测速并发数 / 超时', MuseSettingPage.developer, keywords: ['测速', '并发', '超时']),
   // 1.9.0
   MuseSettingEntry('导入后清空剪贴板', MuseSettingPage.privacy, keywords: ['剪贴板', '订阅链接', '密钥', '隐私']),
-  MuseSettingEntry('导出为 sing-box 格式', MuseSettingPage.routing, keywords: ['规则', '导出']),
+  MuseSettingEntry('导出为 JSON 格式', MuseSettingPage.routing, keywords: ['规则', '导出']),
   MuseSettingEntry('恢复推荐 DNS', MuseSettingPage.network, keywords: ['默认', 'DNS', '还原']),
   // 1.20.3：诊断是设置一级；一键诊断、网络诊断、出口检测、解锁检测、DNS 泄漏都在这一页
   MuseSettingEntry('诊断', MuseSettingPage.diagnose, keywords: ['日志', '连不上', '排查', '反馈', '崩溃', '一键诊断', '网络诊断']),

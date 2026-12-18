@@ -6,8 +6,9 @@
 import 'dart:convert';
 
 enum MuseSubFormat {
-  clash('Clash'),
-  singBox('sing-box'),
+  // 1.35.1：文案不写其他软件的名字（通用订阅格式 / JSON 配置）；枚举名不变（存储与逻辑用）
+  clash('通用订阅格式'),
+  singBox('JSON 配置'),
   sip008('SIP008'),
   base64('Base64'),
   links('链接'),
@@ -187,11 +188,12 @@ String museSubscriptionQrPayload(String url, {String? name}) {
 
 /// User-agent choices for downloading a subscription (the server picks the format by it).
 const museUserAgents = <(String, String)>[
+  // 1.35.1：选项名改成中性说法（按服务器返回的格式命名），存的键不变
   ('auto', '自动'),
-  ('clash', 'Clash'),
-  ('singbox', 'sing-box'),
-  ('v2ray', 'v2rayN'),
-  ('shadowrocket', 'Shadowrocket'),
+  ('clash', '通用订阅格式'),
+  ('singbox', 'JSON 配置'),
+  ('v2ray', '节点链接'),
+  ('shadowrocket', '节点链接（备用）'),
 ];
 
 String? museUserAgentFor(String key, {required String appVersion}) => switch (key) {
