@@ -20,6 +20,11 @@
 - 内核上游补丁清单（#12）：docs/core-upstream-1.35.2.md，只列 hiddify-core / sing-box 自基线以来的安全相关修复，不换内核
 - 规则集可更新（#1）：设置 › 内核与资源 › 地理规则库「更新规则」，只在点按或启动后（每天最多一次，一次性延迟 30 秒）检查；逐个下载、校验（SRS 头 + zlib + Adler-32 + 大小），原子替换本机副本，失败的退回内置版；已更新的在交给内核的地址后加 ?v=<日期>，内核据「地址变了不用旧缓存」换用新文件（sing-box 不改）（v1352_rules_update_test）
 - 日志脱敏（#3）：app.log 落盘、断开记录、崩溃记录（存储即脱敏）、诊断报告、首页复制日志都经 museRedact；补上任意协议链接、百分号编码的订阅地址、private-key / pre-shared-key / 中文「密码：」（v1352_redact_test）
+- 订阅地址加密保存（#2）：启动时初始化系统密钥库（Android Keystore / Windows DPAPI 包装随机 AES-256 数据密钥），旧明文地址迁移为 enc1 密文；解不开时订阅保留并提示「订阅地址无法读取，请重新导入该订阅」，占位地址绝不写回（v1352_secure_test）
+- 设置做减法（#4）：设置首页 4 组 9 行 + 「高级」（内核与资源、节点设置、订阅修改、活动、开发者选项），常用项 390×844 一屏；搜索新增「高级设置」，路径改为「设置 › 高级 › …」，不删功能（v1352_settings_test）
+- 新用户三步可用（#5）：导入成功后「测速并选最快」（连接前按已保存配置量 TCP 握手，2 秒超时，并发 4、省电 2），最快的记为该订阅上次选择，测完一键连接；确定进度条，无无限动画（v1352_first_run_test）
+- 读屏与大字号（#6）：出发板翻牌格读「出口 城市」「协议 名称」，线路地图读「线路地图：… 到 …，延迟 N 毫秒」，节点卡延迟念「毫秒」，信号箭头有中文状态；首页、节点页、设置一二级页 1.5 倍字号不溢出（v1352_a11y_test）
+- 繁体中文（#7）：系统语言 zh-Hant / zh-TW / zh-HK / zh-MO 自动显示繁体，其余中文简体；文案只写简体，显示时按 OpenCC s2tw 数据转换（tool/zh_hant/gen.py 生成 lib/core/localization/zh_hant_data.dart 与对照表 test/fixtures/zh_hant_golden.json）；lib 的 Text 换成 zh_text.dart 子类，自带控件吃 String 处、直接画字的 TextPainter、托盘、通知包 museZh，Android 原生通知走 ChuanyunZh.kt，资源 values-zh-rTW / rHK / rMO / b+zh+Hant；MuseHei 无繁体字形，繁体时用系统字体并设 zh-Hant locale（v1352_zh_hant_test）
 
 ### 1.35.1 - 2026-12-18
 
