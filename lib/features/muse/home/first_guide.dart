@@ -1,13 +1,13 @@
 // 穿云 1.16.0 B10 - 新用户一步引导：全新安装第一次打开时弹一次「添加订阅 → 连接」，可跳过；
 // 只出现一次（muse_onboarding_done），老用户升级（以前打开过穿云或已有订阅）直接记为已看过、不弹。
-// 添加订阅后再问一次「现在连接？」。不读剪贴板、不联网、无计时器。
+// 添加订阅后弹「订阅已添加」：测速并选最快 → 连接（1.35.2 第二批 #5）。不读剪贴板、不联网、无计时器。
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
-import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
+import 'package:hiddify/features/muse/home/first_fastest_dialog.dart';
 import 'package:hiddify/features/muse/home/home_data.dart' show museHasProfileProvider;
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/profile/add/add_profile_modal.dart' show MuseAddAction;
@@ -61,22 +61,11 @@ Future<void> museMaybeShowFirstGuide(
   await ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(action: picked);
 }
 
-/// After a subscription was added from the guide: 「现在连接？」 once.
+/// After a subscription was added from the guide (or the 首页 empty state): 1.35.2 第二批 #5 ——
+/// 「订阅已添加」直接给「测速并选最快」，测完「连接」（导入 → 测速选最快 → 连接，三次点按）。
 Future<void> museGuideAskConnect(BuildContext context, WidgetRef ref) async {
   ref.read(museGuideAwaitConnectProvider.notifier).state = false;
-  final go = await showMuseDialog<bool>(
-    context: context,
-    builder: (c) => AlertDialog(
-      key: const ValueKey('guide_connect_dialog'),
-      title: const Text('订阅已添加'),
-      content: const Text('现在连接就能开始使用。以后在首页点按大按钮即可连接或断开。'),
-      actions: [
-        TextButton(key: const ValueKey('guide_connect_later'), onPressed: () => Navigator.of(c).pop(false), child: const Text('稍后')),
-        FilledButton(key: const ValueKey('guide_connect_now'), onPressed: () => Navigator.of(c).pop(true), child: const Text('连接')),
-      ],
-    ),
-  );
-  if (go == true) await ref.read(connectionNotifierProvider.notifier).toggleConnection();
+  await museShowFastestDialog(context);
 }
 
 /// Closes the guide by itself (as 跳过) once a subscription exists that was added some other way

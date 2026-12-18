@@ -381,14 +381,14 @@ class _EmptyState extends ConsumerWidget {
                           ? FilledButton.icon(
                               key: ValueKey(key),
                               style: FilledButton.styleFrom(backgroundColor: museBrandOf(context), shape: MuseShape.full),
-                              onPressed: () => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(action: action),
+                              onPressed: () => museEmptyStateAdd(ref, action),
                               icon: Icon(icon),
                               label: Text(label),
                             )
                           : OutlinedButton.icon(
                               key: ValueKey(key),
                               style: OutlinedButton.styleFrom(shape: MuseShape.full),
-                              onPressed: () => ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(action: action),
+                              onPressed: () => museEmptyStateAdd(ref, action),
                               icon: Icon(icon),
                               label: Text(label),
                             ),
@@ -473,4 +473,10 @@ class _MuseStaggerState extends State<MuseStagger> with SingleTickerProviderStat
       ),
     );
   }
+}
+
+/// 1.35.2 第二批 #5：首页空状态（还没有订阅）导入后，和新用户引导一样弹「订阅已添加 · 测速并选最快」。
+Future<void> museEmptyStateAdd(WidgetRef ref, MuseAddAction action) async {
+  ref.read(museGuideAwaitConnectProvider.notifier).state = true;
+  await ref.read(bottomSheetsNotifierProvider.notifier).showAddProfile(action: action);
 }

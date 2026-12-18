@@ -3,6 +3,8 @@ import 'package:hiddify/features/muse/logic/compat_profile.dart';
 import 'package:hiddify/features/muse/logic/sub_guard.dart';
 import 'package:hiddify/features/muse/logic/sub_tools.dart';
 import 'package:hiddify/features/muse/home/new_node_test.dart';
+import 'package:hiddify/features/muse/home/first_fastest_dialog.dart' show museFastestToastAction;
+import 'package:hiddify/features/muse/home/first_guide.dart' show museGuideAwaitConnectProvider;
 import 'dart:async';
 
 import 'package:dio/dio.dart';
@@ -41,7 +43,12 @@ class AddProfileNotifier extends _$AddProfileNotifier with AppLogger {
           // 穿云 1.35.1 需求 13：「已导入 N 个节点」/「已导入 N 个，跳过 M 个（原因）」
           final report = museLastImport;
           museLastImport = null;
-          notification.showSuccessToast(report == null || report.imported == 0 ? t.pages.profiles.msg.save.success : museImportSummary(report));
+          // 1.35.2 第二批 #5：没连接时提示条上直接给「测速并选最快」（新用户引导 / 空状态那条路会自己弹对话框，不重复）
+          final offerFastest = !ref.read(serviceRunningProvider) && !ref.read(museGuideAwaitConnectProvider);
+          notification.showSuccessToast(
+            report == null || report.imported == 0 ? t.pages.profiles.msg.save.success : museImportSummary(report),
+            action: offerFastest ? museFastestToastAction() : null,
+          );
         case AsyncError(:final error):
           if (error case ProfileInvalidUrlFailure()) {
             notification.showErrorToast(t.pages.profiles.msg.invalidUrl);
