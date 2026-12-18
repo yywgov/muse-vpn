@@ -9,6 +9,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
+import 'package:hiddify/features/muse/data/ipv6_leak_check.dart' show museIpv6LeakProvider;
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/data/port_override.dart';
 import 'package:hiddify/features/muse/home/exit_card.dart';
@@ -121,6 +122,8 @@ class MuseExitDetailBody extends HookConsumerWidget {
     }, const []);
 
     final mask = ref.watch(MusePrefs.privacyMask);
+    // 1.35.2 第 6 项：连上后自动查过一次 IPv6 泄露
+    final v6 = ref.watch(museIpv6LeakProvider);
     final d = detail.value;
     Widget row(String k, String v, {String? sub, Key? key}) => MuseTile(key: key, title: k, subtitle: sub, trailing: Text(v));
     return ListView(
@@ -142,6 +145,16 @@ class MuseExitDetailBody extends HookConsumerWidget {
           if (changed.value != null)
             row('和上次相比', changed.value! ? '出口已变化' : '没有变化', key: const ValueKey('exit_detail_changed')),
         ],
+        if (running && v6 != null)
+          MuseTile(
+            key: const ValueKey('exit_detail_ipv6'),
+            title: 'IPv6 泄露',
+            subtitle: v6.detail.isEmpty ? null : v6.detail,
+            trailing: Text(
+              v6.verdict.title,
+              style: v6.verdict.bad ? MuseType.body(context).copyWith(color: MusePalette.red) : null,
+            ),
+          ),
         const SizedBox(height: MuseSpace.s8),
         Row(
           children: [

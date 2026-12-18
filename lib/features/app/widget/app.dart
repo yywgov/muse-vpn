@@ -1,3 +1,4 @@
+import 'package:hiddify/features/muse/data/ipv6_leak_check.dart' show museIpv6LeakWatchProvider;
 import 'package:hiddify/features/muse/home/net_recover.dart';
 import 'package:hiddify/features/muse/data/motion_level.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
@@ -135,6 +136,8 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     // 穿云 1.2.8: Windows too (toast); 每个订阅记住上次的节点; 连上后探测外网
     ref.listen(museSubscriptionAlertProvider, (_, _) {});
     ref.listen(museNodeMemoryProvider, (_, _) {});
+    // 1.35.2 第 6 项：连上后查一次 IPv6 泄露（结果在 出口 IP 详情）
+    ref.listen(museIpv6LeakWatchProvider, (_, _) {});
     ref.listen(museReachProvider, (_, _) {});
     if (PlatformUtils.isDesktop) ref.listen(systemTrayNotifierProvider, (_, _) {});
     // 1.6.0 C8 (Windows): 全局快捷键 (nothing registered until one is bound) and 按需运行 (idle

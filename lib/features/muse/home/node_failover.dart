@@ -14,7 +14,8 @@ import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/muse/data/chuanyun_platform.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/home/node_label.dart';
-import 'package:hiddify/features/muse/local_api/local_api_providers.dart' show museFlushDnsAfterSwitch;
+import 'package:hiddify/features/muse/local_api/local_api_providers.dart' show museCloseOldAction, museFlushDnsAfterSwitch;
+import 'package:hiddify/features/muse/logic/banner_hints.dart' show museFailoverToastWithHint;
 import 'package:hiddify/features/muse/home/node_quality.dart';
 import 'package:hiddify/features/muse/logic/failover_tracker.dart';
 import 'package:hiddify/features/muse/logic/node_history.dart';
@@ -81,12 +82,16 @@ final museNodeFailoverProvider = Provider<void>((ref) {
       }
 
       try {
+        // 1.35.2 第 10 项：热切换不动正在进行的连接 → 说明一句，并可立即断开旧连接
         ref.read(inAppNotificationControllerProvider).showInfoToast(
-          museFailoverToast(
-            from: nameOf(tracker.failedFrom ?? group.selected),
-            to: nameOf(target),
-            back: tracker.failedFrom == null,
+          museFailoverToastWithHint(
+            museFailoverToast(
+              from: nameOf(tracker.failedFrom ?? group.selected),
+              to: nameOf(target),
+              back: tracker.failedFrom == null,
+            ),
           ),
+          action: museCloseOldAction(ref.read),
         );
       } catch (_) {}
     } catch (_) {

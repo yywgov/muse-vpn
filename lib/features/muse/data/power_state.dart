@@ -72,17 +72,33 @@ MusePowerState _windows() {
   try {
     if (win32.GetSystemPowerStatus(p) == 0) return MusePowerState.unknown;
     final s = p.ref;
-    // BatteryFlag 128 = 没有电池；255 = 不知道
-    final hasBattery = s.BatteryFlag != 128 && s.BatteryFlag != 255 && s.BatteryLifePercent <= 100;
-    return MusePowerState(
-      level: hasBattery ? s.BatteryLifePercent : null,
-      // SystemStatusFlag 1 = 节电模式开着
-      saver: s.SystemStatusFlag == 1,
-      charging: s.ACLineStatus == 1,
+    return museWindowsPowerFrom(
+      acLineStatus: s.ACLineStatus,
+      batteryFlag: s.BatteryFlag,
+      batteryLifePercent: s.BatteryLifePercent,
+      systemStatusFlag: s.SystemStatusFlag,
     );
   } finally {
     calloc.free(p);
   }
+}
+
+/// Windows：把 SYSTEM_POWER_STATUS 的四个字段换成 [MusePowerState]（纯函数，单元测试用模拟值覆盖）。
+///   BatteryFlag 位标记：128 = 没有电池、255 = 不知道、8 = 正在充电；BatteryLifePercent 255 = 不知道；
+///   SystemStatusFlag 1 = 节电模式开着；ACLineStatus 1 = 接着电源（0 = 没接，255 = 不知道）。
+MusePowerState museWindowsPowerFrom({
+  required int acLineStatus,
+  required int batteryFlag,
+  required int batteryLifePercent,
+  required int systemStatusFlag,
+}) {
+  // BatteryFlag 是位标记：128 位（含 255）= 没有电池 / 不知道；8 = 正在充电
+  final hasBattery = batteryFlag & 128 == 0 && batteryLifePercent <= 100;
+  return MusePowerState(
+    level: hasBattery ? batteryLifePercent : null,
+    saver: systemStatusFlag == 1,
+    charging: acLineStatus == 1 || (hasBattery && batteryFlag & 8 != 0),
+  );
 }
 
 /// 首页出口卡：现在是否省电（连接状态变化、省电模式开关时重新问一次；不轮询）。

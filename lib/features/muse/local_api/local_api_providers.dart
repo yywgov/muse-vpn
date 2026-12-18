@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/features/muse/data/app_traffic_recorder.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
@@ -12,6 +13,7 @@ import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/home/route_map/route_share.dart';
 import 'package:hiddify/features/muse/local_api/dns_queries.dart';
 import 'package:hiddify/features/muse/local_api/local_api_client.dart';
+import 'package:hiddify/features/muse/logic/banner_hints.dart';
 import 'package:hiddify/features/muse/logic/compat_profile.dart' show museEffectiveCoreKind;
 import 'package:hiddify/features/muse/logic/core_kind.dart';
 import 'package:hiddify/features/muse/logic/resources.dart' show museEngineVersion;
@@ -245,17 +247,48 @@ List<String> museAddBlockedHost(List<String> hosts, String host) {
 
 /// 1.6.0 C3 (G72): after the user switches node, connections still on the old node are closed
 /// (apps reconnect through the new one). Best effort: any failure is ignored.
-Future<void> museCloseConnectionsAfterSwitch(T Function<T>(ProviderListenable<T>) read) async {
+/// 1.35.2 第 10 项：旧连接没被关掉（设置关着或关闭失败）时提示「正在进行的连接稍后才会换到新节点」，
+/// 带「立即断开旧连接」。
+Future<bool> museCloseConnectionsAfterSwitch(T Function<T>(ProviderListenable<T>) read) async {
+  var closed = false;
   try {
-    if (!read(MusePrefs.autoCloseConnections) || !read(museRunningProvider)) return;
+    if (read(MusePrefs.autoCloseConnections) && read(museRunningProvider)) closed = await museCloseAllConnectionsNow(read);
+  } catch (_) {
+    // the old connections just end on their own
+  }
+  try {
+    if (museShowSwitchHint(running: read(museRunningProvider), closedOld: closed)) {
+      read(inAppNotificationControllerProvider).showInfoToast(museSwitchHintText, action: museCloseOldAction(read));
+    }
+  } catch (_) {}
+  return closed;
+}
+
+/// 提示上的「立即断开旧连接」按钮
+ToastAction museCloseOldAction(T Function<T>(ProviderListenable<T>) read) => (
+  label: museSwitchHintAction,
+  onPressed: () async {
+    final ok = await museCloseAllConnectionsNow(read);
+    try {
+      final n = read(inAppNotificationControllerProvider);
+      ok ? n.showSuccessToast('已断开旧连接，应用会经新节点重新连接') : n.showErrorToast('断开旧连接失败，请稍后再试');
+    } catch (_) {}
+  },
+);
+
+/// 1.35.2 第 10 项：「立即断开旧连接」— 断开全部连接（与 活动 › 连接 ›「关闭全部」同一个接口），不看设置。
+/// true = 内核确认已断开。
+Future<bool> museCloseAllConnectionsNow(T Function<T>(ProviderListenable<T>) read) async {
+  try {
+    if (!read(museRunningProvider)) return false;
     final api = MuseLocalApi(port: read(ConfigOptions.clashApiPort), secret: read(museWebSecretProvider));
     try {
-      await api.closeAll();
+      return await api.closeAll();
     } finally {
       api.close();
     }
   } catch (_) {
-    // the old connections just end on their own
+    return false;
   }
 }
 
