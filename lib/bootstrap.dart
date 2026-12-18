@@ -6,6 +6,9 @@ import 'package:hiddify/features/muse/logic/core_kind.dart';
 import 'package:hiddify/features/muse/logic/speed_tools.dart';
 import 'package:hiddify/features/muse/data/bundled_compat_rule_sets.dart';
 import 'package:hiddify/features/muse/data/bundled_rule_sets.dart';
+import 'package:hiddify/features/muse/data/muse_prefs.dart';
+import 'package:hiddify/features/muse/data/port_override.dart';
+import 'package:hiddify/features/muse/data/rule_set_updater.dart';
 import 'package:hiddify/features/muse/data/muse_prefs_migration.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -232,6 +235,29 @@ Future<void> _bootstrapSteps(ProviderContainer container, Environment env) async
 
   await _safeInit("active profile", () => container.read(activeProfileProvider.future), timeout: 1000);
   await _safeInit("hiddify-core", () => container.read(hiddifyCoreServiceProvider).init());
+  // 1.35.2 #1：启动后检查一次规则集更新——每天最多一次（museRuleSetCheckDue），一次性延迟 30 秒让出启动与首连，
+  // 不是计时器、不轮询；失败的规则集自动用内置版。e2e / 冒烟里不跑（MuseRuleSetUpdater.autoCheck）。
+  unawaited(
+    Future<void>.delayed(const Duration(seconds: 30), () async {
+      try {
+        final dirs = container.read(appDirectoriesProvider).requireValue;
+        final prefs = container.read(sharedPreferencesProvider).requireValue;
+        final running = container.read(serviceRunningProvider);
+        final r = await MuseRuleSetUpdater.runIfDue(
+          baseDir: dirs.baseDir.absolute.path,
+          prefs: prefs,
+          proxyPort: running ? museEffectiveMixedPort(container.read) : null,
+        );
+        if (r != null) {
+          container.invalidate(MusePrefs.ruleSetUpdates);
+          container.invalidate(MusePrefs.ruleSetLastCheck);
+          Logger.bootstrap.info('rule-set update: ${r.summary}');
+        }
+      } catch (e) {
+        Logger.bootstrap.warning('rule-set update skipped: $e');
+      }
+    }),
+  );
 
   // Eagerly listen to activeProxyNotifierProvider to force synchronous evaluation in microtasks,
   // avoiding lazy build-phase flushes and sibling dependency collisions on the Home page.

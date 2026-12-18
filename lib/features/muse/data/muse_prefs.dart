@@ -141,6 +141,10 @@ abstract final class MusePrefs {
   /// remote rule-sets: JSON list of {"url": …, "outbound": "proxy|direct|block"}
   static final remoteRuleSets = PreferencesNotifier.create<String, String>("muse_remote_rule_sets", "[]");
 
+  /// 1.35.2 #1：本机更新过的内置规则集（名字 → 版本日期 / ETag，data/rule_set_updater.dart）与上次检查时间
+  static final ruleSetUpdates = PreferencesNotifier.create<String, String>("muse_rule_set_updates", "{}");
+  static final ruleSetLastCheck = PreferencesNotifier.create<String, String>("muse_rule_set_last_check", "");
+
   /// 1.9.0 #15: 订阅覆写 by profile id (sub_override.dart); applied at connect, never written into the subscription
   static final subOverrides = PreferencesNotifier.create<String, String>("muse_sub_overrides", "{}");
   // 1.14.0 R14: 订阅自定义请求头 by profile id (secrets: not synced or backed up)

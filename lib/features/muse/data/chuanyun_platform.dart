@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 import 'package:hiddify/utils/platform_utils.dart';
+import 'package:hiddify/features/muse/logic/redact.dart';
 
 abstract final class ChuanyunPlatform {
   static const _channel = MethodChannel('com.chuanyun.app/system');
@@ -109,7 +110,9 @@ abstract final class ChuanyunPlatform {
 
   /// Adds a line to the disconnect log: kept by the VPN service on Android, in
   /// <working dir>/data/disconnect.log on Windows (穿云 1.2.1; 导出诊断 includes it).
-  static Future<void> recordDisconnect(String reason) async {
+  static Future<void> recordDisconnect(String rawReason) async {
+    // 1.35.2 #3：断开记录落盘前脱敏（错误原文里可能带订阅地址 / 节点地址）
+    final reason = museRedact(rawReason);
     if (PlatformUtils.isAndroid) {
       await _call<bool>('record_disconnect', {'reason': reason});
       return;

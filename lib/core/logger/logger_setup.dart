@@ -14,6 +14,7 @@ import 'package:flutter/foundation.dart' show debugPrint, kReleaseMode;
 import 'package:hiddify/core/logger/log_level_compat.dart';
 import 'package:hiddify/core/logger/ring/log_ring.dart';
 import 'package:hiddify/core/logger/sinks/file_sink.dart';
+import 'package:hiddify/features/muse/logic/redact.dart';
 import 'package:logging/logging.dart';
 
 /// one place that turns a record into one line of text
@@ -161,7 +162,8 @@ void _toConsole(LogRecord r) {
 /// thousand.
 void _toFile(LogRecord r) {
   if (r.level < Level.SEVERE) return;
-  writeLogLine(formatRecord(r));
+  // 穿云 1.35.2 #3：落盘前脱敏（订阅地址、节点密码 / UUID、完整 IP 不进 app.log）
+  writeLogLine(museRedact(formatRecord(r)));
 }
 
 /// Marks where a run begins, since the file now spans several of them.
@@ -176,7 +178,7 @@ void logMarkRun(String appVersion) {
 void logMarkLine(String message) {
   if (!isLogFileOpen) return;
   final time = DateTime.now().toIso8601String().split('T')[1];
-  writeLogLine('$time [MARK] $message');
+  writeLogLine('$time [MARK] ${museRedact(message)}');
 }
 
 bool get fileEnabled => _fileSub != null;

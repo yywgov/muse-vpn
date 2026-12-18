@@ -13,6 +13,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_driver/driver_extension.dart';
 import 'package:hiddify/features/muse/nodes/subs_sheet.dart' show MuseSubsPanel;
 import 'package:hiddify/features/muse/widget/signal_arrow.dart' show SignalArrow;
+import 'package:hiddify/features/muse/data/rule_set_updater.dart' show MuseRuleSetUpdater;
 import 'package:hiddify/bootstrap.dart';
 import 'package:hiddify/core/model/environment.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
@@ -245,6 +246,8 @@ Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   // 1.35.0：信号箭头在 e2e 里停在静态双色（截图确定、不留定时器；与模拟器关动画无关也成立）
   SignalArrow.enabled = false;
+  // 1.35.2 #1：启动后的规则集自动检查不在 e2e 里跑（测试中途换规则会让内核重载）
+  MuseRuleSetUpdater.autoCheck = false;
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(statusBarColor: Colors.transparent, systemNavigationBarColor: Colors.transparent),

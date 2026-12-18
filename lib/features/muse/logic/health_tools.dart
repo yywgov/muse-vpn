@@ -3,6 +3,8 @@
 // storage); the desktop builds keep it in the preferences. Nothing is uploaded.
 // Part of 穿云 (GPLv3).
 
+import 'package:hiddify/features/muse/logic/redact.dart';
+
 /// Two failed starts in a row → 安全模式 (same as ChuanyunHealth.SAFE_MODE_AFTER).
 const museSafeModeAfter = 2;
 
@@ -97,5 +99,6 @@ String museHealthLogText({required String version, required String system, requi
     ..writeln()
     ..writeln('== 界面异常记录 ==')
     ..writeln(appLog.trim().isEmpty ? '（无）' : appLog.trim());
-  return b.toString();
+  // 1.35.2 #3：复制的日志整份再脱敏一次（各段来源各自脱敏之外的兜底）
+  return museRedact(b.toString());
 }

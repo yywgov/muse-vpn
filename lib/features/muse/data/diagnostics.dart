@@ -59,7 +59,8 @@ abstract final class MuseDiagnostics {
     for (final r in logRing.records) {
       b.writeln(formatRecord(r));
     }
-    return b.toString();
+    // 1.35.2 #3：诊断报告整份脱敏后才交给复制 / 导出
+    return museRedact(b.toString());
   }
 
   static String _coreTail(WidgetRef ref) {

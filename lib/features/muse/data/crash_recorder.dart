@@ -25,7 +25,8 @@ abstract final class MuseCrashRecorder {
     if (now.difference(_lastWrite) < const Duration(seconds: 1)) return;
     _lastWrite = now;
     try {
-      final log = museAddCrash(museParseCrashes(prefs.getString(key) ?? ''), MuseCrash(now, '$error', '${stack ?? ''}'));
+      // 1.35.2 #3：存进本机的崩溃记录本身就脱敏（不只在导出时）
+      final log = museAddCrash(museParseCrashes(prefs.getString(key) ?? ''), MuseCrash(now, museRedact('$error'), museRedact('${stack ?? ''}')));
       prefs.setString(key, museCrashesToRaw(log));
       // 1.13.0: 首页 shows 「上次异常」 next time (one line, no stack)
       MuseHealth.markAppCrash('界面异常：${museRedact('$error'.split('\n').first)}');

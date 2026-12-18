@@ -10,6 +10,10 @@ final _rules = <(RegExp, String Function(Match))>[
   ),
   // any other URL (subscription links, panels): keep the scheme only
   (RegExp(r'\bhttps?://[^\s"<>]+', caseSensitive: false), (m) => '${m[0]!.split('://').first}://***'),
+  // 1.35.2 #3: links of any other scheme (导入链接 xxx://install-config?url=…、sing-box://…) and percent-encoded
+  // http(s) links (a subscription inside another link's query) — the scheme stays, the rest goes
+  (RegExp(r'\b([a-z][a-z0-9+.-]{1,30})://(?!\*\*\*)[^\s"<>]+', caseSensitive: false), (m) => '${m[1]}://***'),
+  (RegExp(r'\bhttps?%3A%2F%2F[^\s"<>&]+', caseSensitive: false), (m) => '${m[0]!.substring(0, m[0]!.indexOf('%'))}://***'),
   // 1.14.0 R14: request headers that carry secrets (「Authorization: Bearer …」「X-Token: …」「Cookie: …」)
   (
     RegExp(r'''\b((?:proxy-)?authorization|cookie|set-cookie|x-[a-z0-9-]+)(\s*[:=]\s*)("[^"]*"|[^\r\n,;}]+)''', caseSensitive: false),
@@ -17,7 +21,7 @@ final _rules = <(RegExp, String Function(Match))>[
   ),
   // "password": "…" / password=… / "uuid": … / token=…
   (
-    RegExp(r'''("?(?:password|passwd|pass|psk|private_key|privatekey|pre_shared_key|uuid|token|secret|auth|auth_str|obfs-password|obfs_password|key)"?\s*[:=]\s*)("[^"]*"|[^\s,;&}]+)''', caseSensitive: false),
+    RegExp(r'''("?(?:password|passwd|pass|psk|private_key|private-key|privatekey|pre_shared_key|pre-shared-key|passphrase|client_secret|auth-str|密码|密钥|uuid|token|secret|auth|auth_str|obfs-password|obfs_password|key)"?\s*[:=：]\s*)("[^"]*"|[^\s,;&}]+)''', caseSensitive: false),
     (m) => '${m[1]}***',
   ),
   // "server": "…" / server=… / host / sni / server_name
