@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:hiddify/core/notification/toast_hover_pause.dart';
+import 'package:hiddify/features/muse/logic/error_text.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -74,12 +75,26 @@ class InAppNotificationController with AppLogger {
     }
   }
 
-  ToastificationItem? showErrorToast(String message) => _show(message, type: NotificationType.error);
+  /// 穿云 1.35.2：英文错误先换成中文（logic/error_text.dart）；认不出的显示「未知错误」，原文点「查看原文」展开。
+  ToastificationItem? showErrorToast(String message) {
+    final text = museUserText(message);
+    if (text != message && museNeedsChinese(message)) {
+      final e = museErrorText(message);
+      if (e.unknown || text.endsWith('未知错误')) {
+        return _show(
+          text,
+          type: NotificationType.error,
+          action: (label: '查看原文', onPressed: () => _show(e.raw.isEmpty ? message : e.raw, type: NotificationType.error)),
+        );
+      }
+    }
+    return _show(text, type: NotificationType.error);
+  }
 
   ToastificationItem? showSuccessToast(String message, {ToastAction? action}) =>
-      _show(message, type: NotificationType.success, action: action);
+      _show(museUserText(message, error: false), type: NotificationType.success, action: action);
 
-  ToastificationItem? showInfoToast(String message, {ToastAction? action}) => _show(message, action: action);
+  ToastificationItem? showInfoToast(String message, {ToastAction? action}) => _show(museUserText(message, error: false), action: action);
 }
 
 extension NotificationTypeX on NotificationType {

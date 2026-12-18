@@ -164,6 +164,7 @@ MuseFriendlyError? museFriendlyError(String raw) {
 ({String type, String? message}) museFriendlyPresent(({String type, String? message}) err) {
   final raw = [err.type, ?err.message].join(' ');
   final f = museFriendlyError(raw);
+  // 1.35.2：认不出的英文错误也给中文（未知错误 + 可展开的原文，见 CustomAlertDialog）
   if (f == null) return err;
   final detail = (err.message ?? '').trim();
   return (type: f.title, message: detail.isEmpty ? f.hint : '${f.hint}\n\n详细信息：$detail');

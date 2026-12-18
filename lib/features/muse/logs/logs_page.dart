@@ -10,6 +10,7 @@ import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/local_api/local_api_client.dart';
 import 'package:hiddify/features/muse/local_api/local_api_providers.dart';
+import 'package:hiddify/features/muse/logic/error_text.dart' show museLogSummary;
 import 'package:hiddify/features/muse/logic/redact.dart';
 import 'package:hiddify/features/muse/settings/more_settings.dart' show museSaveTextFile;
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
@@ -126,12 +127,15 @@ class MuseLogsPage extends HookConsumerWidget {
                     itemCount: lines.length,
                     itemBuilder: (_, i) {
                       final l = lines[lines.length - 1 - i];
+                      // 1.35.2：错误 / 警告行前加一句中文摘要（原文照旧在后面）
+                      final summary = museLogSummary(l.level, l.text);
                       return Padding(
                         padding: const EdgeInsets.symmetric(vertical: MuseSpace.s4),
                         child: Text.rich(
                           TextSpan(
                             children: [
                               TextSpan(text: '${museLogLevelTitles[l.level] ?? l.level} ', style: TextStyle(color: levelColor(l.level), fontWeight: FontWeight.w600)),
+                              if (summary != null) TextSpan(text: '$summary\n', style: TextStyle(color: levelColor(l.level))),
                               TextSpan(text: l.text),
                             ],
                           ),

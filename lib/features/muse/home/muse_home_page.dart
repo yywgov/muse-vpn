@@ -1841,12 +1841,12 @@ class _ExitTile extends ConsumerWidget {
     } else if (result?.infoFailed ?? false) {
       value = '—';
       tapRetries = true;
-      bottom = Text('暂时没查到，点按重试', style: museTileCaption(context).copyWith(color: mt.text3));
+      bottom = Text('暂时没查到，点按重试', style: museTileCaption(context).copyWith(color: mt.text2));
     } else if (result == null && lowPower) {
       // 1.35.2：低电量 / 省电模式不自动检测
       value = '—';
       tapRetries = true;
-      bottom = Text('省电中·点按检测', key: const ValueKey('exit_power_save'), style: museTileCaption(context).copyWith(color: mt.text3));
+      bottom = Text('省电中·点按检测', key: const ValueKey('exit_power_save'), style: museTileCaption(context).copyWith(color: mt.text2));
     } else {
       value = '检测中';
       bottom = Text(reach == MuseReach.failed ? '无法访问外网' : '…', style: museTileCaption(context));

@@ -7,6 +7,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:hiddify/features/muse/data/chuanyun_platform.dart';
+import 'package:hiddify/features/muse/logic/error_text.dart' show museUserText;
 
 /// 1.5.0 #140: the app id the installer gives the Start-menu shortcut, so toasts say 「穿云」.
 const museWindowsAppId = 'Chuanyun.App';
@@ -40,13 +41,16 @@ String museWindowsToastScript(String title, String text, {String appId = _powers
 }
 
 /// Shows a system notification; never throws.
+/// 1.35.2：标题与正文先经中文映射层（纯英文的错误换成中文说明；含节点名等的中文句子不动）。
 Future<void> museNotify({required int id, required String title, required String text}) async {
+  final shownTitle = museUserText(title, error: false);
+  final shownText = museUserText(text, error: false);
   try {
     if (Platform.isAndroid) {
-      await ChuanyunPlatform.showAlert(id: id, title: title, text: text);
+      await ChuanyunPlatform.showAlert(id: id, title: shownTitle, text: shownText);
     } else if (Platform.isWindows) {
       final appId = museWindowsToastAppId(Platform.environment, (p) => File(p).existsSync());
-      final script = museWindowsToastScript(title, text, appId: appId);
+      final script = museWindowsToastScript(shownTitle, shownText, appId: appId);
       final units = script.codeUnits;
       final bytes = <int>[for (final u in units) ...[u & 0xff, u >> 8]];
       await Process.run('powershell', [

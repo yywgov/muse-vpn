@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:grpc/grpc.dart';
 import 'package:hiddify/core/localization/translations.dart';
+import 'package:hiddify/features/muse/logic/error_text.dart';
 
 typedef PresentableError = ({String type, String? message});
 
@@ -22,12 +23,23 @@ mixin ExpectedMeasuredFailure {}
 mixin ExpectedFailure {}
 
 extension ErrorPresenter on Translations {
-  PresentableError errorToPair(Object error) => switch (error) {
-    GrpcError(message: final nestedErr?) => errorToPair(nestedErr),
-    UnexpectedFailure(error: final nestedErr?) => errorToPair(nestedErr),
+  /// 穿云 1.35.2：所有呈现给用户的错误都经过中文映射层（logic/error_text.dart）；英文原文放进正文末尾的「原文」。
+  PresentableError errorToPair(Object error) {
+    final p = _errorToPair(error);
+    final c = museChinesePair(p);
+    if (c.raw.isEmpty) return (type: c.type, message: c.message);
+    return (type: c.type, message: [?c.message, '原文：${c.raw}'].join('\n\n'));
+  }
+
+  PresentableError _errorToPair(Object error) => switch (error) {
+    GrpcError(message: final nestedErr?) => _errorToPair(nestedErr),
+    UnexpectedFailure(error: final nestedErr?) => _errorToPair(nestedErr),
     Failure() => error.present(this),
     DioException() => error.present(this),
-    _ => (type: errors.unexpected, message: error.toString()),
+    _ => () {
+      final e = museErrorText(error);
+      return (type: e.title, message: e.unknown ? e.raw : e.hint);
+    }(),
   };
 
   PresentableError presentError(Object error, {String? action}) {
