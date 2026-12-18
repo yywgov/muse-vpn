@@ -942,7 +942,8 @@ abstract final class MuseNodeCardFlip {
 
 /// 1.16.0 B11: what the screen reader says for a node card (Chinese, the latency text included).
 String museNodeSemanticsLabel(String name, String latency, {required bool selected}) {
-  final l = latency.trim();
+  // 1.35.2 第二批 #6：读屏念「毫秒」，不念 ms
+  final l = latency.trim().replaceAllMapped(RegExp(r'(\d)\s*ms\b'), (m) => '${m[1]} 毫秒');
   return [if (selected) '当前节点', '节点 $name', if (l.isNotEmpty) '延迟 $l'].join('，');
 }
 

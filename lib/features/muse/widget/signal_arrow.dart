@@ -36,6 +36,9 @@ final museSignalLiveProvider = Provider<bool>((ref) {
   return ref.watch(museStatsProvider.select((s) => s.uplink > 0 || s.downlink > 0));
 });
 
+/// 1.35.2 第二批 #6：信号箭头的读屏文字。
+String museSignalArrowLabel({required bool live}) => live ? '信号箭头：正在传输数据' : '信号箭头：暂无流量';
+
 /// 箭头交替的条件（纯逻辑，测试直接调）。
 bool museSignalShouldBlink({required bool live, required bool foreground, required MuseMotionLevel level, required bool enabled}) =>
     enabled && live && foreground && level == MuseMotionLevel.standard;
@@ -179,7 +182,10 @@ class SignalArrowState extends ConsumerState<SignalArrow> with WidgetsBindingObs
         ),
       ),
     };
-    return ExcludeSemantics(
+    // 1.35.2 第二批 #6：读屏读中文状态（在已有中文总述的按钮里会被父级合并掉，不重复念）
+    return Semantics(
+      label: museSignalArrowLabel(live: live),
+      excludeSemantics: true,
       child: RepaintBoundary(
         child: CustomPaint(painter: _PaintCounter(), child: body),
       ),

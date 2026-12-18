@@ -221,7 +221,7 @@ void main() {
     });
 
     test('node card label (Chinese)', () {
-      expect(museNodeSemanticsLabel('香港 01', '85 ms', selected: false), '节点 香港 01，延迟 85 ms');
+      expect(museNodeSemanticsLabel('香港 01', '85 ms', selected: false), '节点 香港 01，延迟 85 毫秒'); // 1.35.2 第二批 #6：读屏念「毫秒」
       expect(museNodeSemanticsLabel('日本', '', selected: true), '当前节点，节点 日本');
       final src = _src('lib/features/muse/nodes/node_rows.dart');
       // 1.35.0：节点卡改为 StatefulWidget（翻牌），读的是 widget.selected

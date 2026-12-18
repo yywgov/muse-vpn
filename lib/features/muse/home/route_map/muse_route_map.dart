@@ -524,9 +524,10 @@ class MuseRouteMapState extends State<MuseRouteMap> with TickerProviderStateMixi
         : '出口位置未知';
     final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1.0;
     return Semantics(
+      // 1.35.2 第二批 #6：读屏先说这是「线路地图」，延迟念「毫秒」
       label: widget.connected && exit.known
-          ? '路由：${widget.home.name} 到 ${exit.city!.name}（${exit.source.label}）'
-          : caption,
+          ? '线路地图：${widget.home.name} 到 ${exit.city!.name}（${exit.source.label}）${delay > 0 ? '，延迟 $delay 毫秒' : ''}'
+          : '线路地图：$caption',
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,

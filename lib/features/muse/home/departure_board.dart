@@ -91,7 +91,7 @@ class MuseDepartureBoard extends ConsumerWidget {
                       fontSize: MuseBoard.cityFont,
                       gap: MuseBoard.cityGap,
                       minCells: MuseBoard.cityMin,
-                      semanticsLabel: city,
+                      semanticsLabel: '出口 $city',
                     ),
                   ),
                 ),
@@ -144,7 +144,7 @@ class MuseDepartureBoard extends ConsumerWidget {
               label: '协议',
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: fit(MuseFlipCell(key: const ValueKey('home_board_protocol'), text: protocol, colors: colors)),
+                child: fit(MuseFlipCell(key: const ValueKey('home_board_protocol'), text: protocol, colors: colors, semanticsLabel: '协议 $protocol')),
               ),
             ),
           ],
