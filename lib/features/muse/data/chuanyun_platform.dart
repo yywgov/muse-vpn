@@ -38,6 +38,9 @@ abstract final class ChuanyunPlatform {
   /// another app's VPN is up (null = unknown / not Android)
   static Future<bool?> otherVpnActive() => _call<bool>('other_vpn_active');
 
+  /// 1.35.2：电量与省电模式（{level: 0–100 或 -1, saver, charging}；只在用到时问一次，不注册监听）
+  static Future<Map<Object?, Object?>?> batteryState() => _call<Map<Object?, Object?>>('battery_state');
+
   static Future<bool> openVpnSettings() async => await _call<bool>('open_vpn_settings') ?? false;
 
   /// closes a background core (127.0.0.1:17079) left in this process while no service runs

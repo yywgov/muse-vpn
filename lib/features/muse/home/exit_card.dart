@@ -1,6 +1,9 @@
 // 穿云 1.2.3 - 出口检测 (1.3.0: shown on the 首页 出口 IP tile and in 诊断): the IP and region traffic leaves from and whether Google,
 // ChatGPT and Netflix work from there. Checked through the local mixed port (so it sees exactly
 // what proxied apps see). 1.5.3: results are cached per node / subscription / network.
+// 1.35.2 稳定：多源赛跑取 IP（logic/exit_race.dart）、等内核端口可连再测、失败 1/3/6 秒退避最多 3 次（不轮询）、
+// 失败保留上次结果并标「未更新·点按重试」、端口不通不直连（显示未连接）、IP 用独立连接先测，服务探测之后再开始、
+// 切节点时取消进行中的检测；低电量 / 省电模式下只在用户点按时检测。
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
 import 'dart:async';
@@ -13,6 +16,9 @@ import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/muse/logic/exit_check.dart';
+import 'package:hiddify/features/muse/logic/exit_race.dart';
+import 'package:hiddify/features/muse/data/power_state.dart';
+import 'package:hiddify/features/muse/logic/clock_skew.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
@@ -27,7 +33,15 @@ class MuseExitResult {
     this.netflix = MuseServiceState.checking,
     this.refreshing = false,
     this.node,
+    this.stale = false,
+    this.offline = false,
   });
+
+  /// 1.35.2：这次没查到，屏幕上是上次的结果（标「未更新·点按重试」）
+  final bool stale;
+
+  /// 1.35.2：内核端口不通（不直连去查，显示「未连接」）
+  final bool offline;
 
   /// 1.20.1 M7：这条结果测的是哪个节点（选中的节点 tag；null = 未知，旧数据）。首页地图只采用当前节点的实测，
   /// 换节点后约 2 秒内仍显示的旧结果不会让地图停在旧国家。
@@ -58,8 +72,12 @@ class MuseExitResult {
     MuseServiceState? netflix,
     bool? refreshing,
     String? node,
+    bool? stale,
+    bool? offline,
   }) => MuseExitResult(
     node: node ?? this.node,
+    stale: stale ?? this.stale,
+    offline: offline ?? this.offline,
     info: clearInfo ? null : (info ?? this.info),
     infoFailed: infoFailed ?? this.infoFailed,
     google: google ?? this.google,
@@ -88,9 +106,88 @@ String? museExitRegionFor(MuseExitResult? r, String? current) {
   return n == current ? country : null;
 }
 
+/// 1.35.2：检测走的网络（测试可替换）：端口能否连上、经 127.0.0.1:port 的一组独立连接。
+abstract class MuseExitNet {
+  Future<bool> portOpen(int port);
+
+  /// 一组新连接（经本地代理端口）；用完 [MuseExitSession.close]。
+  MuseExitSession open(int port);
+}
+
+abstract class MuseExitSession {
+  /// (状态码, 正文)；没回应 = null。
+  Future<(int, String)?> get(String url, {bool readBody = true});
+
+  void close();
+}
+
+class _HttpExitNet implements MuseExitNet {
+  const _HttpExitNet();
+
+  @override
+  Future<bool> portOpen(int port) async {
+    if (port <= 0) return false;
+    try {
+      final s = await Socket.connect(InternetAddress.loopbackIPv4, port, timeout: const Duration(seconds: 1));
+      s.destroy();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  @override
+  MuseExitSession open(int port) => _HttpExitSession(port);
+}
+
+class _HttpExitSession implements MuseExitSession {
+  _HttpExitSession(int port)
+    : _client = HttpClient()
+        ..connectionTimeout = const Duration(seconds: 8)
+        ..idleTimeout = const Duration(seconds: 2)
+        ..userAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36'
+        // 只经本地代理端口（规则模式下这些地址也固定走节点，见 museApplyExitCheckRule）；不直连
+        ..findProxy = ((_) => 'PROXY 127.0.0.1:$port');
+
+  final HttpClient _client;
+  bool _closed = false;
+
+  @override
+  Future<(int, String)?> get(String url, {bool readBody = true}) async {
+    if (_closed) return null;
+    try {
+      final req = await _client.getUrl(Uri.parse(url)).timeout(const Duration(seconds: 8));
+      req.followRedirects = true;
+      req.maxRedirects = 5;
+      final res = await req.close().timeout(const Duration(seconds: 8));
+      // 1.35.2：顺手记下服务器时间（Date 头），用来提醒手机时间不准；不额外发请求
+      museNoteServerDate(res.headers.value(HttpHeaders.dateHeader));
+      if (!readBody) {
+        unawaited(res.drain<void>().catchError((_) {}));
+        return (res.statusCode, '');
+      }
+      final body = await res
+          .transform(utf8.decoder)
+          .fold<String>('', (a, b) => a.length > 8192 ? a : a + b)
+          .timeout(const Duration(seconds: 8));
+      return (res.statusCode, body);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  @override
+  void close() {
+    if (_closed) return;
+    _closed = true;
+    _client.close(force: true);
+  }
+}
+
 /// 1.5.3: 出口 results are kept per (subscription, node, route mode, network) and shown at once;
 /// asked again only when that key changes, the result is older than [museExitMaxAge], the
 /// connection was (re)started, or the user taps 刷新. The old value stays while checking.
+/// 1.35.2: see the file header (race, wait for the port, backoff, keep the last result, cancel).
 class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
   MuseExitNotifier(
     this._port, {
@@ -101,6 +198,8 @@ class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
     DateTime Function()? now,
     String Function()? nodeOf,
     Future<MuseExitResult> Function(MuseExitResult start, void Function(MuseExitResult Function(MuseExitResult)) set)? fetch,
+    MuseExitNet? net,
+    Future<void> Function(Duration)? sleep,
   }) : _keyBase = keyBase ?? (() => ''),
        _network = network ?? museLocalNetwork,
        _loadCache = loadCache ?? (() => ''),
@@ -108,6 +207,8 @@ class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
        _now = now ?? DateTime.now,
        _nodeOf = nodeOf ?? (() => ''),
        _fetchOverride = fetch,
+       _net = net ?? const _HttpExitNet(),
+       _sleep = sleep,
        super(null);
 
   final int Function() _port;
@@ -119,15 +220,37 @@ class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
   final String Function() _nodeOf;
   final Future<MuseExitResult> Function(MuseExitResult start, void Function(MuseExitResult Function(MuseExitResult)) set)?
   _fetchOverride;
+  final MuseExitNet _net;
+  final Future<void> Function(Duration)? _sleep;
   int _run = 0;
   Future<void>? _inFlight;
   String? _inFlightKey;
+  MuseExitCancel? _cancel;
+
+  /// 测试用：IP 赛跑一共试了几次（首次 + 重试）
+  @visibleForTesting
+  int debugIpAttempts = 0;
 
   void clear() {
+    cancelRunning();
+    state = null;
+  }
+
+  /// 1.35.2：切节点 / 断开：进行中的检测作废（连接关掉、结果丢弃），屏幕上的结果留着。
+  void cancelRunning() {
     _run++;
+    _cancel?.cancel();
+    _cancel = null;
     _inFlight = null;
     _inFlightKey = null;
-    state = null;
+    final s = state;
+    if (mounted && s != null && s.refreshing) state = s.copyWith(refreshing: false);
+  }
+
+  @override
+  void dispose() {
+    _cancel?.cancel();
+    super.dispose();
   }
 
   Future<String> _key() async {
@@ -174,11 +297,16 @@ class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
   Future<void> check() => ensure(force: true);
 
   Future<void> _check(String key, MuseExitCached? cached) async {
+    // 1.35.2：上一轮还在跑（换了 key）：作废它，连接关掉
+    _cancel?.cancel();
+    final cancel = _cancel = MuseExitCancel();
     final run = ++_run;
     final node = _nodeOf();
     // keep showing what we have (this key's saved result, else the last one on screen)
     final shown = cached != null ? MuseExitResult.fromCached(cached, node: node) : state;
-    state = shown == null || shown.info == null ? const MuseExitResult(refreshing: true) : shown.copyWith(refreshing: true, infoFailed: false);
+    state = shown == null || shown.info == null
+        ? const MuseExitResult(refreshing: true)
+        : shown.copyWith(refreshing: true, infoFailed: false, offline: false);
     void set(MuseExitResult Function(MuseExitResult s) f) {
       final s = state;
       if (run == _run && mounted && s != null) state = f(s);
@@ -186,15 +314,16 @@ class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
 
     final MuseExitResult got;
     try {
-      got = await (_fetchOverride ?? _fetch)(state!, set);
+      got = await (_fetchOverride ?? (start, set) => _fetch(start, set, cancel))(state!, set);
     } catch (_) {
       set((s) => s.copyWith(refreshing: false));
       return;
     }
-    if (run != _run || !mounted) return;
+    if (run != _run || !mounted || cancel.cancelled) return;
+    if (identical(_cancel, cancel)) _cancel = null;
     state = got.copyWith(refreshing: false, node: node);
     final info = got.info;
-    if (info != null && !got.infoFailed) {
+    if (info != null && !got.infoFailed && !got.stale) {
       final next = MuseExitCache.parse(_loadCache()).put(
         MuseExitCached(
           key: key,
@@ -210,82 +339,84 @@ class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
     }
   }
 
-  Future<MuseExitResult> _fetch(MuseExitResult start, void Function(MuseExitResult Function(MuseExitResult)) set) async {
+  Future<MuseExitResult> _fetch(
+    MuseExitResult start,
+    void Function(MuseExitResult Function(MuseExitResult)) set,
+    MuseExitCancel cancel,
+  ) async {
     var result = start;
     void upd(MuseExitResult Function(MuseExitResult s) f) {
       result = f(result);
       set(f);
     }
 
-    final client = HttpClient()
-      ..connectionTimeout = const Duration(seconds: 8)
-      ..idleTimeout = const Duration(seconds: 2)
-      ..userAgent =
-          'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36';
     final port = _port();
-    // through the local mixed port, as every proxied app; if it is not listening, straight out
-    // (on Android the VPN carries the app's own traffic anyway)
-    final viaProxy = await _portOpen(port);
-    if (viaProxy) client.findProxy = (_) => 'PROXY 127.0.0.1:$port';
+    // 1. 等内核端口可连（刚连上时可能还没开）；不通就不查、不直连：显示未连接
+    final ready = await museWaitForPort(() => _net.portOpen(port), sleep: _sleep, cancel: cancel);
+    if (cancel.cancelled) return result;
+    if (!ready) {
+      upd(
+        (s) => s.copyWith(
+          offline: true,
+          infoFailed: true,
+          stale: s.info != null,
+          google: MuseServiceState.failed,
+          chatGpt: MuseServiceState.failed,
+          netflix: MuseServiceState.failed,
+        ),
+      );
+      return result;
+    }
+    upd((s) => s.copyWith(offline: false));
 
+    // 2. 出口 IP：每次一组独立的新连接，多源赛跑；失败按 1、3、6 秒退避，最多再试 3 次
+    final info = await museExitIpWithRetry(
+      () async {
+        debugIpAttempts++;
+        final session = _net.open(port);
+        cancel.onCancel(session.close);
+        try {
+          return await museRaceExitIp((u) => session.get(u), cancel: cancel);
+        } finally {
+          session.close();
+        }
+      },
+      sleep: _sleep,
+      cancel: cancel,
+    );
+    if (cancel.cancelled) return result;
+    upd(
+      (s) => info == null
+          // 没查到：上次的结果留着，标「未更新」
+          ? s.copyWith(infoFailed: true, stale: s.info != null)
+          : s.copyWith(info: info, infoFailed: false, stale: false),
+    );
+
+    // 3. IP 之后才开始服务探测（另一组连接，不和 IP 抢）
+    final svc = _net.open(port);
+    cancel.onCancel(svc.close);
     try {
       await Future.wait([
         () async {
-          final r = await _get(client, 'https://www.cloudflare.com/cdn-cgi/trace');
-          final info = r == null ? null : museParseCfTrace(r.$2);
-          upd((s) => info == null ? s.copyWith(clearInfo: true, infoFailed: true) : s.copyWith(info: info, infoFailed: false));
+          final r = await svc.get('https://www.google.com/generate_204', readBody: false);
+          if (!cancel.cancelled) upd((s) => s.copyWith(google: museGoogleVerdict(r?.$1)));
         }(),
         () async {
-          final r = await _get(client, 'https://www.google.com/generate_204', readBody: false);
-          upd((s) => s.copyWith(google: museGoogleVerdict(r?.$1)));
-        }(),
-        () async {
-          final r = await _get(client, 'https://api.openai.com/compliance/cookie_requirements');
-          upd((s) => s.copyWith(chatGpt: museChatGptVerdict(r?.$1, r?.$2 ?? '')));
+          final r = await svc.get('https://api.openai.com/compliance/cookie_requirements');
+          if (!cancel.cancelled) upd((s) => s.copyWith(chatGpt: museChatGptVerdict(r?.$1, r?.$2 ?? '')));
         }(),
         () async {
           final results = await Future.wait([
-            _get(client, 'https://www.netflix.com/title/70143836', readBody: false),
-            _get(client, 'https://www.netflix.com/title/81280792', readBody: false),
+            svc.get('https://www.netflix.com/title/70143836', readBody: false),
+            svc.get('https://www.netflix.com/title/81280792', readBody: false),
           ]);
-          upd((s) => s.copyWith(netflix: museNetflixVerdict(results[0]?.$1, results[1]?.$1)));
+          if (!cancel.cancelled) upd((s) => s.copyWith(netflix: museNetflixVerdict(results[0]?.$1, results[1]?.$1)));
         }(),
       ]);
     } finally {
-      client.close(force: true);
+      svc.close();
     }
     return result;
-  }
-
-  static Future<bool> _portOpen(int port) async {
-    try {
-      final s = await Socket.connect(InternetAddress.loopbackIPv4, port, timeout: const Duration(seconds: 1));
-      s.destroy();
-      return true;
-    } catch (_) {
-      return false;
-    }
-  }
-
-  /// (status, body) or null when nothing answered in time.
-  static Future<(int, String)?> _get(HttpClient client, String url, {bool readBody = true}) async {
-    try {
-      final req = await client.getUrl(Uri.parse(url)).timeout(const Duration(seconds: 10));
-      req.followRedirects = true;
-      req.maxRedirects = 5;
-      final res = await req.close().timeout(const Duration(seconds: 10));
-      if (!readBody) {
-        unawaited(res.drain<void>().catchError((_) {}));
-        return (res.statusCode, '');
-      }
-      final body = await res
-          .transform(utf8.decoder)
-          .fold<String>('', (a, b) => a.length > 8192 ? a : a + b)
-          .timeout(const Duration(seconds: 10));
-      return (res.statusCode, body);
-    } catch (_) {
-      return null;
-    }
   }
 }
 
@@ -315,8 +446,12 @@ final museExitProvider = StateNotifierProvider<MuseExitNotifier, MuseExitResult?
   bool on() => ref.read(serviceRunningProvider) && ref.read(Preferences.museExitCheck);
   void schedule(Duration after, {bool force = false}) {
     pending?.cancel();
-    pending = Timer(after, () {
-      if (on()) unawaited(notifier.ensure(force: force).catchError((_) {}));
+    pending = Timer(after, () async {
+      if (!on()) return;
+      // 1.35.2：低电量 / 省电模式：不自动检测，只在用户点按时做
+      final power = await musePowerState();
+      if (!power.autoExitCheck || !on()) return;
+      unawaited(notifier.ensure(force: force).catchError((_) {}));
     });
   }
 
@@ -324,7 +459,8 @@ final museExitProvider = StateNotifierProvider<MuseExitNotifier, MuseExitResult?
     if (running) {
       // the saved result at once; a fresh check once the first url test / routes are set up
       if (ref.read(Preferences.museExitCheck)) unawaited(notifier.showCached().catchError((_) {}));
-      schedule(const Duration(seconds: 3), force: true);
+      // 1.35.2：不再固定等 3 秒；检测自己等内核端口可连再发请求
+      schedule(const Duration(milliseconds: 300), force: true);
     } else {
       pending?.cancel();
       notifier.clear();
@@ -332,7 +468,11 @@ final museExitProvider = StateNotifierProvider<MuseExitNotifier, MuseExitResult?
   }, fireImmediately: true);
   // node / subscription / route mode changed: the saved result for the new key, else a check
   ref.listen<String?>(proxiesOverviewNotifierProvider.select((g) => g.valueOrNull?.selected), (prev, next) {
-    if (prev != null && next != null && prev != next) schedule(const Duration(seconds: 2));
+    if (prev != null && next != null && prev != next) {
+      // 1.35.2：切节点：旧节点上进行中的检测立即作废（连接关掉、结果丢弃）
+      notifier.cancelRunning();
+      schedule(const Duration(seconds: 1));
+    }
   });
   ref.listen<String?>(activeProfileProvider.select((p) => p.valueOrNull?.id), (prev, next) {
     if (prev != next) schedule(const Duration(seconds: 3));

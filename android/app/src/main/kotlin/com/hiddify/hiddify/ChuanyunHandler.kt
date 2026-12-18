@@ -350,6 +350,27 @@ class ChuanyunHandler : FlutterPlugin, MethodChannel.MethodCallHandler, Activity
                     } ?: false
                     result.success(vpn)
                 }
+                // 1.35.2: 低电量 / 省电模式（只在 Dart 用到时问一次：测速并发、出口检测是否自动做）
+                "battery_state" -> {
+                    val bm = context.getSystemService(Context.BATTERY_SERVICE) as? android.os.BatteryManager
+                    val level = try {
+                        bm?.getIntProperty(android.os.BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+                    } catch (_: Exception) {
+                        -1
+                    }
+                    val charging = try {
+                        Build.VERSION.SDK_INT >= 23 && bm?.isCharging == true
+                    } catch (_: Exception) {
+                        false
+                    }
+                    result.success(
+                        mapOf(
+                            "level" to level,
+                            "saver" to com.hiddify.hiddify.bg.ChuanyunPowerWatch.isPowerSave(context),
+                            "charging" to charging,
+                        )
+                    )
+                }
                 "open_vpn_settings" -> result.success(startFirst(listOf(Intent(android.provider.Settings.ACTION_VPN_SETTINGS))))
                 // 连不上诊断「释放内核」: the background core of this process (17079), when no service runs
                 "release_core" -> {

@@ -32,6 +32,7 @@ import 'package:hiddify/features/muse/home/changelog_dialog.dart';
 import 'package:hiddify/features/muse/home/clipboard_import.dart';
 import 'package:hiddify/features/muse/home/core_watchdog.dart';
 import 'package:hiddify/features/muse/home/exit_card.dart';
+import 'package:hiddify/features/muse/data/power_state.dart' show museLowPowerProvider;
 import 'package:hiddify/features/muse/home/first_guide.dart';
 import 'package:hiddify/features/muse/home/health_banner.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
@@ -1787,11 +1788,15 @@ class _ExitTile extends ConsumerWidget {
     final result = ref.watch(museExitProvider);
     final reach = ref.watch(museReachProvider);
     final info = result?.info;
+    final lowPower = ref.watch(museLowPowerProvider).valueOrNull ?? false;
     final String value;
     Widget bottom;
-    if (!running) {
+    // 1.35.2：失败 / 未更新 / 省电时点按就重新检测（其他时候点开出口详情）
+    var tapRetries = false;
+    if (!running || (result?.offline ?? false)) {
+      // 1.35.2：内核端口不通不直连去查，照实说未连接
       value = '—';
-      bottom = Text('未连接', style: museTileCaption(context));
+      bottom = Text('未连接', key: const ValueKey('exit_offline'), style: museTileCaption(context));
     } else if (info != null) {
       value = museMaskIp(info.ip);
       final flag = museCountryFlag(info.country);
@@ -1799,7 +1804,12 @@ class _ExitTile extends ConsumerWidget {
         children: [
           Expanded(
             child: Text(
-              reach == MuseReach.failed ? '无法访问外网' : '${flag ?? ''} ${museCountryLabel(info.country)}'.trim(),
+              (result?.stale ?? false) && !(result?.refreshing ?? false)
+                  ? '未更新·点按重试'
+                  : reach == MuseReach.failed
+                  ? '无法访问外网'
+                  : '${flag ?? ''} ${museCountryLabel(info.country)}'.trim(),
+              key: (result?.stale ?? false) ? const ValueKey('exit_stale') : null,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: museTileCaption(context).copyWith(color: reach == MuseReach.failed ? MusePalette.orange : null),
@@ -1830,7 +1840,13 @@ class _ExitTile extends ConsumerWidget {
       );
     } else if (result?.infoFailed ?? false) {
       value = '—';
+      tapRetries = true;
       bottom = Text('暂时没查到，点按重试', style: museTileCaption(context).copyWith(color: mt.text3));
+    } else if (result == null && lowPower) {
+      // 1.35.2：低电量 / 省电模式不自动检测
+      value = '—';
+      tapRetries = true;
+      bottom = Text('省电中·点按检测', key: const ValueKey('exit_power_save'), style: museTileCaption(context).copyWith(color: mt.text3));
     } else {
       value = '检测中';
       bottom = Text(reach == MuseReach.failed ? '无法访问外网' : '…', style: museTileCaption(context));
@@ -1840,7 +1856,9 @@ class _ExitTile extends ConsumerWidget {
       value: value,
       bottom: Align(alignment: Alignment.bottomLeft, child: bottom),
       // 1.12.0: 点开看出口详情（运营商 / ASN / IP 类型），诊断在详情里
-      onTap: () => showMuseExitDetailSheet(context),
+      onTap: running && (tapRetries || ((result?.stale ?? false) && !(result?.refreshing ?? false)))
+          ? () => unawaited(ref.read(museExitProvider.notifier).check().catchError((_) {}))
+          : () => showMuseExitDetailSheet(context),
     );
   }
 }

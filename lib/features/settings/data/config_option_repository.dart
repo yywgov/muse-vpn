@@ -1,6 +1,7 @@
 import 'package:hiddify/features/muse/local_api/local_api_providers.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/net_tools.dart';
+import 'package:hiddify/features/muse/logic/exit_race.dart' show museApplyExitCheckRule;
 import 'package:hiddify/features/muse/logic/rules_tools.dart';
 import 'package:hiddify/features/muse/logic/quick_rules.dart';
 import 'package:hiddify/features/muse/data/muse_health.dart';
@@ -593,7 +594,7 @@ abstract class ConfigOptions {
           RouteRule(
                 // 1.5.0: 局域网 always first and on; Fake-IP exclusions right after it
                 // 1.6.0 C3: 屏蔽此域名 (连接) right after 局域网
-                rules: museApplyBlockedHosts(museApplyQuickRules(museApplyBlockQuic(museApplyFakeIpExclusions(
+                rules: museApplyExitCheckRule(museApplyBlockedHosts(museApplyQuickRules(museApplyBlockQuic(museApplyFakeIpExclusions(
                   musePinLanRule(
                     museApplyAdBlockLevel(
                   // 1.4.0: 分流 presets sit between the user's rules and the built-in ones
@@ -614,7 +615,7 @@ abstract class ConfigOptions {
                 ), block: ref.watch(MusePrefs.blockQuic)),
                   // 1.12.0: 从连接加的规则（已保存的 + 仅本次）
                   safe ? const <MuseQuickRule>[] : [...museParseQuickRules(ref.watch(MusePrefs.quickRules)), ...ref.watch(museTempQuickRulesProvider)],
-                ), safe ? const <String>[] : museParseBlockedHosts(ref.watch(MusePrefs.blockedHosts))),
+                ), safe ? const <String>[] : museParseBlockedHosts(ref.watch(MusePrefs.blockedHosts)))),
               ).toProto3Json()!
               as Map<String, dynamic>,
     );

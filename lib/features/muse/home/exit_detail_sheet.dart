@@ -13,6 +13,7 @@ import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/data/port_override.dart';
 import 'package:hiddify/features/muse/home/exit_card.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
+import 'package:hiddify/features/muse/logic/clock_skew.dart';
 import 'package:hiddify/features/muse/logic/exit_check.dart';
 import 'package:hiddify/features/muse/logic/exit_detail.dart';
 import 'package:go_router/go_router.dart';
@@ -44,6 +45,7 @@ Future<MuseExitDetail?> museFetchExitDetail(int port) async {
       try {
         final req = await client.getUrl(Uri.parse(url)).timeout(const Duration(seconds: 8));
         final res = await req.close().timeout(const Duration(seconds: 8));
+        museNoteServerDate(res.headers.value(HttpHeaders.dateHeader));
         if (res.statusCode != 200) {
           unawaited(res.drain<void>().catchError((_) {}));
           return null;
