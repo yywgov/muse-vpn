@@ -316,12 +316,23 @@ String museBoardPickLabel(String name, int delay, {String? flag}) {
 }
 
 /// 「换乘」时刻表的行：同一分组里除当前节点外、测过速的节点，按延迟从低到高取前 [MuseBoard.transferMax] 个。
-List<OutboundInfo> museTransferNodes(OutboundGroup? group, DateTime? since) {
+/// 1.35.2：[quality] 给出时按节点质量（近 7 天历史 + 首字节）排，不可靠的放最后。
+List<OutboundInfo> museTransferNodes(OutboundGroup? group, DateTime? since, {MuseNodeQuality Function(OutboundInfo)? quality}) {
   if (group == null) return const [];
   final rows = [
     for (final e in group.items)
       if (e.tag != group.selected && !e.isGroup && museBoardDelay(museFreshDelay(e, since)).isNotEmpty) e,
-  ]..sort((a, b) => museFreshDelay(a, since).compareTo(museFreshDelay(b, since)));
+  ];
+  if (quality == null) {
+    rows.sort((a, b) => museFreshDelay(a, since).compareTo(museFreshDelay(b, since)));
+  } else {
+    final q = {for (final e in rows) e.tag: quality(e)};
+    rows.sort((a, b) {
+      final qa = q[a.tag]!, qb = q[b.tag]!;
+      if (qa.unreliable != qb.unreliable) return qa.unreliable ? 1 : -1;
+      return qa.score.compareTo(qb.score);
+    });
+  }
   return rows.take(MuseBoard.transferMax).toList();
 }
 
@@ -335,7 +346,9 @@ class MuseTransferRows extends ConsumerWidget {
     final group = ref.watch(museNodeGroupProvider).valueOrNull;
     final since = ref.watch(museConnectedSinceProvider).valueOrNull;
     final shown = ref.watch(museShownPickProvider);
-    final rows = museTransferNodes(group, since);
+    final history = ref.watch(museNodeHistoryProvider);
+    final ttfb = ref.watch(museTtfbProvider);
+    final rows = museTransferNodes(group, since, quality: (e) => museNodeQualityOf(e, delay: museFreshDelay(e, since), history: history, ttfb: ttfb));
     if (group == null || rows.isEmpty) return const SizedBox.shrink();
     final look = ref.watch(museHomeLookProvider);
     final digits = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback);

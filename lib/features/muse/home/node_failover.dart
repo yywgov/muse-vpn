@@ -15,7 +15,9 @@ import 'package:hiddify/features/muse/data/chuanyun_platform.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/home/node_label.dart';
 import 'package:hiddify/features/muse/local_api/local_api_providers.dart' show museFlushDnsAfterSwitch;
+import 'package:hiddify/features/muse/home/node_quality.dart';
 import 'package:hiddify/features/muse/logic/failover_tracker.dart';
+import 'package:hiddify/features/muse/logic/node_history.dart';
 import 'package:hiddify/features/muse/logic/keep_alive.dart';
 import 'package:hiddify/features/muse/logic/node_tools.dart';
 import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
@@ -46,7 +48,16 @@ final museNodeFailoverProvider = Provider<void>((ref) {
     if (group == null || switching || !group.selectable) return;
     final metas = MuseNodeMetas.parse(ref.read(MusePrefs.nodeMeta));
     final items = museFailoverSamples(group, metas);
-    final target = tracker.update(selected: group.selected, autoTag: museAutoGroupTag(group), items: items);
+    // 1.35.2：替补按节点质量历史挑
+    final history = ref.read(museNodeHistoryProvider);
+    final ttfb = ref.read(museTtfbProvider);
+    final now = DateTime.now();
+    final target = tracker.update(
+      selected: group.selected,
+      autoTag: museAutoGroupTag(group),
+      items: items,
+      quality: (s) => museNodeQuality(delay: s.delay, valid: MuseFailoverTracker.isValid(s.delay), stats: history.stats(s.tag, now), ttfb: ttfb[s.tag]),
+    );
     if (ref.read(museFailoverFromProvider) != tracker.failedFrom) {
       ref.read(museFailoverFromProvider.notifier).state = tracker.failedFrom;
     }

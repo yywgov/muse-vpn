@@ -9,6 +9,8 @@
 // Works while disconnected from the cached list (picking then only remembers the node).
 // Part of 穿云 (GPLv3).
 
+import 'package:hiddify/features/muse/data/power_state.dart' show musePowerState;
+import 'package:hiddify/features/muse/home/node_quality.dart';
 import 'package:hiddify/features/muse/data/secure_screen.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/logic/fail_reason.dart';
@@ -122,6 +124,10 @@ class MuseNodeList extends HookConsumerWidget {
     // 1.6.0 #31: protocol + address + port (default) / address + port / every setting
     final dedupMode = ref.watch(MusePrefs.dedupMode);
     final dedupConfig = hideDuplicates && dedupMode == 'full' ? ref.watch(museActiveConfigProvider).valueOrNull ?? '' : '';
+    // 1.35.2：节点质量历史 + 首字节（排序用）、跳过证书校验的节点（卡片标注风险）
+    final history = ref.watch(museNodeHistoryProvider);
+    final ttfb = ref.watch(museTtfbProvider);
+    final insecureTags = ref.watch(museInsecureTagsProvider).valueOrNull ?? const <String>{};
     final collapsedRaw = ref.watch(MusePrefs.collapsedRegions);
     final collapsed = collapsedRaw.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toSet();
     final showUserHidden = useState(false);
@@ -525,6 +531,7 @@ class MuseNodeList extends HookConsumerWidget {
           delay: (e) => museFreshDelay(e, since),
           isValidDelay: ConnectionConst.isValidDelay,
           region: regionOf,
+          quality: (e) => museNodeQualityOf(e, delay: museFreshDelay(e, since), history: history, ttfb: ttfb),
         ),
         isGroup: (e) => e.isGroup,
         tag: (e) => e.tag,
@@ -580,6 +587,9 @@ class MuseNodeList extends HookConsumerWidget {
               displayName: shownName(proxy),
               region: metas.of(proxy.tag).region,
               note: metas.of(proxy.tag).note,
+              insecure: insecureTags.contains(proxy.tag),
+              historyText: history.stats(proxy.tag, DateTime.now())?.label,
+              ttfbText: ttfb[proxy.tag]?.label,
               checked: selecting.value ? picked.value.contains(proxy.tag) : null,
               onLongPress: selecting.value ? null : () => showMuseNodeDetails(context, ref, proxy, since: since, groupTag: group.tag),
               onTap: selecting.value
@@ -607,6 +617,7 @@ class MuseNodeList extends HookConsumerWidget {
         displayName: proxy.isGroup ? null : shownName(proxy),
         region: proxy.isGroup ? null : metas.of(proxy.tag).region,
         note: proxy.isGroup ? '' : metas.of(proxy.tag).note,
+        insecure: !proxy.isGroup && insecureTags.contains(proxy.tag),
         shownPick: shownPick,
         checked: selecting.value && !proxy.isGroup ? picked.value.contains(proxy.tag) : null,
         onLongPress: selecting.value ? null : () => showMuseNodeDetails(context, ref, proxy, since: since, groupTag: group.tag),
@@ -636,6 +647,10 @@ class MuseNodeList extends HookConsumerWidget {
           proxy.isGroup ? shownPick : null,
           selecting.value && !proxy.isGroup ? picked.value.contains(proxy.tag) : null,
           cardsA && inUseTag == proxy.tag,
+          // 1.35.2
+          insecureTags.contains(proxy.tag),
+          proxy.isGroup ? null : history.stats(proxy.tag, DateTime.now())?.label,
+          ttfb[proxy.tag]?.label,
         );
         final hit = memo.rows[proxy.tag];
         if (hit != null && hit.$1 == inputs) return hit.$2;

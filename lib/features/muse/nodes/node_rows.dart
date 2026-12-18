@@ -358,7 +358,11 @@ class MuseNodeRow extends StatelessWidget {
     this.shownPick,
     this.region,
     this.padV = MuseSpace.s12,
+    this.insecure = false,
   });
+
+  /// 1.35.2：跳过证书校验的节点：第二行小字标注风险（不拦使用）
+  final bool insecure;
 
   /// 1.6.0 C5: vertical padding (紧凑 / 标准 / 宽松)
   final double padV;
@@ -427,6 +431,8 @@ class MuseNodeRow extends StatelessWidget {
           )
         : invalid
         ? museInvalidNodeSubtitle(proxy.type)
+        : insecure
+        ? (note.isEmpty ? museInsecureNote : '$note · $museInsecureNote')
         : note;
     final groupIcon = proxy.isGroup
         ? switch (museGroupIconKind(type: proxy.type, name: rawName, selectedDisplay: proxy.groupSelectedTagDisplay)) {
@@ -588,7 +594,17 @@ class MuseNodeCard extends ConsumerStatefulWidget {
     this.note = '',
     this.checked,
     this.region,
+    this.insecure = false,
+    this.historyText,
+    this.ttfbText,
   });
+
+  /// 1.35.2：跳过证书校验：正面小字标注风险（不拦使用），详情面写明
+  final bool insecure;
+
+  /// 1.35.2：详情面「近 7 天」（成功率 · 中位延迟）与「首字节」
+  final String? historyText;
+  final String? ttfbText;
 
   final OutboundInfo proxy;
   final DateTime? since;
@@ -783,6 +799,16 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
       final delay = Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
+          if (widget.insecure)
+            Expanded(
+              child: Text(
+                '跳过证书校验',
+                key: const ValueKey('node_card_insecure'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: MuseTextLevel.footnote.style(context, color: inverse ? ink2 : MusePalette.orange),
+              ),
+            ),
           if (dot != null) ...[
             Container(key: const ValueKey('node_card_dot'), width: MuseSize.dot, height: MuseSize.dot, decoration: BoxDecoration(color: dot, shape: BoxShape.circle)),
             const SizedBox(width: MuseSpace.s8),
@@ -828,6 +854,9 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
           kv('端口', proxy.port > 0 ? '${proxy.port}' : '—', 'node_card_port'),
           kv('传输', proxy.isGroup ? '—' : museNodeTransport(proxy.type), 'node_card_transport'),
           kv('流量', remaining, 'node_card_traffic'),
+          if (widget.historyText != null) kv('近 7 天', widget.historyText!.replaceFirst('近 7 天', ''), 'node_card_history'),
+          if (widget.ttfbText != null) kv('首字节', widget.ttfbText!, 'node_card_ttfb'),
+          if (widget.insecure) kv('证书', museInsecureNote, 'node_card_insecure_detail'),
           if (widget.onLongPress != null)
             Align(
               alignment: AlignmentDirectional.centerEnd,

@@ -5,6 +5,8 @@
 // else 自动最快, else the fastest working node of the group ([museFailoverTarget]).
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
+import 'package:hiddify/features/muse/logic/node_history.dart' show MuseNodeQuality, museShouldSwitch;
+
 class MuseNodeSample {
   const MuseNodeSample({required this.tag, required this.delay, required this.testedAt, this.isGroup = false, this.region});
 
@@ -33,6 +35,9 @@ class MuseFailoverTracker {
 
   /// 1.11.0: what was switched to (a node of the same region, 自动最快 or the fastest node)
   String? standIn;
+
+  /// 1.35.2：上一次用过的替补（粘性：下次失效时它若仍可用且没被明显超过就还用它）
+  String? lastStandIn;
   int _fails = 0;
   int _oks = 0;
   final Map<String, int> _seen = {};
@@ -49,7 +54,8 @@ class MuseFailoverTracker {
   }
 
   /// Feed the main group's latest state; returns the tag to select, or null to leave it.
-  String? update({required String selected, required List<MuseNodeSample> items, required String? autoTag}) {
+  /// 1.35.2：[quality] 给出时，替补按节点质量历史（近 7 天成功率 + 中位延迟 + 首字节）挑，而不只看这一次的延迟。
+  String? update({required String selected, required List<MuseNodeSample> items, required String? autoTag, MuseNodeQuality Function(MuseNodeSample)? quality}) {
     MuseNodeSample? find(String? tag) => tag == null ? null : items.where((e) => e.tag == tag).firstOrNull;
     final from = failedFrom;
     if (from == null) {
@@ -62,12 +68,13 @@ class MuseFailoverTracker {
         _fails = isValid(current.delay) ? 0 : _fails + 1;
       }
       if (_fails >= failThreshold) {
-        final target = museFailoverTarget(failed: current, items: items, autoTag: autoTag);
+        final target = museFailoverTarget(failed: current, items: items, autoTag: autoTag, quality: quality, prefer: lastStandIn);
         if (target == null) return null; // nothing works either: stay (the count keeps going)
         _fails = 0;
         _oks = 0;
         failedFrom = selected;
         standIn = target;
+        lastStandIn = target;
         return target;
       }
       return null;
@@ -114,11 +121,38 @@ class MuseFailoverTracker {
 
 /// 1.11.0: where a failing [failed] node is switched to: the fastest node of its region that
 /// passed its last test, else [autoTag] (自动最快), else the fastest working node; null = none.
-String? museFailoverTarget({required MuseNodeSample failed, required List<MuseNodeSample> items, required String? autoTag}) {
+/// 1.35.2：[quality] 给出时按质量排（不可靠的最后），否则按这次的延迟。
+String? museFailoverTarget({
+  required MuseNodeSample failed,
+  required List<MuseNodeSample> items,
+  required String? autoTag,
+  MuseNodeQuality Function(MuseNodeSample)? quality,
+  String? prefer,
+}) {
   final working = [
     for (final e in items)
       if (!e.isGroup && e.tag != failed.tag && MuseFailoverTracker.isValid(e.delay)) e,
-  ]..sort((a, b) => a.delay.compareTo(b.delay));
+  ];
+  if (quality == null) {
+    working.sort((a, b) => a.delay.compareTo(b.delay));
+  } else {
+    final q = {for (final e in working) e.tag: quality(e)};
+    working.sort((a, b) {
+      final qa = q[a.tag]!, qb = q[b.tag]!;
+      if (qa.unreliable != qb.unreliable) return qa.unreliable ? 1 : -1;
+      return qa.score.compareTo(qb.score);
+    });
+  }
+  // 1.35.2 粘性：上次用过的替补还能用、新的又没有明显更快，就还用它（不来回跳）
+  if (quality != null && prefer != null) {
+    final p = working.where((e) => e.tag == prefer).firstOrNull;
+    final region = failed.region;
+    final pool = region != null && region.isNotEmpty && working.any((e) => e.region == region)
+        ? working.where((e) => e.region == region).toList()
+        : working;
+    final best = pool.firstOrNull;
+    if (p != null && best != null && pool.contains(p) && !museShouldSwitch(current: quality(p), candidate: quality(best))) return p.tag;
+  }
   final region = failed.region;
   if (region != null && region.isNotEmpty) {
     final same = working.where((e) => e.region == region).firstOrNull;

@@ -28,6 +28,7 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/home/node_memory.dart';
+import 'package:hiddify/features/muse/home/node_quality.dart';
 import 'package:hiddify/features/muse/home/reachability.dart';
 import 'package:hiddify/core/localization/locale_extensions.dart';
 import 'package:hiddify/core/localization/locale_preferences.dart';
@@ -110,6 +111,10 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     // 穿云 1.3.0 智能保持连接 (logic/keep_alive.dart); 1.11.0: node failover has its own switch, timed-out node
     // folding, core watchdog, Windows connection keeper (recovery, system proxy restore, wake)
     ref.listen(museNodeFailoverProvider, (_, _) {});
+    // 1.35.2：节点质量历史与首字节
+    ref.listen(museNodeHistoryRecorderProvider, (_, _) {});
+    ref.listen(museTtfbTriggerProvider, (_, _) {});
+    ref.listen(museTtfbResetProvider, (_, _) {});
     ref.listen(museAutoFastestProvider, (_, _) {});
     // 1.12.0: 订阅更新后对新增节点测一次速（已连接且在前台时）
     ref.listen(museNewNodeTestProvider, (_, _) {});

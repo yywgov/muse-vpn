@@ -115,6 +115,12 @@ final museActiveConfigProvider = FutureProvider<String>((ref) async {
   return repo.getRawConfig(id).getOrElse((_) => '').run();
 });
 
+/// 1.35.2：当前订阅里跳过证书校验（tls.insecure）的节点 tag（配置变了才重算）。
+final museInsecureTagsProvider = FutureProvider<Set<String>>((ref) async {
+  final raw = await ref.watch(museActiveConfigProvider.future);
+  return museInsecureTags(raw);
+});
+
 /// When the running 测速 started (null = none). Shared by the 测速 button, pull-to-test and the
 /// 首页 pull-down, so the list keeps its order while results stream in wherever it was started.
 final museNodeTestStartedProvider = StateProvider<DateTime?>((ref) => null);
@@ -155,7 +161,9 @@ Future<void> museRunNodeTest(WidgetRef ref) async {
 Future<void> museTestNodes(WidgetRef ref, Set<String> tags) async {
   final notifier = ref.read(proxiesOverviewNotifierProvider.notifier);
   // 1.35.1 需求 18：同时测 [museTestPoolSize] 个（原来一个测完再测下一个，慢节点拖住整批）
-  await musePool(tags.take(200), notifier.urlTest);
+  // 1.35.2：低电量（< 20 %）或系统省电模式时同时 2 个
+  final power = await musePowerState();
+  await musePool(tags.take(200), notifier.urlTest, size: power.testPool);
 }
 
 /// Ends the running 测速 in the list (results that still arrive are shown as they come).

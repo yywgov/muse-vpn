@@ -344,6 +344,23 @@ class MuseLocalApi {
 
   static bool _ok(int code) => code >= 200 && code < 300;
 
+  /// 1.35.2 首字节：经节点 [tag] 取 [url]，从请求到应答的毫秒数（标准接口 GET /proxies/{tag}/delay）；
+  /// 打不开 / 超时 = null。
+  Future<int?> proxyDelay(String tag, String url, {int timeoutMs = 5000}) async {
+    try {
+      final req = await _client.getUrl(_uri('/proxies/${Uri.encodeComponent(tag)}/delay', {'url': url, 'timeout': '$timeoutMs'}));
+      if (secret.isNotEmpty) req.headers.set(HttpHeaders.authorizationHeader, 'Bearer $secret');
+      final res = await req.close().timeout(Duration(milliseconds: timeoutMs + 3000));
+      final body = await res.transform(utf8.decoder).join();
+      if (res.statusCode != HttpStatus.ok) return null;
+      final j = jsonDecode(body);
+      final d = j is Map ? j['delay'] : null;
+      return d is int && d > 0 ? d : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// A text WebSocket at [path] (frames as strings). Errors close the stream.
   /// 1.8.0: cancelling the subscription closes the socket at once, also while no frame is
   /// arriving (an `async*` generator only stops at its next frame, which kept a quiet socket open).

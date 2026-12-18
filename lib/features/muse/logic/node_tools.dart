@@ -482,6 +482,25 @@ List<String> _strings(Object? v) => [
   if (v is String && v.isNotEmpty) v,
 ];
 
+/// 1.35.2：配置里开了「跳过证书校验」（tls.insecure）的节点 tag。读不出 = 空。
+Set<String> museInsecureTags(String raw) {
+  if (raw.trim().isEmpty) return const {};
+  try {
+    final j = jsonDecode(raw);
+    if (j is! Map) return const {};
+    final all = [...((j['outbounds'] as List?) ?? const []), ...((j['endpoints'] as List?) ?? const [])].whereType<Map>();
+    return {
+      for (final o in all)
+        if (o['tls'] is Map && (o['tls'] as Map)['insecure'] == true && o['tag'] is String) o['tag'] as String,
+    };
+  } catch (_) {
+    return const {};
+  }
+}
+
+/// 卡片上的风险小字（不拦使用）
+const museInsecureNote = '跳过证书校验，有被冒充风险';
+
 /// The node [tag] of a saved config (sing-box JSON, as the core wrote it); falls back to the one
 /// at [host]:[port] when the tag isn't there. Null when it can't be read or isn't found.
 MuseOutboundDetail? museOutboundDetail(String raw, String tag, {String host = '', int port = 0}) {

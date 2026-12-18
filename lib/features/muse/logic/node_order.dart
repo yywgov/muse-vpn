@@ -2,6 +2,7 @@
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
 import 'package:hiddify/features/muse/home/node_label.dart';
+import 'package:hiddify/features/muse/logic/node_history.dart' show MuseNodeQuality;
 
 /// How 首页 orders the nodes; stored as [key] in the `muse_node_sort` preference.
 enum MuseNodeSort {
@@ -37,14 +38,15 @@ List<T> museOrderNodes<T>(
   required int Function(T) delay,
   required bool Function(int) isValidDelay,
   required String? Function(T) region,
+  MuseNodeQuality Function(T)? quality,
 }) {
   switch (sort) {
     case MuseNodeSort.original:
       return [...items.where(isGroup), ...items.where((e) => !isGroup(e))];
     case MuseNodeSort.delay:
-      return museSortNodes<T>(items, isGroup: isGroup, delay: delay, isValidDelay: isValidDelay);
+      return museSortNodes<T>(items, isGroup: isGroup, delay: delay, isValidDelay: isValidDelay, quality: quality);
     case MuseNodeSort.region:
-      final byDelay = museSortNodes<T>(items, isGroup: isGroup, delay: delay, isValidDelay: isValidDelay);
+      final byDelay = museSortNodes<T>(items, isGroup: isGroup, delay: delay, isValidDelay: isValidDelay, quality: quality);
       // region order: as they first appear in the subscription; unrecognised last
       final order = <String?>[];
       for (final e in items) {

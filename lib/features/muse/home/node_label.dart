@@ -5,6 +5,8 @@
 // The Android notification has a copy of the group-name table in
 // android/.../bg/ChuanyunLabels.kt (native code can't call Dart); keep the two in step.
 
+import 'package:hiddify/features/muse/logic/node_history.dart' show MuseNodeQuality;
+
 /// ISO 3166 code of the region a node name points at ("香港 01" -> HK, "🇯🇵 Tokyo" -> JP), or null.
 String? museRegionCode(String name) {
   final flag = _flagCode(name);
@@ -213,26 +215,33 @@ String? museGroupTypeLabel(String type) => switch (_bareType(type)) {
 /// 1.1 node order on the 首页: groups (自动最快, 负载均衡 …) first in their own order, then nodes by
 /// latency (fastest first); nodes not tested yet follow, timed-out nodes go to the bottom. The sort
 /// is stable, so equal nodes keep the subscription's order.
+///
+/// 1.35.2：[quality] 给出时（节点质量历史 + 首字节，logic/node_history.dart），测过的节点按有效延迟排，
+/// 不可靠的（近 7 天成功率不到一半 / 首字节打不开）排在可用节点之后、未测节点之前。
 List<T> museSortNodes<T>(
   List<T> items, {
   required bool Function(T) isGroup,
   required int Function(T) delay,
   required bool Function(int) isValidDelay,
+  MuseNodeQuality Function(T)? quality,
 }) {
-  int rank(T e) {
+  final q = <int, MuseNodeQuality>{};
+  MuseNodeQuality? qOf(int i, T e) => quality == null ? null : q.putIfAbsent(i, () => quality(e));
+  int rank(int i, T e) {
     if (isGroup(e)) return 0;
     final d = delay(e);
-    if (d > 0 && isValidDelay(d)) return 1;
-    if (d == 0) return 2; // not tested yet
-    return 3; // timed out
+    if (d > 0 && isValidDelay(d)) return (qOf(i, e)?.unreliable ?? false) ? 2 : 1;
+    if (d == 0) return 3; // not tested yet
+    return 4; // timed out
   }
 
   final indexed = [for (var i = 0; i < items.length; i++) (i, items[i])];
   indexed.sort((a, b) {
-    final ra = rank(a.$2), rb = rank(b.$2);
+    final ra = rank(a.$1, a.$2), rb = rank(b.$1, b.$2);
     if (ra != rb) return ra.compareTo(rb);
-    if (ra == 1) {
-      final c = delay(a.$2).compareTo(delay(b.$2));
+    if (ra == 1 || ra == 2) {
+      final qa = qOf(a.$1, a.$2), qb = qOf(b.$1, b.$2);
+      final c = qa != null && qb != null ? qa.score.compareTo(qb.score) : delay(a.$2).compareTo(delay(b.$2));
       if (c != 0) return c;
     }
     return a.$1.compareTo(b.$1);

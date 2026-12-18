@@ -286,6 +286,9 @@ abstract final class MusePrefs {
   /// 1.5.3: last 出口 results (logic/exit_check.dart MuseExitCache); local only, never synced
   static final exitCache = PreferencesNotifier.create<String, String>("muse_exit_cache", "");
 
+  /// 1.35.2：节点质量历史（近 7 天每节点的测速成功 / 失败与延迟，logic/node_history.dart；只在本机）
+  static final nodeHistory = PreferencesNotifier.create<String, String>("muse_node_history", "");
+
   /// 1.17.0 R12: store-app SIDs 穿云 exempted from loopback isolation (JSON list; local only, for 撤销)
   static final uwpLoopbackAdded = PreferencesNotifier.create<String, String>("muse_uwp_loopback_added", "");
 }

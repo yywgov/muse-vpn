@@ -8,6 +8,8 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, lerpDouble;
 
+import 'package:hiddify/features/muse/home/node_quality.dart' show museNodeHistoryProvider, museTtfbProvider, museNodeQualityOf;
+import 'package:hiddify/features/muse/logic/node_history.dart' show MuseNodeQuality;
 import 'package:hiddify/features/muse/data/port_override.dart';
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
