@@ -262,7 +262,8 @@ void main() {
     await _pump(tester, page: const SettingsPage(), brightness: Brightness.light, size: phone, tab: 3);
     // 1.25.0：设置首页直接四组（连接 / 订阅与节点 / 外观与隐私 / 帮助与关于），去掉一级中转页；活动在底栏「流量」
     // 1.35.0 需求 11：底栏「流量」去掉，活动（连接 / 统计）入口回到设置（功能不删）
-    for (final k in ['settings_search', 'settings_section_connect', 'settings_section_subs', 'settings_section_look', 'settings_network', 'settings_auto_connect', 'settings_resources', 'settings_activity', 'settings_rules']) {
+    // 1.35.2 第二批 #4：内核与资源、活动收进「高级」（首页一行进去）
+    for (final k in ['settings_search', 'settings_section_connect', 'settings_section_subs', 'settings_section_look', 'settings_network', 'settings_auto_connect', 'settings_rules']) {
       expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
     }
     for (final k in ['settings_group_net', 'settings_group_subs', 'settings_group_about', 'settings_backup']) {
@@ -271,6 +272,13 @@ void main() {
     // 1.11.0: 备份与同步 removed (导出 / 导入配置 on 关于)
     for (final k in ['settings_nodes', 'settings_routing', 'settings_stats', 'settings_help', 'settings_sync']) {
       expect(find.byKey(ValueKey(k)), findsNothing, reason: k);
+    }
+    await tester.scrollUntilVisible(find.byKey(const ValueKey('settings_advanced_home')), 300);
+    expect(find.byKey(const ValueKey('settings_advanced_home')), findsOneWidget);
+    await _done(tester);
+    await _pump(tester, page: const MuseAdvancedSettingsPage(), brightness: Brightness.light, size: phone, tab: 3);
+    for (final k in ['settings_resources', 'settings_activity']) {
+      expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
     }
     await _done(tester);
   });

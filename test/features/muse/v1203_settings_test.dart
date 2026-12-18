@@ -23,7 +23,7 @@ import 'package:hiddify/features/muse/settings/diagnose_sheet.dart' show museDia
 import 'package:hiddify/features/muse/settings/more_settings.dart';
 import 'package:hiddify/features/muse/settings/wifi_mode_page.dart' show museWifiRulesTitle;
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
-import 'package:hiddify/features/settings/overview/settings_page.dart' show museSettingsHomeRows, museSettingsHomeGroups;
+import 'package:hiddify/features/settings/overview/settings_page.dart' show museSettingsHomeRows, museSettingsHomeGroups, museSettingsAdvancedRows;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -72,9 +72,11 @@ void main() {
   group('设置一级结构', () {
     test('按审查清单的建议排', () {
       // 1.25.0：设置首页直接四组（去掉一级中转页）；开发者选项打开后在「帮助与关于」末尾
-      expect(museSettingsHomeRows(android: true, developer: false), ['网络', '自动化', '内核与资源', '订阅列表', '订阅设置', '节点设置', '订阅修改', '外观', '隐私与通知', '诊断', '关于穿云']);
+      expect(museSettingsHomeRows(android: true, developer: false), ['网络', '自动化', '订阅列表', '订阅设置', '外观', '隐私与通知', '诊断', '关于穿云', '高级']);
+      // 1.35.2 第二批 #4：少用项收进「高级」，原来的每一行仍可达（首页 + 高级）
+      expect([...museSettingsHomeRows(android: true, developer: false), ...museSettingsAdvancedRows(developer: false)], containsAll(['网络', '自动化', '内核与资源', '订阅列表', '订阅设置', '节点设置', '订阅修改', '外观', '隐私与通知', '诊断', '关于穿云']));
       expect(museSettingsHomeGroups(developer: false).map((g) => g.$1), ['连接', '订阅与节点', '外观与隐私', '帮助与关于']);
-      expect(museSettingsHomeRows(android: false, developer: true).last, '开发者选项');
+      expect(museSettingsAdvancedRows(developer: true).last, '开发者选项'); // 1.35.2 第二批 #4：在「高级」末尾
       expect(museSettingsHomeRows(android: true, developer: false), isNot(contains('分应用代理'))); // 进了分流规则页
     });
 

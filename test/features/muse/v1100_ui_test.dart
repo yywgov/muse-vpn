@@ -24,13 +24,16 @@ void main() {
       // 1.20.3：一级结构改为 外观、启动与断线、分流规则、网络、隐私与通知、活动、诊断、内核与资源、备份与恢复、关于；分应用代理进了分流规则页
       // 1.22.0 F2：一级 6 组（分流规则、活动搬到底栏「流量」）
       // 1.25.0：一级中转页去掉，设置首页直接四组（连接 / 订阅与节点 / 外观与隐私 / 帮助与关于）共 11 行
-      expect(museSettingsHomeRows(android: true, developer: false), ['网络', '自动化', '内核与资源', '订阅列表', '订阅设置', '节点设置', '订阅修改', '外观', '隐私与通知', '诊断', '关于穿云']);
+      expect(museSettingsHomeRows(android: true, developer: false), ['网络', '自动化', '订阅列表', '订阅设置', '外观', '隐私与通知', '诊断', '关于穿云', '高级']);
+      // 1.35.2 第二批 #4：少用项收进「高级」，原来的每一行仍可达（首页 + 高级）
+      expect([...museSettingsHomeRows(android: true, developer: false), ...museSettingsAdvancedRows(developer: false)], containsAll(['网络', '自动化', '内核与资源', '订阅列表', '订阅设置', '节点设置', '订阅修改', '外观', '隐私与通知', '诊断', '关于穿云']));
     });
     test('Windows has no 分应用代理; 开发者选项 only once turned on', () {
-      expect(museSettingsHomeRows(android: false, developer: false), hasLength(11)); // 1.25.0：四组 11 行
+      expect(museSettingsHomeRows(android: false, developer: false), hasLength(9)); // 1.25.0：四组 11 行；1.35.2 第二批 #4：9 行（5 行收进「高级」）
       expect(museSettingsHomeRows(android: false, developer: false), isNot(contains('分应用代理')));
       // 1.25.0：开发者选项打开后在「帮助与关于」组末尾
-      expect(museSettingsHomeRows(android: true, developer: true).last, '开发者选项');
+      // 1.35.2 第二批 #4：开发者选项打开后在「高级」末尾
+      expect(museSettingsAdvancedRows(developer: true).last, '开发者选项');
       expect(_src('lib/features/settings/overview/settings_page.dart'), contains(RegExp(r"if \(devMode\)\s+MuseTile\(\s+key: const ValueKey\('settings_developer'\)")));
     });
     test('the removed rows are not on the page any more', () {
@@ -66,9 +69,9 @@ void main() {
       moved.forEach((q, page) => expect(_first(q), page, reason: q));
       expect(_first('运行模式', android: false, windows: true), MuseSettingPage.network);
       expect(_first('窗口置顶', android: false, windows: true), MuseSettingPage.windowAdvanced);
-      expect(MuseSettingPage.stats.path, '设置 › 活动 › 统计');
+      expect(MuseSettingPage.stats.path, '设置 › 高级 › 活动 › 统计'); // 1.35.2 第二批 #4
       expect(MuseSettingPage.advanced.path, '设置 › 网络 › 高级');
-      expect(MuseSettingPage.nodes.path, '设置 › 节点设置');
+      expect(MuseSettingPage.nodes.path, '设置 › 高级 › 节点设置'); // 1.35.2 第二批 #4
     });
     test('统计 / 诊断 open as tabs of 活动', () {
       expect(museActivityTabKeyForSetting('统计'), 'stats');
@@ -112,7 +115,7 @@ void main() {
       // 1.22.0：分流规则在 流量 › 规则；订阅修改（原覆写）在 设置 › 订阅与节点（订阅弹层 ⋯ 里也有）
       // 1.35.0：流量栏删去，分流规则回到 设置 › 分流规则
       expect(MuseSettingPage.routing.path, '设置 › 分流规则');
-      expect(MuseSettingPage.overrides.path, '设置 › 订阅修改');
+      expect(MuseSettingPage.overrides.path, '设置 › 高级 › 订阅修改'); // 1.35.2 第二批 #4
     });
     test('覆写 JSON is in 规则 › ⋯, not in 设置', () {
       expect(_src('lib/features/muse/config/rules_page.dart'), contains("ValueKey('rules_more_override_json')"));

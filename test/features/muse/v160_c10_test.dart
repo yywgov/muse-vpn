@@ -299,14 +299,19 @@ void main() {
     // 1.22.0 F2：开发者选项在 设置 › 关于 组里；内核与资源在 设置 › 连接与网络 组里
     testWidgets('设置: hidden by default, shown after it was turned on', (tester) async {
       // 1.25.0：设置首页直接分组，关于与开发者选项在「帮助与关于」，内核与资源在「连接」
+      // 1.35.2 第二批 #4：内核与资源、开发者选项收进 设置 › 高级
       await _pump(tester, const SettingsPage());
-      expect(find.byKey(const ValueKey('settings_resources')), findsOneWidget);
       await tester.scrollUntilVisible(find.byKey(const ValueKey('settings_about')), 300);
       expect(find.byKey(const ValueKey('settings_about')), findsOneWidget);
+      expect(find.byKey(const ValueKey('settings_advanced_home')), findsOneWidget);
+      expect(find.byKey(const ValueKey('settings_developer')), findsNothing);
+      await tester.pumpWidget(const SizedBox());
+      await _pump(tester, const MuseAdvancedSettingsPage());
+      expect(find.byKey(const ValueKey('settings_resources')), findsOneWidget);
       expect(find.byKey(const ValueKey('settings_developer')), findsNothing);
       await tester.pumpWidget(const SizedBox());
 
-      await _pump(tester, const SettingsPage(), prefs: {'muse_dev_mode': true});
+      await _pump(tester, const MuseAdvancedSettingsPage(), prefs: {'muse_dev_mode': true});
       await tester.scrollUntilVisible(find.byKey(const ValueKey('settings_developer')), 300);
       expect(find.byKey(const ValueKey('settings_developer')), findsOneWidget);
       expect(tester.takeException(), isNull);

@@ -49,13 +49,28 @@ import 'package:hiddify/features/profile/overview/profiles_notifier.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-/// 1.25.0：设置首页的分组与行（按顺序；纯数据，测试用）。[android] / [developer]：开发者选项打开后才有那一行。
+/// 1.25.0：设置首页的分组与行（按顺序；纯数据，测试用）。
+/// 1.35.2 第二批 #4（做减法，不删功能）：少用的五项（内核与资源、节点设置、订阅修改、活动、开发者选项）收进
+/// 「高级」（[museSettingsAdvancedRows]）；节点设置 / 订阅修改另有 节点 › ⋯、订阅 › ⋯ 入口，首页不再重复列。
+/// [developer]：开发者选项打开后「高级」里才有那一行。
 List<(String, List<String>)> museSettingsHomeGroups({required bool developer}) => [
-  (museSettingsGroupConnect, const ['网络', museStartupTitle, '内核与资源']),
-  (museSubsGroupTitle, const ['订阅列表', '订阅设置', '节点设置', museOverrideTitle]),
+  (museSettingsGroupConnect, const ['网络', museStartupTitle]),
+  (museSubsGroupTitle, const ['订阅列表', '订阅设置']),
   (museSettingsGroupLook, const ['外观', musePrivacyTitle]),
-  (museSettingsGroupHelp, ['诊断', museAboutRowTitle, if (developer) '开发者选项']),
+  (museSettingsGroupHelp, const ['诊断', museAboutRowTitle, museAdvancedRowTitle]),
 ];
+
+/// 1.35.2 第二批 #4：「高级」页的行（按顺序）。
+List<String> museSettingsAdvancedRows({required bool developer}) => [
+  '内核与资源',
+  '节点设置',
+  museOverrideTitle,
+  '活动',
+  if (developer) '开发者选项',
+];
+
+/// 1.35.2 第二批 #4：设置首页「高级」一行 / 页标题。
+const museAdvancedRowTitle = '高级';
 
 /// 设置首页的所有行（按顺序）。
 List<String> museSettingsHomeRows({required bool android, required bool developer}) => [
@@ -79,7 +94,6 @@ class SettingsPage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final android = PlatformUtils.isAndroid;
     final windows = PlatformUtils.isWindows;
     // 1.20.3: 外观一行显示当前配色（原来显示深浅色，选了终端绿等主题时会对不上）
     final colors = ref.watch(museColorChoiceProvider);
@@ -134,6 +148,8 @@ class SettingsPage extends HookConsumerWidget {
           context.goNamed('perAppProxy');
         case MuseSettingPage.about:
           context.goNamed('about');
+        case MuseSettingPage.advancedHome:
+          musePushPage(context, const MuseAdvancedSettingsPage());
         case MuseSettingPage.openSource:
           context.goNamed('openSource');
         case MuseSettingPage.activity:
@@ -146,10 +162,8 @@ class SettingsPage extends HookConsumerWidget {
       if (picked != null && context.mounted) openEntry(picked);
     }
 
-    final devMode = ref.watch(MusePrefs.devMode);
     final profiles = ref.watch(profilesNotifierProvider).valueOrNull ?? const <ProfileEntity>[];
     final activeSub = ref.watch(museActiveProfileNameProvider)?.trim() ?? '';
-    final core = (windows || android) ? MuseCoreKind.fromKey(ref.watch(MusePrefs.coreKind)).title : null;
 
     return MuseScaffold(
       large: true,
@@ -192,28 +206,12 @@ class SettingsPage extends HookConsumerWidget {
                   chevron: true,
                   onTap: () => musePushPage(context, const MuseAutoConnectPage()),
                 ),
-                // 1.6.0 C10; 1.9.0 #8: 内核 (Windows / Android) + 资源 on one page
-                MuseTile(
-                  key: const ValueKey('settings_resources'),
-                  leading: const MuseIconBadge(Icons.memory_outlined),
-                  title: '内核与资源',
-                  subtitle: core == null ? '规则集与数据库' : '当前：$core',
-                  subtitleMaxLines: 1,
-                  chevron: true,
-                  onTap: () => musePushPage(context, const MuseResourcesPage()),
-                ),
                 // 1.35.0：流量栏删去，原来的「规则」与「连接」两段回到这里（功能不删）
                 MuseTile(
                   key: const ValueKey('settings_rules'),
                   title: museRulesPageTitle,
                   chevron: true,
                   onTap: () => context.go(museTrafficRulesLocation),
-                ),
-                MuseTile(
-                  key: const ValueKey('settings_activity'),
-                  title: '活动',
-                  chevron: true,
-                  onTap: () => context.go(museActivityLocation(MuseActivityTab.connections)),
                 ),
               ],
             ),
@@ -242,24 +240,6 @@ class SettingsPage extends HookConsumerWidget {
                   subtitleMaxLines: 1,
                   chevron: true,
                   onTap: () => musePushPage(context, const MuseSubSettingsPage()),
-                ),
-                MuseTile(
-                  key: const ValueKey('settings_node_settings'),
-                  leading: const MuseIconBadge(Icons.language_outlined),
-                  title: '节点设置',
-                  subtitle: '节点名美化、隐藏重复、筛选',
-                  subtitleMaxLines: 1,
-                  chevron: true,
-                  onTap: () => musePushPage(context, const MuseNodeSettingsPage()),
-                ),
-                MuseTile(
-                  key: const ValueKey('settings_overrides'),
-                  leading: const MuseIconBadge(Icons.edit_note_outlined),
-                  title: museOverrideTitle,
-                  subtitle: '追加节点组、改规则，不改订阅原文',
-                  subtitleMaxLines: 1,
-                  chevron: true,
-                  onTap: () => museOpenRules(context, tab: MuseRulesTab.overrides),
                 ),
               ],
             ),
@@ -318,20 +298,92 @@ class SettingsPage extends HookConsumerWidget {
                   chevron: true,
                   onTap: () => context.goNamed('about'),
                 ),
-                // 1.6.0 C10 (#127): only after 关于's icon was tapped 7 times
-                if (devMode)
-                  MuseTile(
-                    key: const ValueKey('settings_developer'),
-                    leading: const MuseIconBadge(Icons.developer_mode_outlined),
-                    title: '开发者选项',
-                    // 1.25.0 打磨：和同组其他行一样带一行说明
-                    subtitle: '调试日志、测速参数',
-                    subtitleMaxLines: 1,
-                    chevron: true,
-                    onTap: () => musePushPage(context, const MuseDeveloperPage()),
-                  ),
+                // 1.35.2 第二批 #4：少用项收进「高级」
+                MuseTile(
+                  key: const ValueKey('settings_advanced_home'),
+                  leading: const MuseIconBadge(Icons.tune_outlined),
+                  title: museAdvancedRowTitle,
+                  subtitle: '内核与资源、节点设置、订阅修改、活动等',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => musePushPage(context, const MuseAdvancedSettingsPage()),
+                ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 1.35.2 第二批 #4：设置 › 高级——少用的几项（功能、存储键、搜索都不变，搜索直接跳到各自页面）。
+class MuseAdvancedSettingsPage extends ConsumerWidget {
+  const MuseAdvancedSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final android = PlatformUtils.isAndroid;
+    final windows = PlatformUtils.isWindows;
+    final core = (windows || android) ? MuseCoreKind.fromKey(ref.watch(MusePrefs.coreKind)).title : null;
+    final devMode = ref.watch(MusePrefs.devMode);
+    return MuseScaffold(
+      title: museAdvancedRowTitle,
+      body: MuseGroupedBody(
+        children: [
+          MuseSection(
+            key: const ValueKey('settings_section_advanced'),
+            children: [
+              // 1.6.0 C10; 1.9.0 #8: 内核 (Windows / Android) + 资源 on one page
+              MuseTile(
+                key: const ValueKey('settings_resources'),
+                leading: const MuseIconBadge(Icons.memory_outlined),
+                title: '内核与资源',
+                subtitle: core == null ? '规则集与数据库' : '当前：$core',
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => musePushPage(context, const MuseResourcesPage()),
+              ),
+              MuseTile(
+                key: const ValueKey('settings_node_settings'),
+                leading: const MuseIconBadge(Icons.language_outlined),
+                title: '节点设置',
+                subtitle: '节点名美化、隐藏重复、筛选',
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => musePushPage(context, const MuseNodeSettingsPage()),
+              ),
+              MuseTile(
+                key: const ValueKey('settings_overrides'),
+                leading: const MuseIconBadge(Icons.edit_note_outlined),
+                title: museOverrideTitle,
+                subtitle: '追加节点组、改规则，不改订阅原文',
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => museOpenRules(context, tab: MuseRulesTab.overrides),
+              ),
+              MuseTile(
+                key: const ValueKey('settings_activity'),
+                leading: const MuseIconBadge(Icons.receipt_long_outlined),
+                title: '活动',
+                subtitle: '实时连接、日志、DNS、统计',
+                subtitleMaxLines: 1,
+                chevron: true,
+                onTap: () => context.go(museActivityLocation(MuseActivityTab.connections)),
+              ),
+              // 1.6.0 C10 (#127): only after 关于's icon was tapped 7 times
+              if (devMode)
+                MuseTile(
+                  key: const ValueKey('settings_developer'),
+                  leading: const MuseIconBadge(Icons.developer_mode_outlined),
+                  title: '开发者选项',
+                  // 1.25.0 打磨：和同组其他行一样带一行说明
+                  subtitle: '调试日志、测速参数',
+                  subtitleMaxLines: 1,
+                  chevron: true,
+                  onTap: () => musePushPage(context, const MuseDeveloperPage()),
+                ),
+            ],
           ),
         ],
       ),

@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart' show kDebugMode;
 /// search still finds them, with the path of their new place. 1.11.0: removed settings (配色风格, 文字缩放,
 /// 隐藏桌面图标, 局域网同步, WebDAV 同步, 每周本地快照, 连接质量提醒, 导出 CSV) are gone from search too.
 enum MuseSettingPage {
+  // 1.35.2 第二批 #4：内核与资源、节点设置、订阅修改、活动、开发者选项收进 设置 › 高级（路径随之改）
   // 1.22.0 F2：网络、内核与资源、隐私与通知 收进「连接与网络」
   advanced('设置 › 网络 › 高级'),
   appearance('设置 › 外观'),
@@ -18,7 +19,7 @@ enum MuseSettingPage {
   privacy('设置 › 隐私与通知'),
   // 1.20.3：节点设置只留显示相关
   // 1.22.0：设置 › 订阅与节点 里也有（节点 › ⋯ › 节点设置 不变）
-  nodes('设置 › 节点设置'),
+  nodes('设置 › 高级 › 节点设置'),
   // 1.20.2：订阅页并入节点页；1.20.3：分流规则排在网络前面
   // 1.22.0 F1-A：分流规则成了底栏「流量」的「规则」段；1.35.0 回到设置
   routing('设置 › 分流规则'),
@@ -26,19 +27,19 @@ enum MuseSettingPage {
   myRules('设置 › 分流规则 › 我的规则'),
   network('设置 › 网络'),
   // 1.25.0：一级中转页（连接与网络 / 订阅与节点 / 关于）去掉，各行直接在设置首页；备份与恢复已删
-  stats('设置 › 活动 › 统计'),
-  developer('设置 › 开发者选项'),
+  stats('设置 › 高级 › 活动 › 统计'),
+  developer('设置 › 高级 › 开发者选项'),
   // 1.20.3：分应用代理进了分流规则页（路由 /settings/per-app 不变）
   perApp('设置 › 分流规则 › 分应用代理'),
   // 1.20.3：诊断升为设置一级（原 活动 › 诊断）
   diagnose('设置 › 诊断'),
   about('设置 › 关于穿云'),
   // 1.6.0 C10
-  resources('设置 › 内核与资源'),
-  themePreview('设置 › 开发者选项 › 主题预览'),
+  resources('设置 › 高级 › 内核与资源'),
+  themePreview('设置 › 高级 › 开发者选项 › 主题预览'),
   // 1.8.0
   // 1.22.0 F1-A：活动成了「流量 › 连接」
-  activity('设置 › 活动'),
+  activity('设置 › 高级 › 活动'),
   // 1.9.0；1.20.3：自动连接 → 启动与断线
   // 1.22.0 F2：启动与断线 → 自动化
   autoConnect('设置 › 自动化'),
@@ -46,7 +47,7 @@ enum MuseSettingPage {
   wifiRules('设置 › 自动化 › Wi‑Fi 规则'),
   // 1.9.0 #17；1.20.3：订阅弹层 ⋯ › 全部覆写（单个订阅在 订阅名 ▾ › ⋮ › 订阅覆写）
   // 1.22.0 F20：覆写 → 订阅修改；设置 › 订阅与节点 里也有
-  overrides('设置 › 订阅修改'),
+  overrides('设置 › 高级 › 订阅修改'),
   // 1.20.2：订阅弹层（节点页标题「订阅名 ▾」）
   subscriptions('设置 › 订阅列表'),
   // 1.20.3：订阅自动更新、更新后测速、更新方式、订阅 UA
@@ -54,7 +55,9 @@ enum MuseSettingPage {
   // 1.20.3：开源许可与致谢 → 开源许可（致谢分组已删）
   openSource('设置 › 关于穿云 › 开源许可'),
   // 1.11.0；1.20.3：节点设置不再有「高级」，重复判断在「隐藏重复节点」下面（保留给旧条目）
-  nodesAdvanced('设置 › 节点设置'),
+  nodesAdvanced('设置 › 高级 › 节点设置'),
+  // 1.35.2 第二批 #4
+  advancedHome('设置 › 高级'),
   windowAdvanced('设置 › 外观 › 窗口 › 高级');
 
   const MuseSettingPage(this.path);
@@ -76,6 +79,8 @@ class MuseSettingEntry {
 }
 
 const museSettingEntries = <MuseSettingEntry>[
+  // 1.35.2 第二批 #4：「高级」页本身
+  MuseSettingEntry('高级设置', MuseSettingPage.advancedHome, keywords: ['高级', '更多设置', '内核与资源', '节点设置', '订阅修改', '活动', '开发者选项']),
   // 1.20.3：深浅色 / 纯黑 / 主题 / 外观 四条并成一条靠关键词命中（旧名都在关键词里）
   MuseSettingEntry('外观', MuseSettingPage.appearance, keywords: ['主题', '深色', '浅色', '夜间', '深浅色', '纯黑', '黑色', '配色']),
   MuseSettingEntry('深浅色', MuseSettingPage.appearance, keywords: ['深色模式', '浅色模式', '配色']),

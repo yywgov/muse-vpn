@@ -245,7 +245,7 @@ void main() {
   group('F2 设置（1.25.0 四组）', () {
     test('1.25.0 设置首页四组直接列出（中转页去掉），开发者选项在「帮助与关于」末尾', () {
       expect(museSettingsHomeGroups(developer: false).map((g) => g.$1), ['连接', '订阅与节点', '外观与隐私', '帮助与关于']);
-      expect(museSettingsHomeRows(android: false, developer: true).last, '开发者选项');
+      expect(museSettingsAdvancedRows(developer: true).last, '开发者选项'); // 1.35.2 第二批 #4：在「高级」末尾
       expect(museStartupTitle, '自动化');
       final page = _src('lib/features/settings/overview/settings_page.dart');
       for (final gone in ['MuseNetGroupPage', 'MuseSubsGroupPage', 'MuseAboutGroupPage', 'settings_backup']) {
@@ -289,7 +289,7 @@ void main() {
       expect(museSearchSettings('接管方式', android: false, windows: true).first.title, '接管方式');
       // 1.35.0：流量栏删去，回到 设置 › 分流规则 / 设置 › 活动
       expect(MuseSettingPage.routing.path, '设置 › 分流规则');
-      expect(MuseSettingPage.activity.path, '设置 › 活动');
+      expect(MuseSettingPage.activity.path, '设置 › 高级 › 活动'); // 1.35.2 第二批 #4
       expect(MuseSettingPage.network.path, '设置 › 网络');
       expect(MuseSettingPage.autoConnect.path, '设置 › 自动化');
       for (final p in MuseSettingPage.values) {

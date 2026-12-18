@@ -207,7 +207,7 @@ void main() {
       // 1.11.0: no 备份与同步 row; 导出 / 导入配置 are on 关于
       expect(s, isNot(contains("title: '备份与同步'")));
       expect(s, isNot(contains("title: '同步与备份'")));
-      expect(MuseSettingPage.resources.path, '设置 › 内核与资源'); // 1.25.0：设置首页直接列出
+      expect(MuseSettingPage.resources.path, '设置 › 高级 › 内核与资源'); // 1.25.0：设置首页直接列出；1.35.2 第二批 #4：收进「高级」
     });
   });
 
@@ -287,7 +287,7 @@ void main() {
       expect(s, contains('case MuseSettingPage.resources:\n          musePushPage(context, const MuseResourcesPage());'));
       // the 资源 row (same key) now opens 内核与资源
       expect(s, contains("key: const ValueKey('settings_resources')"));
-      expect(_src('lib/features/muse/activity/dns_view.dart'), contains('设置 › 内核与资源'));
+      expect(_src('lib/features/muse/activity/dns_view.dart'), contains('设置 › 高级 › 内核与资源'));
     });
   });
 }

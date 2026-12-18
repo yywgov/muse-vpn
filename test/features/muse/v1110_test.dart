@@ -338,8 +338,10 @@ void main() {
   // ------------------------------------------------------------------ 精简
   group('精简：设置', () {
     test('设置首页的行（1.25.0：四组直接列出，备份与恢复已删）', () {
-      expect(museSettingsHomeRows(android: true, developer: false), ['网络', '自动化', '内核与资源', '订阅列表', '订阅设置', '节点设置', '订阅修改', '外观', '隐私与通知', '诊断', '关于穿云']);
-      expect(museSettingsHomeRows(android: true, developer: true).last, '开发者选项');
+      expect(museSettingsHomeRows(android: true, developer: false), ['网络', '自动化', '订阅列表', '订阅设置', '外观', '隐私与通知', '诊断', '关于穿云', '高级']);
+      // 1.35.2 第二批 #4：少用项收进「高级」，原来的每一行仍可达（首页 + 高级）
+      expect([...museSettingsHomeRows(android: true, developer: false), ...museSettingsAdvancedRows(developer: false)], containsAll(['网络', '自动化', '内核与资源', '订阅列表', '订阅设置', '节点设置', '订阅修改', '外观', '隐私与通知', '诊断', '关于穿云']));
+      expect(museSettingsAdvancedRows(developer: true).last, '开发者选项'); // 1.35.2 第二批 #4：在「高级」末尾
     });
 
     test('removed settings are not found by search; moved ones point at 高级', () {

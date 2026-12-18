@@ -12,7 +12,7 @@ import 'package:hiddify/features/muse/logic/settings_index.dart';
 import 'package:hiddify/features/muse/widget/muse_motion.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_home.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
-import 'package:hiddify/features/settings/overview/settings_page.dart' show museSettingsHomeGroups, museSettingsHomeRows;
+import 'package:hiddify/features/settings/overview/settings_page.dart' show museSettingsHomeGroups, museSettingsHomeRows, museSettingsAdvancedRows;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 String _src(String p) => File(p).readAsStringSync();
@@ -115,8 +115,8 @@ void main() {
     test('连接 / 订阅与节点 / 外观与隐私 / 帮助与关于，没有中转页', () {
       final g = museSettingsHomeGroups(developer: false);
       expect(g.map((e) => e.$1), ['连接', '订阅与节点', '外观与隐私', '帮助与关于']);
-      expect(g.last.$2, ['诊断', '关于穿云']);
-      expect(museSettingsHomeGroups(developer: true).last.$2.last, '开发者选项');
+      expect(g.last.$2, ['诊断', '关于穿云', '高级']); // 1.35.2 第二批 #4：+「高级」
+      expect(museSettingsAdvancedRows(developer: true).last, '开发者选项'); // 1.35.2 第二批 #4：在「高级」末尾
       final rows = museSettingsHomeRows(android: true, developer: false);
       expect(rows.toSet().length, rows.length, reason: '没有重复行');
       final page = _src('lib/features/settings/overview/settings_page.dart');
