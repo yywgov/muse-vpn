@@ -680,6 +680,13 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
   void initState() {
     super.initState();
     _flip.addStatusListener(_onFlipStatus);
+    MuseNodeCardFlip.openTag.addListener(_onOtherOpened);
+  }
+
+  /// 1.35.2：同时只翻开一张——别的卡翻到背面时，这张自动翻回。
+  void _onOtherOpened() {
+    final t = MuseNodeCardFlip.openTag.value;
+    if (_details && t != null && t != widget.proxy.tag && mounted) _toggleDetails();
   }
 
   void _onFlipStatus(AnimationStatus s) {
@@ -694,6 +701,8 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
 
   @override
   void dispose() {
+    MuseNodeCardFlip.openTag.removeListener(_onOtherOpened);
+    if (_details && MuseNodeCardFlip.openTag.value == widget.proxy.tag) MuseNodeCardFlip.openTag.value = null;
     if (_details) MuseNodeCardFlip.openDetails.value--;
     _releaseClose();
     _flip.dispose();
@@ -708,6 +717,7 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
     });
     if (_details) {
       MuseNodeCardFlip.openDetails.value++;
+      MuseNodeCardFlip.openTag.value = widget.proxy.tag;
     } else if (_flip.isAnimating) {
       _closing = true;
     } else {
@@ -738,7 +748,9 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
     final regionText = invalid ? museInvalidNodeSubtitle(proxy.type) : (widget.note.isNotEmpty ? widget.note : (code == null ? '' : museCountryLabel(code)));
     final shownName = flag == null ? name : museStripFlags(name);
     final sub = ref.watch(museSubInfoProvider);
-    final remaining = sub == null || sub.total <= 0 ? '—' : museBytes(math.max(0, sub.total - sub.upload - sub.download).toInt());
+    final remaining = sub == null || sub.total <= 0 ? null : museBytes(math.max(0, sub.total - sub.upload - sub.download).toInt());
+    // 1.35.2：地址、端口从保存的订阅配置读（内核节点信息不带这两项，原先永远是「—」）；只在背面时读
+    final ep = _details && !proxy.isGroup ? museFindEndpoint(ref.watch(museNodeEndpointsProvider).valueOrNull ?? const {}, proxy.tag) : null;
     final shape = RoundedSuperellipseBorder(
       borderRadius: MuseRadius.cardAll,
       side: widget.inUse ? BorderSide(color: brand, width: MuseSize.nodeCardBorder) : BorderSide(color: mt.hairline),
@@ -792,7 +804,7 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
       final title = Text(
         shownName,
         key: const ValueKey('node_card_name'),
-        maxLines: 1,
+        maxLines: f == MuseNodeFace.back ? 2 : 1,
         overflow: TextOverflow.ellipsis,
         style: MuseTextLevel.body.style(context, color: ink, weight: FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
       );
@@ -850,12 +862,14 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
           const SizedBox(height: MuseSpace.s8),
           Divider(height: MuseSize.hairline, thickness: MuseSize.hairline, color: mt.hairline),
           const SizedBox(height: MuseSpace.s4),
-          kv('地址', proxy.isGroup ? '—' : museMaskHost(proxy.host), 'node_card_addr'),
-          kv('端口', proxy.port > 0 ? '${proxy.port}' : '—', 'node_card_port'),
-          kv('传输', proxy.isGroup ? '—' : museNodeTransport(proxy.type), 'node_card_transport'),
-          kv('流量', remaining, 'node_card_traffic'),
-          if (widget.historyText != null) kv('近 7 天', widget.historyText!.replaceFirst('近 7 天', ''), 'node_card_history'),
-          if (widget.ttfbText != null) kv('首字节', widget.ttfbText!, 'node_card_ttfb'),
+          kv('地址', proxy.isGroup ? '分组' : museEndpointHostText(ep, museMaskHost), 'node_card_addr'),
+          kv('端口', proxy.isGroup ? '分组' : museEndpointPortText(ep), 'node_card_port'),
+          kv('传输', proxy.isGroup ? '分组' : museNodeTransport(proxy.type), 'node_card_transport'),
+          kv('流量', museNodeTrafficText(proxy.upload.toInt(), proxy.download.toInt()), 'node_card_traffic'),
+          if (remaining != null) kv('剩余', remaining, 'node_card_remaining'),
+          kv('延迟', view.text, 'node_card_delay_text'),
+          kv('近 7 天', widget.historyText?.replaceFirst('近 7 天', '').trim() ?? '暂无', 'node_card_history'),
+          kv('首字节', widget.ttfbText ?? '未测', 'node_card_ttfb'),
           if (widget.insecure) kv('证书', museInsecureNote, 'node_card_insecure_detail'),
           if (widget.onLongPress != null)
             Align(
@@ -924,6 +938,9 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
 abstract final class MuseNodeCardFlip {
   /// 现在翻在详情面的卡有几张（节点列表据此在「网格」与「按行排」之间切换）
   static final openDetails = ValueNotifier<int>(0);
+
+  /// 1.35.2：现在翻在背面的那张卡（节点名）；同时只许一张
+  static final openTag = ValueNotifier<String?>(null);
 
   /// 翻一次（两个半程）
   static const duration = Duration(milliseconds: 420);

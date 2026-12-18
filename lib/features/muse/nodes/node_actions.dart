@@ -115,6 +115,12 @@ final museActiveConfigProvider = FutureProvider<String>((ref) async {
   return repo.getRawConfig(id).getOrElse((_) => '').run();
 });
 
+/// 1.35.2：当前订阅里每个节点的地址与端口（节点卡背面用；内核节点信息不带这两项，配置变了才重算）。
+final museNodeEndpointsProvider = FutureProvider<Map<String, MuseNodeEndpoint>>((ref) async {
+  final raw = await ref.watch(museActiveConfigProvider.future);
+  return museNodeEndpoints(raw);
+});
+
 /// 1.35.2：当前订阅里跳过证书校验（tls.insecure）的节点 tag（配置变了才重算）。
 final museInsecureTagsProvider = FutureProvider<Set<String>>((ref) async {
   final raw = await ref.watch(museActiveConfigProvider.future);

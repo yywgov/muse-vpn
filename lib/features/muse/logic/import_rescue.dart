@@ -612,3 +612,12 @@ Future<List<int>> museKeepWorking(int n, Future<bool> Function(List<int> indexes
 
   return solve(List.generate(n, (i) => i));
 }
+
+/// 1.35.2：YAML 订阅里每个节点条目的原文（节点卡背面读地址、端口用）。
+List<String> museYamlProxyItemTexts(String s) => [for (final it in _yamlProxyItems(s.split('\n'))) it.text];
+
+/// 1.35.2：YAML 节点条目里某个字段的值（没有时为 null）。
+String? museYamlField(String item, String key) => _yamlField(item, key);
+
+/// 1.35.2：vmess 链接里的 JSON（解不开时为 null）。
+Map<String, dynamic>? museVmessJson(String link) => _vmessJson(link);

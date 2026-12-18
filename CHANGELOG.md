@@ -25,6 +25,7 @@
 - 新用户三步可用（#5）：导入成功后「测速并选最快」（连接前按已保存配置量 TCP 握手，2 秒超时，并发 4、省电 2），最快的记为该订阅上次选择，测完一键连接；确定进度条，无无限动画（v1352_first_run_test）
 - 读屏与大字号（#6）：出发板翻牌格读「出口 城市」「协议 名称」，线路地图读「线路地图：… 到 …，延迟 N 毫秒」，节点卡延迟念「毫秒」，信号箭头有中文状态；首页、节点页、设置一二级页 1.5 倍字号不溢出（v1352_a11y_test）
 - 繁体中文（#7）：系统语言 zh-Hant / zh-TW / zh-HK / zh-MO 自动显示繁体，其余中文简体；文案只写简体，显示时按 OpenCC s2tw 数据转换（tool/zh_hant/gen.py 生成 lib/core/localization/zh_hant_data.dart 与对照表 test/fixtures/zh_hant_golden.json）；lib 的 Text 换成 zh_text.dart 子类，自带控件吃 String 处、直接画字的 TextPainter、托盘、通知包 museZh，Android 原生通知走 ChuanyunZh.kt，资源 values-zh-rTW / rHK / rMO / b+zh+Hant；MuseHei 无繁体字形，繁体时用系统字体并设 zh-Hant locale（v1352_zh_hant_test）
+- 节点卡背面地址、端口、流量显示修复：内核节点信息（OutboundInfo）从不带 host / port，背面原先读它所以永远「—」；改为从当前订阅保存的配置按节点名读（logic/node_endpoint.dart：sing-box outbounds / endpoints 含 WireGuard peers 与 Hysteria2 端口跳跃、Xray vnext / servers、YAML 订阅、节点链接与整段 Base64，认内核加的「 § 序号」），地址中间打码；流量改为内核给的该节点本次上传 + 下载，没有数据显示「0 B」（订阅剩余另列「剩余」）；背面加延迟，「近 7 天」「首字节」总显示（无数据「暂无」「未测」）；同时只翻开一张（MuseNodeCardFlip.openTag）；背面名字两行、读屏读全名（v1352_card_back_test）
 
 ### 1.35.1 - 2026-12-18
 
