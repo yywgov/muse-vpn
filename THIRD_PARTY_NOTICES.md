@@ -22,6 +22,16 @@ SIL Open Font License 1.1 (full text in `assets/fonts/OFL-Inter.txt`, also shipp
 It is a Modified Version: static weights 400/500/600/700 instanced from the variable font and
 subset to Latin, digits and common symbols. Chinese text uses the system font.
 
+## 中文字体（1.19.2 / 1.37.0）
+
+- 简体 `assets/fonts/MuseHei-*.ttf`：思源黑体 / Noto Sans SC（https://github.com/notofonts/noto-cjk），
+  Copyright 2014-2021 Adobe, SIL Open Font License 1.1（全文 `assets/fonts/OFL-NotoSansSC.txt`，随应用打包）。
+  修改版：GB2312 + 应用用到的字的子集，400 / 600 两个字重，按 OFL 要求改名 MuseHei（tool/fonts/subset_cjk.py）。
+- 繁体 `assets/fonts/MuseHeiTC-*.ttf`（1.37.0 起）：思源黑體 / Noto Sans TC（https://github.com/notofonts/noto-cjk），
+  Copyright 2014-2021 Adobe, SIL Open Font License 1.1（全文 `assets/fonts/OFL-NotoSansTC.txt`，随应用打包）。
+  修改版：应用繁体文案用到的字 + Latin-1 + 常用标点的子集，400 / 600 两个字重，行度量与 MuseHei 相同，
+  按 OFL 要求改名 MuseHeiTC（tool/fonts/subset_cjk_tc.py）。
+
 ## Natural Earth（1.19.0 路由弧线图底图）
 
 assets/map/world_dots.bin 由 tool/world_dots/gen_world_dots.py 从 Natural Earth 1:110m Land（ne_110m_land）生成。Natural Earth 数据为公有领域（Public Domain），见 https://www.naturalearthdata.com/about/terms-of-use/ 。

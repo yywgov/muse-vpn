@@ -9,7 +9,7 @@ import 'dart:async';
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
-import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
+import 'package:hiddify/features/muse/home/home_data.dart' show museRunningProvider;
 import 'package:hiddify/features/muse/data/gemini_service.dart';
 import 'package:hiddify/features/muse/data/ipv6_leak_check.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
@@ -27,6 +27,10 @@ import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// 诊断「出口与服务」：跑完后把各行交给 [onItems]（诊断结论据此不写「正常」）。
+/// 1.37.0：测试用——设了就直接显示这组结果，不发请求（v1370_type_test 的排版截图）。
+@visibleForTesting
+MuseExitFacts? museDiagServicesDebugFacts;
+
 class MuseDiagnoseServicesBlock extends ConsumerStatefulWidget {
   const MuseDiagnoseServicesBlock({super.key, this.onItems});
 
@@ -46,7 +50,11 @@ class _ServicesState extends ConsumerState<MuseDiagnoseServicesBlock> {
   @override
   void initState() {
     super.initState();
-    if (ref.read(serviceRunningProvider)) unawaited(_run());
+    if (museDiagServicesDebugFacts case final f?) {
+      _facts = f;
+      return;
+    }
+    if (ref.read(museRunningProvider)) unawaited(_run());
   }
 
   String? _currentNode() {
@@ -151,9 +159,14 @@ class _ServicesState extends ConsumerState<MuseDiagnoseServicesBlock> {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(icon(item.level).$1, color: icon(item.level).$2, size: MuseIconSize.small),
+                  // 1.37.0 排版：图标与第一行字的中线对齐（行高 24 × 字号倍数，图标 20）
+                  Padding(
+                    padding: EdgeInsets.only(top: ((MediaQuery.textScalerOf(context).scale(MuseTextLevel.body.lineHeight) - MuseIconSize.small) / 2).clamp(0, 99).toDouble()),
+                    child: Icon(icon(item.level).$1, color: icon(item.level).$2, size: MuseIconSize.small),
+                  ),
                   const SizedBox(width: MuseSpace.s12),
                   SizedBox(width: MuseSize.labelColumnWide, child: Text(item.title, style: label)),
+                  const SizedBox(width: MuseSpace.s8), // 1.37.0 排版：标签列与内容之间留空，长标签不再贴着内容
                   Expanded(child: Text(item.text, style: body)),
                 ],
               ),
@@ -164,14 +177,14 @@ class _ServicesState extends ConsumerState<MuseDiagnoseServicesBlock> {
           for (var i = 0; i < advice.causes.length; i++)
             Padding(
               padding: const EdgeInsets.only(top: MuseSpace.s4),
-              child: Text('${i + 1}. ${advice.causes[i]}', style: body),
+              child: museHangingLine('${i + 1}.', advice.causes[i], body),
             ),
           const SizedBox(height: MuseSpace.s8),
           Text('可以这样处理：', style: body.copyWith(fontWeight: FontWeight.w600)),
           for (final s in advice.steps)
             Padding(
               padding: const EdgeInsets.only(top: MuseSpace.s4),
-              child: Text('· $s', style: body),
+              child: museHangingLine('·', s, body),
             ),
         ],
         if (f != null && (advice != null || _fixText != null)) ...[
@@ -219,3 +232,13 @@ class _ServicesState extends ConsumerState<MuseDiagnoseServicesBlock> {
 
 /// 设置 › 分流规则里「Gemini 专用分流」开关下的说明。
 const museGeminiRouteInfo = 'Google 全家（gemini.google.com、googleapis.com、gstatic.com、googleusercontent.com 等）和安卓上的 Gemini、Google、Play 服务、Play 商店固定走代理、不直连，域名由远端 DNS 解析；屏蔽 Google 的 QUIC（UDP 443）和 IPv6 网段，让这部分流量只走 IPv4';
+
+/// 1.37.0 排版：编号 / 项目符号列表的悬挂缩进——第二行与正文对齐，不再折回到编号下面。
+Widget museHangingLine(String mark, String text, TextStyle style) => Row(
+  crossAxisAlignment: CrossAxisAlignment.start,
+  children: [
+    ConstrainedBox(constraints: const BoxConstraints(minWidth: MuseSpace.s16), child: Text(mark, style: style)),
+    const SizedBox(width: MuseSpace.s4),
+    Expanded(child: Text(text, style: style)),
+  ],
+);

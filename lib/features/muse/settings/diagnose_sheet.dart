@@ -285,9 +285,14 @@ class _DiagnoseSheetState extends ConsumerState<MuseDiagnoseView> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          leading,
+          // 1.37.0 排版：图标与第一行字的中线对齐；标签列与内容之间留空
+          Padding(
+            padding: EdgeInsets.only(top: ((MediaQuery.textScalerOf(context).scale(MuseTextLevel.body.lineHeight) - MuseIconSize.small) / 2).clamp(0, 99).toDouble()),
+            child: leading,
+          ),
           const SizedBox(width: MuseSpace.s12),
           SizedBox(width: MuseSize.labelColumnWide, child: Text(title, style: MuseType.body(context).copyWith(color: mt.text2))),
+          const SizedBox(width: MuseSpace.s8),
           Expanded(child: value),
         ],
       ),

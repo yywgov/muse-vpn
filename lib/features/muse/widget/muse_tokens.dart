@@ -659,16 +659,23 @@ abstract final class MuseFont {
   /// The app's default family on every platform, so Android and Windows read the same.
   static const cjk = 'MuseHei';
 
+  /// 1.37.0：繁体用的中文字体——思源黑体繁中 / Noto Sans TC（SIL OFL 1.1）子集，改名 MuseHeiTC
+  /// （tool/fonts/subset_cjk_tc.py；assets/fonts/MuseHeiTC-*.ttf，许可 OFL-NotoSansTC.txt）。
+  /// 字重 400 / 600、行度量与 MuseHei 相同，繁简同字号同字重同行高。
+  static const cjkTC = 'MuseHeiTC';
+
+  /// 1.37.0：当前简繁对应的内置中文字体（简体 MuseHei，繁体 MuseHeiTC）。
+  static String get cjkActive => MuseZh.hant ? cjkTC : cjk;
+
   /// 1.19.2: what a [family] (Latin / digits only) text falls back to glyph by glyph — the bundled
   /// Chinese face first (a node name like 「东京 02」 was drawn half in Inter, half in the system
   /// font), then on Windows the bundled Emoji face for flags.
-  /// 1.35.2：繁体时不回退 MuseHei（它是简体子集，没有繁体字形），交给系统字体按繁体 locale 回退。
-  static List<String> get fallback => MuseZh.hant
-      ? (!kIsWeb && Platform.isWindows ? const ['Emoji'] : const [])
-      : (!kIsWeb && Platform.isWindows ? const [cjk, 'Emoji'] : const [cjk]);
+  /// 1.35.2：繁体时不回退 MuseHei（它是简体子集，没有繁体字形）。
+  /// 1.37.0：繁体回退内置的 MuseHeiTC；子集外的字（如订阅里的节点名）再交给系统字体按繁体 locale 回退。
+  static List<String> get fallback => !kIsWeb && Platform.isWindows ? [cjkActive, 'Emoji'] : [cjkActive];
 
-  /// 1.35.2：直接指定中文字体处用它——简体 MuseHei；繁体 null（系统字体）。
-  static String? get cjkFace => MuseZh.hant ? null : cjk;
+  /// 1.35.2：直接指定中文字体处用它。1.37.0：简体 MuseHei；繁体 MuseHeiTC。
+  static String get cjkFace => cjkActive;
 }
 
 /// 1.23.0 P4：旧的 4 档样式，转调到 [MuseTextLevel] 的 7 档后弃用（新代码直接用 MuseTextLevel）。

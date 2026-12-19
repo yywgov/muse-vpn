@@ -496,11 +496,12 @@ class MuseNodeRow extends StatelessWidget {
                                     child: Icon(Icons.star_rounded, size: MuseIconSize.tiny, color: MusePalette.star, key: ValueKey('node_star')),
                                   ),
                                 Flexible(
-                                  child: Text(
+                                  // 1.37.0 排版：放不下时先缩小一级字号，再换行（最多两行，行高随内容），不截断
+                                  child: MuseFitText(
                                     flag == null ? name : museStripFlags(name),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: MuseType.body(context).copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w400, fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
+                                    extraLineWhenLarge: true,
+                                    smaller: MuseTextLevel.secondary.style(context, color: MuseTheme.of(context).text1, weight: selected ? FontWeight.w600 : FontWeight.w400).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
                                   ),
                                 ),
                                 if (showTag) ...[
@@ -801,13 +802,11 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
           corner,
         ],
       );
-      final title = Text(
-        shownName,
-        key: const ValueKey('node_card_name'),
-        maxLines: f == MuseNodeFace.back ? 2 : 1,
-        overflow: TextOverflow.ellipsis,
-        style: MuseTextLevel.body.style(context, color: ink, weight: FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
-      );
+      final nameStyle = MuseTextLevel.body.style(context, color: ink, weight: FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback);
+      // 1.37.0 排版：正面长名字先缩小一级、再在 - _ 等处换行（最多两行），不硬截断成「DediRock-…」
+      final Widget title = f == MuseNodeFace.back
+          ? Text(shownName, key: const ValueKey('node_card_name'), maxLines: 2, overflow: TextOverflow.ellipsis, style: nameStyle)
+          : MuseFitText(shownName, textKey: const ValueKey('node_card_name'), style: nameStyle, smaller: MuseTextLevel.secondary.style(context, color: ink, weight: FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback));
       final delay = Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [

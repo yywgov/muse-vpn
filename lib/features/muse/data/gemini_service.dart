@@ -5,7 +5,9 @@
 
 import 'dart:async';
 
-import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
+import 'package:hiddify/core/preferences/preferences_provider.dart';
+
+import 'package:hiddify/features/muse/home/home_data.dart' show museRunningProvider;
 import 'package:hiddify/features/muse/data/ipv6_leak_check.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/data/port_override.dart';
@@ -62,7 +64,10 @@ class MuseAvailNotifier extends StateNotifier<MuseAvailState> {
 final museAvailProvider = StateNotifierProvider<MuseAvailNotifier, MuseAvailState>((ref) => MuseAvailNotifier(() => museEffectiveMixedPort(ref.read)));
 
 /// 保存的 Gemini 实测标签。
-final museGeminiLabelsProvider = Provider<MuseGeminiLabels>((ref) => MuseGeminiLabels.parse(ref.watch(MusePrefs.geminiNodes)));
+/// 设置还没读出来时（启动最早的一帧）先当没有标签，不抛错。
+final museGeminiLabelsProvider = Provider<MuseGeminiLabels>(
+  (ref) => ref.watch(sharedPreferencesProvider).hasValue ? MuseGeminiLabels.parse(ref.watch(MusePrefs.geminiNodes)) : MuseGeminiLabels.parse(''),
+);
 
 /// 经代理的 GET（出口 / ASN 赛跑用的形状）。
 MuseExitGet museAvailExitGet(MuseProbeGet get) => (url) async {
@@ -108,7 +113,7 @@ Duration museGeminiSwitchWait = const Duration(milliseconds: 1500);
 /// 3. 逐个切到美国等支持地区的节点实测 Gemini（最多 8 个），选家宽优先的通过者；都没通过时回到原来的节点并说明原因。
 Future<MuseGeminiFixResult> museRunGeminiFix(MuseRead read, {MuseGeminiProgress? onProgress}) async {
   void say(String t) => onProgress?.call(t);
-  if (!read(serviceRunningProvider)) return const MuseGeminiFixResult(ok: false, text: '未连接：先连接，再做一键修复');
+  if (!read(museRunningProvider)) return const MuseGeminiFixResult(ok: false, text: '未连接：先连接，再做一键修复');
   say('正在打开 Gemini 专用分流');
   var changed = false;
   if (!read(MusePrefs.geminiRoute)) {
@@ -138,7 +143,7 @@ Future<MuseGeminiFixResult> museRunGeminiFix(MuseRead read, {MuseGeminiProgress?
   final get = museAvailGetFactory(museEffectiveMixedPort(read));
   for (var i = 0; i < candidates.length; i++) {
     final c = candidates[i];
-    if (!read(serviceRunningProvider)) break;
+    if (!read(museRunningProvider)) break;
     say('正在实测第 ${i + 1}/${candidates.length} 个节点');
     try {
       if (group.selected != c.tag || i > 0) await notifier.changeProxy(group.tag, c.tag);

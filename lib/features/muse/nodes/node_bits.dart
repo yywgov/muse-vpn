@@ -89,7 +89,11 @@ class MuseFlagBox extends StatelessWidget {
 /// 1.35.0：翻牌节点卡正面的高度（网格固定行高）：内边距 + max(最小正面高, 地区行 + 节点名 + 翻牌延迟)。
 double museNodeCardExtentA(double Function(double) scale) {
   final delay = math.max(math.min(scale(MuseBoard.cardDelayH), MuseBoard.cardDelayH * MuseBoard.maxScale), scale(MuseTextLevel.secondary.lineHeight));
-  final content = scale(MuseTextLevel.secondary.lineHeight) + MuseSpace.s8 + scale(MuseTextLevel.body.lineHeight) + MuseSpace.s8 + delay;
+  // 1.37.0：节点名留两行小一级字（长名字换行而不截断）的高度
+  final name = math.max(scale(MuseTextLevel.body.lineHeight), scale(MuseTextLevel.secondary.lineHeight) * 2);
+  // 1.37.0：地区行的实际高度 = max(小字行高, 右上角「详情」按钮 = 图标 + 上下各 s4)，按钮比字高时也算进去
+  final head = math.max(scale(MuseTextLevel.secondary.lineHeight), MuseIconSize.tiny + MuseSpace.s4 * 2);
+  final content = head + MuseSpace.s8 + name + MuseSpace.s8 + delay;
   return (MuseNodeCardFlip.pad * 2 + math.max(MuseNodeCardFlip.frontMin, content)).ceilToDouble();
 }
 

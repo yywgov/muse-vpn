@@ -219,11 +219,12 @@ class MuseBoardPickBox extends StatelessWidget {
                         child: MuseSweep(
                           active: busy,
                           timeout: museSwitchSweepTimeout,
-                          child: Text(
+                          // 1.37.0 排版：长节点名先缩小一级，再在 - _ 等处换行（最多两行），不截成「DediRock-LosAng…」
+                          child: MuseFitText(
                             text,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                             style: MuseTextLevel.headline.style(context, color: mt.text1).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
+                            extraLineWhenLarge: true,
+                            smaller: MuseTextLevel.body.style(context, color: mt.text1, weight: FontWeight.w600).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
                           ),
                         ),
                       ),
@@ -464,11 +465,12 @@ class _TransferRow extends StatelessWidget {
                   MuseFlagBox(flag: flag),
                   const SizedBox(width: MuseSpace.s12),
                   Expanded(
-                    child: Text(
+                    // 1.37.0 排版：长名字先缩小一级，再换行（最多两行），不截断
+                    child: MuseFitText(
                       name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: MuseTextLevel.body.style(context, color: mt.text1).merge(digits),
+                      extraLineWhenLarge: true,
+                      smaller: MuseTextLevel.secondary.style(context, color: mt.text1).merge(digits),
                     ),
                   ),
                   if (protocol.isNotEmpty && wide) ...[

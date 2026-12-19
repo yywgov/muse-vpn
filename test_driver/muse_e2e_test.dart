@@ -440,6 +440,110 @@ Future<bool> stillConnected(String name, {int seconds = 60}) async {
   return ok;
 }
 
+/// 1.37.0：节点上见过的目标（CONNECT 的地址与明文 HTTP 的 Host，按端口），合成一个集合。
+Set<String> seenHosts(Map<String, dynamic>? c) => {
+  for (final m in ((c?['hosts'] as Map<String, dynamic>?) ?? const {}).values) ...(m as Map<String, dynamic>).keys,
+};
+
+/// 新出现的目标（after 里次数比 before 多的）。
+Set<String> newHosts(Map<String, dynamic>? before, Map<String, dynamic>? after) {
+  int n(Map<String, dynamic>? c, String h) {
+    var k = 0;
+    for (final m in ((c?['hosts'] as Map<String, dynamic>?) ?? const {}).values) {
+      k += ((m as Map<String, dynamic>)[h] as int?) ?? 0;
+    }
+    return k;
+  }
+
+  return {for (final h in seenHosts(after)) if (n(after, h) > n(before, h)) h};
+}
+
+/// shell（uid 2000，走隧道）发一个明文 HTTP 请求，返回回应开头（最多 300 字节）。
+Future<String> shellHttp(String host, {String target = '', int wait = 8, bool v6 = false}) async {
+  final to = target.isEmpty ? host : target;
+  final r = await adb([
+    'shell',
+    'printf "GET /e2e HTTP/1.1\\r\\nHost: $host\\r\\nUser-Agent: curl/8\\r\\nConnection: close\\r\\n\\r\\n" | toybox nc ${v6 ? '-6 ' : ''}-w $wait $to 80 2>&1 | head -c 300; true',
+  ]);
+  return '${r.stdout}'.trim();
+}
+
+/// 1.37.0 手动 e2e 新增三步：
+///  1. 去广告：广告域名被拦截（shell 拿不到回应，节点上也没出现）、正常域名放行（拿到回应，节点上出现）；
+///  2. Gemini 规则：交给内核的规则里 Google 全家走代理、QUIC（UDP 443）拦截、Google IPv6 网段拦截，排在其他规则前；
+///     Google 的 IPv6 地址从隧道里连不到节点；
+///  3. 经代理真实连一次 Gemini（节点就地回应 gemini.google.com 的数据流），核对应用计数与节点计数一致、目标出现在节点上。
+Future<Map<String, Object?>> adAndGemini() async {
+  final r = <String, Object?>{};
+  try {
+    if ((await status())['running'] != true) {
+      await cmd('connect');
+      await waitRunning(true, seconds: 60);
+    }
+    // 1. 去广告（默认温和档）
+    const ads = ['googleads.g.doubleclick.net', 'pagead2.googlesyndication.com', 'mobads.baidu.com'];
+    var before = await nodeCountersSafe();
+    final adReplies = <String, String>{for (final h in ads) h: await shellHttp(h, wait: 6)};
+    final okReply = await shellHttp('www.example.com', wait: 12);
+    var after = await nodeCountersSafe();
+    final seen = newHosts(before, after);
+    r['adReplies'] = adReplies;
+    r['normalReply'] = okReply;
+    r['adSeenAtNodes'] = seen.toList();
+    for (final h in ads) {
+      if (adReplies[h]!.contains('HTTP/1.')) failures.add('adblock: $h was answered (should be blocked): ${adReplies[h]}');
+      if (seen.any((s) => s.contains(h))) failures.add('adblock: $h reached a node (should be blocked)');
+    }
+    if (!okReply.contains('e2e ok')) failures.add('adblock: www.example.com was not let through: $okReply');
+    if (!seen.contains('http:www.example.com')) failures.add('adblock: www.example.com did not reach a node (seen: $seen)');
+
+    // 2. Gemini 规则（交给内核的那一份）
+    final route = jsonDecode(await cmd('routeRules')) as Map<String, dynamic>;
+    final rules = [for (final x in (route['rules'] as List? ?? const [])) x as Map<String, dynamic>];
+    int at(String name) => rules.indexWhere((x) => x['name'] == name);
+    String js(int i) => i < 0 ? '' : jsonEncode(rules[i]);
+    final quic = at('muse:gemini:quic'), v6 = at('muse:gemini:ipv6'), proxy = at('muse:gemini');
+    r['geminiRules'] = {'quic': js(quic), 'ipv6': js(v6), 'proxy': js(proxy), 'order': [for (final x in rules) x['name']]};
+    if (quic < 0 || !js(quic).contains('udp') || !js(quic).contains('443') || !js(quic).contains('google.com') || !js(quic).contains('block')) {
+      failures.add('gemini: QUIC (UDP 443) block rule missing or wrong: ${js(quic)}');
+    }
+    if (v6 < 0 || !js(v6).contains('2001:4860::/32') || !js(v6).contains('2607:f8b0::/32') || !js(v6).contains('block')) {
+      failures.add('gemini: Google IPv6 block rule missing or wrong: ${js(v6)}');
+    }
+    if (proxy < 0 || !js(proxy).contains('google.com') || !js(proxy).contains('gstatic.com') || !js(proxy).contains('proxy')) {
+      failures.add('gemini: proxy rule for Google missing or wrong: ${js(proxy)}');
+    }
+    for (var i = 0; i < proxy; i++) {
+      final n = '${rules[i]['name']}';
+      final ok = n == 'builtin:bypassLan' || n.startsWith('muse:gemini') || n.startsWith('muse:blocked') || n.startsWith('muse:exit') || n.startsWith('muse:fakeip');
+      if (!ok && jsonEncode(rules[i]).contains('direct')) failures.add('gemini: rule $n sends traffic direct before the Gemini rule');
+    }
+    // Google 的 IPv6 地址：隧道里拦掉，不会到节点
+    before = await nodeCountersSafe();
+    r['ipv6Reply'] = await shellHttp('www.google.com', target: '2001:4860:4860::8888', wait: 5, v6: true);
+    after = await nodeCountersSafe();
+    final v6Seen = newHosts(before, after).where((h) => h.contains('2001:4860')).toList();
+    r['ipv6SeenAtNodes'] = v6Seen;
+    if (v6Seen.isNotEmpty) failures.add('gemini: Google IPv6 address reached a node: $v6Seen');
+    if ('${r['ipv6Reply']}'.contains('HTTP/1.')) failures.add('gemini: Google IPv6 address was answered: ${r['ipv6Reply']}');
+
+    // 3. 经代理真实连一次 Gemini，核对节点计数
+    final nodes = jsonDecode(await cmd('nodes')) as Map<String, dynamic>;
+    r['geminiNode'] = nodes['selected'];
+    before = await nodeCountersSafe();
+    final phase = await trafficPhase('gemini', loopFor('gemini.google.com'), 12);
+    after = await nodeCountersSafe();
+    final gSeen = newHosts(before, after);
+    r['geminiPhase'] = phase;
+    r['geminiSeenAtNodes'] = gSeen.toList();
+    if (!gSeen.contains('http:gemini.google.com')) failures.add('gemini: gemini.google.com did not go through a node (seen: $gSeen)');
+  } catch (e) {
+    r['error'] = '$e';
+    failures.add('adblock / gemini: $e');
+  }
+  return r;
+}
+
 Future<Map<String, Object?>> weakNetwork() async {
   final r = <String, Object?>{};
   try {
@@ -631,6 +735,8 @@ Future<void> main() async {
     results['stale-bg-core'] = await staleBgCoreThenTapHomeConnect();
     // 1.13.0: 小组件 / 快捷开关 / 开机自启 and 连 → 断 → 再连
     results['launch-paths'] = await launchPaths();
+    // 1.37.0：去广告拦截 / 放行、Gemini 规则（走代理、QUIC 与 IPv6 拦截）、经代理真实连接并核对节点计数
+    results['adblock-gemini'] = await adAndGemini();
     // 1.35.2 #11：弱网（丢包、断网恢复、切节点中途、Wi‑Fi ↔ 移动网络）
     if (weakNetEnabled) results['weak-network'] = await weakNetwork();
   }

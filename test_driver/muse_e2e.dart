@@ -29,6 +29,7 @@ import 'package:hiddify/hiddifycore/core_interface/core_interface_mobile.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/profile/notifier/active_profile_notifier.dart';
 import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
+import 'package:hiddify/features/settings/data/config_option_repository.dart' show ConfigOptions;
 import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
 import 'package:hiddify/features/stats/notifier/stats_notifier.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
@@ -193,6 +194,9 @@ Future<String> _handler(String? message) async {
         return jsonEncode(await const MethodChannel('com.chuanyun.app/system').invokeMethod<Map<Object?, Object?>>('health_state'));
       case 'bgPort':
         return (await isPortOpen('127.0.0.1', CoreInterfaceMobile.portBack)) ? 'open' : 'closed';
+      case 'routeRules':
+        // 1.37.0：交给内核的分流规则（与连接时同一份，含 Gemini 专用分流），主机端核对 QUIC / IPv6 拦截与走代理
+        return jsonEncode(_c().read(ConfigOptions.singboxConfigOptions).routeRule);
       case 'select':
         final g = _c().read(proxiesOverviewNotifierProvider).valueOrNull;
         if (g == null) return 'no-group';

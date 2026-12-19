@@ -16,6 +16,7 @@ import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_card.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
+import 'package:hiddify/features/muse/connections/connections_page.dart' show museTextRowExtent;
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// Row height of a query (fixed: the list uses itemExtent).
@@ -51,7 +52,7 @@ class MuseDnsPage extends HookConsumerWidget {
     } else {
       content = ListView.builder(
         key: const ValueKey('dns_list'),
-        itemExtent: museDnsRowHeight,
+        itemExtent: museTextRowExtent(context, museDnsRowHeight), // 1.37.0：随系统字号加高
         padding: EdgeInsets.fromLTRB(MuseSpace.page(context), 0, MuseSpace.page(context), museScrollEndGap(context, MuseSpace.s16)),
         itemCount: list.length,
         itemBuilder: (_, i) => MuseDnsRow(

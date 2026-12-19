@@ -69,6 +69,7 @@ import 'package:hiddify/features/proxy/overview/proxies_overview_notifier.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hiddify/features/muse/nodes/node_avail.dart';
+import 'package:hiddify/features/muse/widget/muse_fit_text.dart';
 
 part 'node_rows.dart';
 part 'node_bits.dart';
@@ -77,13 +78,11 @@ part 'node_actions.dart';
 part 'node_dialogs.dart';
 part 'node_modes.dart';
 
-/// The node list. [embedded] = inside a sheet or side column (no pull-to-test, no outer padding
-/// for a page). [onPicked] runs after a node was tapped.
+/// The node list. [embedded] = inside a sheet or side column (no pull-to-test, no outer padding for a page). [onPicked] runs after a node was tapped.
 class MuseNodeList extends HookConsumerWidget {
   const MuseNodeList({super.key, this.controller, this.embedded = false, this.onPicked, this.listKey, this.title, this.subSwitcher = false});
 
-  /// 1.20.1：节点页把页面标题画在工具行最左（与搜索 / 测速 / ⋯ 同一行），不再单独占一行标题栏 + 一行文字；
-  /// null = 不画标题（底部表单、电脑版侧栏里的列表）
+  /// 1.20.1：节点页把页面标题画在工具行最左（与搜索 / 测速 / ⋯ 同一行），不再单独占一行标题栏 + 一行文字；null = 不画标题（底部表单、电脑版侧栏里的列表）
   final String? title;
 
   /// 1.20.2：节点页标题就是当前订阅（「订阅名 ▾」，点开订阅弹层）；[title] 仍是无订阅名时的文字

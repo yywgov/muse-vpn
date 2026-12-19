@@ -423,7 +423,8 @@ void main() {
       expect(tokens, contains('fontFamily: MuseFont.family,\n    fontFamilyFallback: MuseFont.fallback,\n    fontSize: numberSize,'));
       // glyphs outside the subset (Chinese) use the bundled Chinese face, not the system font
       expect(MuseFont.fallback.first, MuseFont.cjk);
-      expect('fontFamily: MuseFont.family'.allMatches(_src('lib/features/muse/nodes/node_rows.dart')).length, 4);
+      // 1.37.0：节点名放不下时缩小一级（MuseFitText 的 smaller 样式），列表行与卡片正面各多一处，同样用内置字体
+      expect('fontFamily: MuseFont.family'.allMatches(_src('lib/features/muse/nodes/node_rows.dart')).length, 6);
       // 1.20.0 方向 A: 3 on 首页 — the uptime, the node row's digits and the tiles' numbers (`museTileValue`)
       // 1.35.0: the departure board moved to its part file departure_board.dart (uptime + node row digits there);
       // 首页 as a whole (page + its part) still sets the bundled face on every big number

@@ -50,6 +50,28 @@ class Text extends w.Text {
 
   @override
   Widget build(BuildContext context) {
+    // 1.37.0：排版——「美国 · DediRock」这类分隔点两边的整宽空格换成半宽，点前不断行（museTypesetSpan）
+    final d = data == null ? null : (MuseZh.hant ? MuseZh.toHant(data!) : data!);
+    if (d != null && (d.contains(museSepDot) || d.contains(museSepDotGlued))) {
+      final base = w.DefaultTextStyle.of(context).style.merge(style).fontSize ?? 14;
+      return w.Text.rich(
+        museTypesetSpan(d, base),
+        style: style,
+        strutStyle: strutStyle,
+        textAlign: textAlign,
+        textDirection: textDirection,
+        locale: locale,
+        softWrap: softWrap,
+        overflow: overflow,
+        textScaler: textScaler,
+        maxLines: maxLines,
+        semanticsLabel: MuseZh.hant ? (museZhOrNull(semanticsLabel) ?? d) : (semanticsLabel ?? d),
+        semanticsIdentifier: semanticsIdentifier,
+        textWidthBasis: textWidthBasis,
+        textHeightBehavior: textHeightBehavior,
+        selectionColor: selectionColor,
+      ).build(context);
+    }
     if (!MuseZh.hant) return super.build(context);
     final w.Text hant = data != null
         ? w.Text(
@@ -107,4 +129,31 @@ InlineSpan museZhSpan(InlineSpan span) {
     locale: span.locale,
     spellOut: span.spellOut,
   );
+}
+
+/// 1.37.0 排版：分隔点「 · 」（两边各一个整宽空格）。
+const museSepDot = ' · ';
+
+/// 1.37.0 排版：点后也不断行的分隔点（[MuseFitText] 换行时用：「美国 · DediRock-」整体留在第一行，
+/// 不在点后先断掉一行）。显示与 [museSepDot] 相同。
+const museSepDotGlued = ' ·\u00A0';
+
+/// 点本身用拉丁字体（MuseSans = Inter，0.29 字宽）：思源黑体简繁两套里「·」都是整字宽，再加两边空格显得很空。
+const _dotStyle = w.TextStyle(fontFamily: 'MuseSans');
+
+final _sepRe = RegExp(' \u00B7([ \u00A0])');
+
+/// 中英文、数字混排时「美国 · DediRock」的分隔点两边太空：两边的空格改成半个字宽（打包字体里没有窄空格字形，
+/// 用缩小字号的空格代替），点前用不断行空格（U+00A0），点不会出现在行首；点后的空格可以换行（[museSepDotGlued] 时不换）。
+TextSpan museTypesetSpan(String s, double fontSize) {
+  final half = w.TextStyle(fontSize: fontSize * 0.5);
+  final children = <InlineSpan>[];
+  var at = 0;
+  for (final m in _sepRe.allMatches(s)) {
+    if (m.start > at) children.add(TextSpan(text: s.substring(at, m.start)));
+    children.addAll([TextSpan(text: '\u00A0', style: half), const TextSpan(text: '·', style: _dotStyle), TextSpan(text: m[1], style: half)]);
+    at = m.end;
+  }
+  if (at < s.length) children.add(TextSpan(text: s.substring(at)));
+  return TextSpan(children: children);
 }

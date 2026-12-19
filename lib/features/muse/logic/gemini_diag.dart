@@ -130,8 +130,8 @@ MuseDiagItem museDiagQuic(MuseExitFacts f) {
 /// 一项服务一行。
 MuseDiagItem museDiagAvailItem(MuseAvailResult r) {
   final name = museAvailName(r.key);
-  if (r.avail == MuseAvail.ok) return MuseDiagItem(name, MuseDiagLevel.ok, '可用 · ${r.reason}');
-  return MuseDiagItem(name, MuseDiagLevel.fail, '${r.avail.title} · ${r.reason}${r.advice.isEmpty ? '' : '。${r.advice}'}');
+  if (r.avail == MuseAvail.ok) return MuseDiagItem(name, MuseDiagLevel.ok, r.reason.isEmpty ? '可用' : '可用 · ${r.reason}'); // 1.37.0：没有说明时不留尾巴「可用 ·」
+  return MuseDiagItem(name, MuseDiagLevel.fail, '${r.avail.title}${r.reason.isEmpty ? '' : ' · ${r.reason}'}${r.advice.isEmpty ? '' : '。${r.advice}'}');
 }
 
 /// 诊断里「出口与服务」这一组的全部行（服务没测时只给出口几行）。

@@ -223,14 +223,19 @@ void main() {
       expect(hantOnly, greaterThanOrEqualTo(7), reason: 'MuseHei 若补上了繁体字形，可改回繁体也用 MuseHei');
     });
 
-    test('简体用 MuseHei；繁体不用 MuseHei（主字体为空 = 系统字体，回退里也去掉），系统按繁体 locale 回退', () {
+    // 1.37.0：按本测试原注「MuseHei 若补上了繁体字形，可改回繁体也用 MuseHei」的思路等价改：繁体改用内置的繁中子集
+    // MuseHeiTC（有繁体字形，见 v1370_type_test 的 cmap 检查），仍然不用简体子集 MuseHei；子集外的字照旧由系统按繁体 locale 回退。
+    test('简体用 MuseHei；繁体不用 MuseHei（主字体 = 内置繁中 MuseHeiTC，回退里也去掉 MuseHei），系统按繁体 locale 回退', () {
       expect(AppLocale.zhCn.preferredFontFamily, MuseFont.cjk);
       expect(MuseFont.fallback, contains(MuseFont.cjk));
+      expect(MuseFont.fallback, isNot(contains(MuseFont.cjkTC)));
       expect(MuseFont.cjkFace, MuseFont.cjk);
       MuseZh.debugSet(hant: true);
-      expect(AppLocale.zhCn.preferredFontFamily, isEmpty);
+      expect(AppLocale.zhCn.preferredFontFamily, MuseFont.cjkTC);
+      expect(AppLocale.zhCn.preferredFontFamily, isNot(MuseFont.cjk));
       expect(MuseFont.fallback, isNot(contains(MuseFont.cjk)));
-      expect(MuseFont.cjkFace, isNull);
+      expect(MuseFont.fallback.first, MuseFont.cjkTC);
+      expect(MuseFont.cjkFace, MuseFont.cjkTC);
       expect(MuseZh.appLocale.scriptCode, 'Hant');
     });
 

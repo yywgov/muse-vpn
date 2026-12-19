@@ -85,7 +85,9 @@ class AppTheme {
 
   ThemeData _cached(ColorScheme s) => _themes.putIfAbsent((s, fontFamily, fontFallback?.join(',')), () {
     debugThemeBuilds++;
-    return _theme(s);
+    final t = _theme(s);
+    // 1.37.0 排版：主题里所有字样式的数字都用等宽字形（延迟、网速、时长跳动时不左右晃）
+    return t.copyWith(textTheme: museTabularTextTheme(t.textTheme), primaryTextTheme: museTabularTextTheme(t.primaryTextTheme));
   });
 
   ThemeData _theme(ColorScheme s) {
@@ -226,6 +228,7 @@ class AppTheme {
     fontWeight: weight ?? l.weight,
     leadingDistribution: TextLeadingDistribution.even,
     color: color,
+    fontFeatures: MuseType.tabular,
   );
 
   NavigationRailThemeData _rail(ColorScheme s) => NavigationRailThemeData(
@@ -275,3 +278,25 @@ class AppTheme {
 /// system is dark. 浅色 is never black.
 bool museUsePureBlack(AppThemeMode mode, {required bool blackWhenSystemDark, required Brightness brightness}) =>
     brightness == Brightness.dark && (mode.trueBlack || (mode == AppThemeMode.system && blackWhenSystemDark));
+
+/// 1.37.0 排版：给一套字样式都加上等宽数字（tabularFigures）。
+TextTheme museTabularTextTheme(TextTheme t) {
+  TextStyle? f(TextStyle? s) => s?.copyWith(fontFeatures: [...?s.fontFeatures?.where((e) => e.feature != 'tnum'), ...MuseType.tabular]);
+  return t.copyWith(
+    displayLarge: f(t.displayLarge),
+    displayMedium: f(t.displayMedium),
+    displaySmall: f(t.displaySmall),
+    headlineLarge: f(t.headlineLarge),
+    headlineMedium: f(t.headlineMedium),
+    headlineSmall: f(t.headlineSmall),
+    titleLarge: f(t.titleLarge),
+    titleMedium: f(t.titleMedium),
+    titleSmall: f(t.titleSmall),
+    bodyLarge: f(t.bodyLarge),
+    bodyMedium: f(t.bodyMedium),
+    bodySmall: f(t.bodySmall),
+    labelLarge: f(t.labelLarge),
+    labelMedium: f(t.labelMedium),
+    labelSmall: f(t.labelSmall),
+  );
+}

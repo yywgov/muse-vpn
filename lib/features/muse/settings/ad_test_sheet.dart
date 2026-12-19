@@ -5,7 +5,7 @@
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
-import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
+import 'package:hiddify/features/muse/home/home_data.dart' show museRunningProvider;
 import 'package:hiddify/features/muse/data/port_override.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/logic/ad_test.dart';
@@ -40,7 +40,7 @@ class _AdTestState extends ConsumerState<MuseAdTestView> {
       _busy = true;
       _rows = null;
     });
-    final rows = ref.read(serviceRunningProvider) ? await museRunAdTest(museAdProbeFactory(museEffectiveMixedPort(ref.read))) : <MuseAdTestRow>[];
+    final rows = ref.read(museRunningProvider) ? await museRunAdTest(museAdProbeFactory(museEffectiveMixedPort(ref.read))) : <MuseAdTestRow>[];
     if (!mounted) return;
     setState(() {
       _rows = rows;
@@ -51,7 +51,7 @@ class _AdTestState extends ConsumerState<MuseAdTestView> {
   @override
   Widget build(BuildContext context) {
     final mt = MuseTheme.of(context);
-    final connected = ref.watch(serviceRunningProvider);
+    final connected = ref.watch(museRunningProvider);
     final level = MuseAdBlockLevel.fromKey(ref.watch(Preferences.museAdBlockLevel));
     final rows = _rows;
     final body = MuseTextLevel.body.style(context, color: mt.text1);

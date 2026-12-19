@@ -9,8 +9,13 @@ Test traffic does not depend on any outside host: a CONNECT to SINK_IP (TEST-NET
 address, so the app's rules send it through the node) is answered by the node itself with an
 HTTP response streamed at RATE bytes/s. Everything a node carries is counted per port.
 
+1.37.0: every CONNECT target and every plain-HTTP Host header a node sees is logged per port
+("hosts" in /counters), so the e2e can tell which domains reached the proxy (广告域名不该到、Gemini 该到).
+HTTP (port 80) requests whose Host is in LOCAL_HOSTS are answered by the node itself (no outside
+host needed): gemini.google.com streams like the sink, www.example.com returns a short page.
+
 Control (CI host only, 127.0.0.1:11990):
-  GET /counters -> {"ports": {port: bytes}, "sink": bytes, "sinkStreams": open streams}
+  GET /counters -> {"ports": {port: bytes}, "sink": bytes, "sinkStreams": open streams, "hosts": {port: {host: n}}}
   GET /stop     -> ends every open sink stream (the test stops its traffic per phase)
 """
 import asyncio
@@ -25,6 +30,26 @@ SINK_IP = "203.0.113.7"
 RATE = 1024 * 1024  # bytes per second per sink stream
 CONTROL_PORT = 11990
 counters = {BASE + i: 0 for i in range(len(DELAYS_MS))}
+hosts = {BASE + i: {} for i in range(len(DELAYS_MS))}
+# 1.37.0: answered by the node itself (HTTP, port 80): "stream" = like the sink, "page" = a short page
+LOCAL_HOSTS = {"gemini.google.com": "stream", "www.example.com": "page"}
+
+
+def seen(port, host):
+    h = hosts[port]
+    h[host] = h.get(host, 0) + 1
+
+
+def http_host(data):
+    """The Host header of a plain HTTP request (lower case, no port), or None."""
+    if not data[:8].split(b" ")[0] in (b"GET", b"HEAD", b"POST", b"PUT", b"OPTIONS"):
+        return None
+    for line in data.split(b"\r\n")[1:]:
+        if not line:
+            break
+        if line[:5].lower() == b"host:":
+            return line[5:].strip().decode(errors="replace").split(":")[0].lower()
+    return None
 sink = {"bytes": 0, "streams": 0, "generation": 0}
 
 
@@ -52,12 +77,12 @@ async def pipe(reader, writer, port, state, delay, is_response):
             pass
 
 
-async def serve_sink(reader, writer, port, delay):
+async def serve_sink(reader, writer, port, delay, first=b""):
     """Answers one HTTP request with a long body at RATE until the client or /stop ends it."""
     gen = sink["generation"]
     sink["streams"] += 1
     try:
-        req = b""
+        req = first
         while b"\r\n\r\n" not in req and len(req) < 8192:
             chunk = await asyncio.wait_for(reader.read(4096), 15)
             if not chunk:
@@ -124,10 +149,51 @@ async def handle(reader, writer, port, delay):
             await writer.drain()
             writer.close()
             return
+        seen(port, host)
         if host == SINK_IP:
             writer.write(b"\x05\x00\x00\x01" + b"\x00" * 6)
             await writer.drain()
             await serve_sink(reader, writer, port, delay)
+            return
+        if dport == 80:
+            # 1.37.0: plain HTTP — log the Host header; LOCAL_HOSTS are answered here
+            writer.write(b"\x05\x00\x00\x01" + b"\x00" * 6)
+            await writer.drain()
+            try:
+                first = await asyncio.wait_for(reader.read(8192), 15)
+            except Exception:
+                first = b""
+            h = http_host(first)
+            if h:
+                seen(port, "http:" + h)
+            kind = LOCAL_HOSTS.get(h or "")
+            if kind == "stream":
+                await serve_sink(reader, writer, port, delay, first)
+                return
+            if kind == "page":
+                counters[port] += len(first)
+                if delay:
+                    await asyncio.sleep(delay / 1000)
+                body = b"<html><body>e2e ok</body></html>"
+                resp = b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: " + str(len(body)).encode() + b"\r\nConnection: close\r\n\r\n" + body
+                counters[port] += len(resp)
+                writer.write(resp)
+                await writer.drain()
+                writer.close()
+                return
+            try:
+                r2, w2 = await asyncio.wait_for(asyncio.open_connection(host, dport), 10)
+            except Exception:
+                writer.close()
+                return
+            counters[port] += len(first)
+            w2.write(first)
+            await w2.drain()
+            state = {"pending": bool(first)}
+            await asyncio.gather(
+                pipe(reader, w2, port, state, delay, False),
+                pipe(r2, writer, port, state, delay, True),
+            )
             return
         try:
             r2, w2 = await asyncio.wait_for(asyncio.open_connection(host, dport), 10)
@@ -159,7 +225,8 @@ async def control(reader, writer):
         if path.startswith("/stop"):
             sink["generation"] += 1
         body = json.dumps({"ports": {str(p): c for p, c in counters.items()}, "sink": sink["bytes"],
-                           "sinkStreams": sink["streams"]}).encode()
+                           "sinkStreams": sink["streams"],
+                           "hosts": {str(p): h for p, h in hosts.items()}}).encode()
         writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: "
                      + str(len(body)).encode() + b"\r\nConnection: close\r\n\r\n" + body)
         await writer.drain()

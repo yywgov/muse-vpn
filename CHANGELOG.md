@@ -4,6 +4,26 @@
 
 穿云各版本的改动（新在前）。完整说明见 [Releases](https://github.com/yywgov/muse-vpn/releases)。
 
+### 1.37.0 - 2026-12-20
+
+- 诊断改准：服务可用性改为实测（logic/svc_avail.dart），Gemini、ChatGPT、Claude、YouTube、Netflix 分「可用 / 地区不支持 / IP 被拒 / 连不上」四态，Gemini 按页面给出的地区判定（不是能连上就算可用）；出口 IP 标注 ASN 与机房 / 家宽（logic/exit_asn.dart）、Google 判定的地区；另查 IPv6 泄露、DNS、Google 分流和 QUIC（v1370_avail_test、v1370_diag_test）
+- Gemini 专用分流（默认开，logic/gemini_route.dart）：Google 全家固定走同一节点、强制 IPv4（拦截 Google IPv6 段）、屏蔽 QUIC、用远端 DNS；安卓分应用代理不再漏掉 Gemini、Google、Play 服务和 Play 商店；诊断页「一键修复」逐个实测并自动选 Gemini 可用的节点（logic/gemini_pick.dart），修好后提示强行停止 Gemini / Google 应用再打开（v1370_gemini_test）
+- 去广告温和档规则 42 → 87 条，只拦广告与跟踪域名、不误伤正常网页；新增「测试去广告」逐项显示拦截结果（logic/ad_test.dart，v1370_adblock_test）
+- 文字排版修复：新增 MuseFitText（先缩小一级、仍放不下再换行，不硬截断；分隔点后不断行；大字号多给两行），用于出发板、换乘、节点行与节点卡；分隔点改半宽「·」、数字等宽；首页磁贴网速 / 流量放不下时整体缩小；诊断页图标对齐首行、列表悬挂缩进；连接 / DNS 行高随字号；节点卡背面显示服务检测结果。v1370_type_test：160 组合扫描 + 34 张容差 golden
+- 繁体专用字体：新增 MuseHeiTC（Noto Sans TC 子集，OFL，tool/fonts/subset_cjk_tc.py 生成），系统语言为繁体时用它显示，不再退回系统字体（v1352_zh_hant_test 等价改断言）
+- 手动「穿云 Android e2e」新增三步：测试去广告、Gemini 分流规则下发、真实连接（v1370_e2e_steps_test）
+- 做不到的两件事：Google 账号本身的归属地区检测不到、也改不了，需要在 Google 账号里自行申请改地区；如果全部节点的 IP 都被 Google 判为不支持的地区，一键修复会说明原因，只能向节点提供方换家宽或「AI 解锁」节点
+
+#### 1.37.0（繁體）
+
+- 診斷改準：服務可用性改為實測（logic/svc_avail.dart），Gemini、ChatGPT、Claude、YouTube、Netflix 分「可用 / 地區不支持 / IP 被拒 / 連不上」四態，Gemini 按頁面給出的地區判定（不是能連上就算可用）；出口 IP 標註 ASN 與機房 / 家寬（logic/exit_asn.dart）、Google 判定的地區；另查 IPv6 洩露、DNS、Google 分流和 QUIC（v1370_avail_test、v1370_diag_test）
+- Gemini 專用分流（默認開，logic/gemini_route.dart）：Google 全家固定走同一節點、強制 IPv4（攔截 Google IPv6 段）、屏蔽 QUIC、用遠端 DNS；安卓分應用代理不再漏掉 Gemini、Google、Play 服務和 Play 商店；診斷頁「一鍵修復」逐個實測並自動選 Gemini 可用的節點（logic/gemini_pick.dart），修好後提示強行停止 Gemini / Google 應用再打開（v1370_gemini_test）
+- 去廣告溫和檔規則 42 → 87 條，只攔廣告與跟蹤域名、不誤傷正常網頁；新增「測試去廣告」逐項顯示攔截結果（logic/ad_test.dart，v1370_adblock_test）
+- 文字排版修復：新增 MuseFitText（先縮小一級、仍放不下再換行，不硬截斷；分隔點後不斷行；大字號多給兩行），用於出發板、換乘、節點行與節點卡；分隔點改半寬「·」、數字等寬；首頁磁貼網速 / 流量放不下時整體縮小；診斷頁圖標對齊首行、列表懸掛縮進；連接 / DNS 行高隨字號；節點卡背面顯示服務檢測結果。v1370_type_test：160 組合掃描 + 34 張容差 golden
+- 繁體專用字體：新增 MuseHeiTC（Noto Sans TC 子集，OFL，tool/fonts/subset_cjk_tc.py 生成），系統語言為繁體時用它顯示，不再退回系統字體（v1352_zh_hant_test 等價改斷言）
+- 手動「穿雲 Android e2e」新增三步：測試去廣告、Gemini 分流規則下發、真實連接（v1370_e2e_steps_test）
+- 做不到的兩件事：Google 賬號本身的歸屬地區檢測不到、也改不了，需要在 Google 賬號裡自行申請改地區；如果全部節點的 IP 都被 Google 判為不支持的地區，一鍵修復會說明原因，只能向節點提供方換家寬或「AI 解鎖」節點
+
 ### 1.36.0 - 2026-12-19
 
 - 新增 macOS 版（Chuanyun-macOS-universal.dmg，Apple 芯片 + Intel 通用）：macos 工程用 Flutter 3.47.8 模板重建（显示名「穿云」、com.chuanyun.app、中文菜单、不开沙盒、ad-hoc 签名，未公证；图标与 1.25 同图，tool/gen_mac_icons.py 生成 AppIcon 与 icns、菜单栏模板图）

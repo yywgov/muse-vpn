@@ -309,9 +309,10 @@ void main() {
       await _pumpHome(t, const Size(1000, 700), selected: _longName, profileName: long);
       expect(t.takeException(), isNull);
       // 1.35.0：节点名、订阅名都在出发板的 ⇅ 行里（一行省略）
+      // 1.37.0 排版：先缩小一级、再换行（MuseFitText，标准字号最多两行），超出两行仍省略，不溢出
       for (final k in ['home_board_node_pick', 'home_board_sub_pick']) {
         final name = t.widget<Text>(find.descendant(of: find.byKey(ValueKey(k)), matching: find.byWidgetPredicate((w) => w is Text)).last);
-        expect(name.maxLines, 1, reason: k);
+        expect(name.maxLines, inInclusiveRange(1, 2), reason: k);
         expect(name.overflow, TextOverflow.ellipsis, reason: k);
       }
       await _done(t);

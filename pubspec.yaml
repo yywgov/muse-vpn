@@ -154,6 +154,8 @@ flutter:
     - assets/rule-sets-compat/
     - assets/fonts/OFL-Inter.txt
     - assets/fonts/OFL-NotoSansSC.txt
+    # 穿云 1.37.0：繁中字体 MuseHeiTC 的许可（SIL OFL 1.1）
+    - assets/fonts/OFL-NotoSansTC.txt
     # 穿云 1.19.0 P1: 路由弧线图点阵底图（Natural Earth 公有领域，tool/world_dots/gen_world_dots.py 生成）
     - assets/map/world_dots.bin
     # 穿云 1.35.0：实心世界地图的国家轮廓（Natural Earth 1:110m Admin 0，公有领域，tool/world_map/gen_world_countries.py 生成）
@@ -201,6 +203,15 @@ flutter:
         - asset: assets/fonts/MuseHei-Regular.ttf
           weight: 400
         - asset: assets/fonts/MuseHei-SemiBold.ttf
+          weight: 600
+    # 穿云 1.37.0：思源黑体繁中 / Noto Sans TC (SIL OFL 1.1, assets/fonts/OFL-NotoSansTC.txt), subset to
+    # every character of the app's Traditional text by tool/fonts/subset_cjk_tc.py, renamed MuseHeiTC;
+    # 400 + 600 and the same line metrics as MuseHei — Traditional reads the same size / weight as Simplified
+    - family: MuseHeiTC
+      fonts:
+        - asset: assets/fonts/MuseHeiTC-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/MuseHeiTC-SemiBold.ttf
           weight: 600
 
 flutter_gen:

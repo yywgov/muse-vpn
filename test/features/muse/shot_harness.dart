@@ -40,7 +40,7 @@ bool _fontsLoaded = false;
 Future<void> museLoadRealFonts() async {
   if (_fontsLoaded) return;
   _fontsLoaded = true;
-  for (final fam in ['MuseSans', 'MuseHei']) {
+  for (final fam in ['MuseSans', 'MuseHei', 'MuseHeiTC']) {
     final l = FontLoader(fam);
     for (final f in Directory('assets/fonts').listSync().whereType<File>().where((f) => f.path.contains('$fam-') && f.path.endsWith('.ttf'))) {
       l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));

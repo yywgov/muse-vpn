@@ -420,11 +420,21 @@ class MuseSettingsSearchBar extends StatelessWidget {
                   Icon(Icons.search_outlined, size: MuseIconSize.small, color: mt.text2),
                   const SizedBox(width: MuseSpace.s8),
                   Expanded(
-                    child: Text(
-                      '搜索设置，如 DNS、去广告、主题',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: MuseType.body(context).copyWith(color: mt.text2),
+                    // 1.37.0 排版：大字号下整句放不下时只写「搜索设置」，不截成「…主」
+                    child: LayoutBuilder(
+                      builder: (context, box) {
+                        final style = MuseType.body(context).copyWith(color: mt.text2);
+                        const full = '搜索设置，如 DNS、去广告、主题';
+                        final tp = TextPainter(
+                          text: TextSpan(text: museZh(full), style: DefaultTextStyle.of(context).style.merge(style)),
+                          textDirection: TextDirection.ltr,
+                          textScaler: MediaQuery.textScalerOf(context),
+                          maxLines: 1,
+                        )..layout(maxWidth: box.maxWidth);
+                        final fits = !tp.didExceedMaxLines;
+                        tp.dispose();
+                        return Text(fits ? full : '搜索设置', maxLines: 1, overflow: TextOverflow.ellipsis, style: style);
+                      },
                     ),
                   ),
                 ],

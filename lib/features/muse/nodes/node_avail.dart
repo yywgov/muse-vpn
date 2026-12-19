@@ -5,7 +5,7 @@
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
-import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
+import 'package:hiddify/features/muse/home/home_data.dart' show museRunningProvider;
 import 'package:hiddify/features/muse/data/gemini_service.dart';
 import 'package:hiddify/features/muse/logic/gemini_pick.dart';
 import 'package:hiddify/features/muse/logic/svc_avail.dart';
@@ -34,7 +34,7 @@ class MuseNodeAvailSection extends ConsumerWidget {
     final saved = state.cache.of(tag);
     final label = museGeminiLabel(ref.watch(museGeminiLabelsProvider).byTag[tag]);
     final running = state.running.contains(tag);
-    final connected = ref.watch(serviceRunningProvider);
+    final connected = ref.watch(museRunningProvider);
     final small = MuseTextLevel.secondary.style(context, color: ink2);
     final value = MuseTextLevel.secondary.style(context, color: ink);
     return Column(

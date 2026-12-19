@@ -250,7 +250,7 @@ void main() {
     });
 
     test('字体许可文件保持打包', () {
-      for (final f in ['assets/fonts/OFL-Inter.txt', 'assets/fonts/OFL-NotoSansSC.txt']) {
+      for (final f in ['assets/fonts/OFL-Inter.txt', 'assets/fonts/OFL-NotoSansSC.txt', 'assets/fonts/OFL-NotoSansTC.txt']) {
         expect(File(f).existsSync(), isTrue, reason: f);
       }
     });

@@ -642,7 +642,8 @@ void main() {
         ),
       ));
       await t.pumpAndSettle();
-      expect(find.text('DediRock-HY2'), findsOneWidget);
+      // 1.37.0：名字放不下时 MuseFitText 在「-」后插零宽断行点（看到的字不变），按去掉零宽空格后的字比较
+      expect(find.byWidgetPredicate((w) => w is Text && w.data?.replaceAll('\u200B', '') == 'DediRock-HY2'), findsOneWidget);
       expect(find.text('美国'), findsOneWidget);
       expect(find.byKey(const ValueKey('node_protocol_tag')), findsNothing, reason: '正面不再有协议标签');
       expect(find.byKey(const ValueKey('node_card_selected')), findsOneWidget);

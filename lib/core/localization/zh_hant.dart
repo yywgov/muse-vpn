@@ -7,8 +7,8 @@
 //   · Flutter 自带控件吃 String 的地方（输入框提示、Tooltip、Semantics 标签、窗口标题、
 //     托盘菜单、系统通知、直接画字的 TextPainter）在交给控件前调 [museZh]。
 // 内置 MuseHei 是思源黑体简体子集，不含繁体字形（v1352_zh_hant_test 读字体 cmap 守住），
-// 所以繁体时不用 MuseHei，改用系统字体（Android Noto CJK TC、Windows 微软正黑体），
-// 并把应用 locale 设成 zh-Hant-TW / zh-Hant-HK，让系统按繁体字形回退。
+// 所以繁体时不用 MuseHei；1.37.0 起改用内置的繁中子集 MuseHeiTC（与 MuseHei 同字重、同行高），
+// 子集外的字交给系统字体，并把应用 locale 设成 zh-Hant-TW / zh-Hant-HK，让系统按繁体字形回退。
 // 数据由 tool/zh_hant/gen.py 生成（lib/core/localization/zh_hant_data.dart）。
 
 import 'dart:ui' as ui;

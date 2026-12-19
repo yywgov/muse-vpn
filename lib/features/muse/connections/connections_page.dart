@@ -42,6 +42,17 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 /// 1.35.0：字阶统一后 footnote 行高略增，再加 4（320 宽、字号 1.3 时仍不溢出）。
 const museConnRowHeight = MuseSize.rowMin + MuseSpace.s16 + MuseSpace.s8;
 
+/// 1.37.0 排版：行高随系统字号加——两行字（正文 24 + 小字 20）放大多少就加多少；1.0 倍时等于 [museConnRowHeight]
+/// （1.5 倍字号时连接行底部溢出 7 px）。
+double museConnRowExtent(BuildContext context) => museTextRowExtent(context, museConnRowHeight);
+
+/// 固定行高的列表行在系统字号下的高度：[base] + 两行字（正文 + 小字）放大后多出来的高度。
+double museTextRowExtent(BuildContext context, double base) {
+  final s = MediaQuery.textScalerOf(context);
+  final grow = s.scale(MuseTextLevel.body.lineHeight) + s.scale(MuseTextLevel.footnote.lineHeight) - MuseTextLevel.body.lineHeight - MuseTextLevel.footnote.lineHeight;
+  return base + (grow > 0 ? grow : 0).ceilToDouble();
+}
+
 final museConnSortProvider = StateProvider<MuseConnSort>((ref) => MuseConnSort.speed);
 
 class MuseConnectionsPage extends HookConsumerWidget {
@@ -158,7 +169,7 @@ class MuseConnectionsPage extends HookConsumerWidget {
                   SliverPadding(
                     padding: listPad,
                     sliver: SliverFixedExtentList(
-                      itemExtent: museConnRowHeight,
+                      itemExtent: museConnRowExtent(context),
                       delegate: SliverChildBuilderDelegate(
                         (_, i) => MuseConnRow(conn: list[i], ended: tab.value == 1, wide: wide),
                         childCount: list.length,
@@ -176,7 +187,7 @@ class MuseConnectionsPage extends HookConsumerWidget {
                 child: empty ??
                     ListView.builder(
                       key: const ValueKey('conn_list'),
-                      itemExtent: museConnRowHeight,
+                      itemExtent: museConnRowExtent(context),
                       padding: listPad,
                       itemCount: list.length,
                       itemBuilder: (_, i) => MuseConnRow(conn: list[i], ended: tab.value == 1, wide: wide),

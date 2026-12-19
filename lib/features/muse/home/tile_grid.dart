@@ -279,7 +279,8 @@ class _Tile extends ConsumerWidget {
                             softWrap: false,
                             overflow: TextOverflow.ellipsis,
                             style: museTileCaption(context),
-                            child: museMaybeMask(masked, titleTrailing!),
+                            // 1.37.0 排版：放不下时整体略缩小（数字完整），不再截成「↑ 1.0 KB…」
+                            child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerEnd, child: museMaybeMask(masked, titleTrailing!)),
                           ),
                         ),
                     ],
@@ -415,7 +416,8 @@ class _SpeedTile extends ConsumerWidget {
         value: museBytes(up + down),
         bottom: Align(
           alignment: Alignment.bottomLeft,
-          child: Text('↑ ${museBytes(up)}   ↓ ${museBytes(down)}', key: const ValueKey('tile_speed_today'), maxLines: 1, style: museTileCaption(context)),
+          // 1.37.0 排版：放不下时整体略缩小，不截断
+          child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('↑ ${museBytes(up)}   ↓ ${museBytes(down)}', key: const ValueKey('tile_speed_today'), maxLines: 1, style: museTileCaption(context))),
         ),
         onTap: () => _showSessionSheet(context),
       );
@@ -610,7 +612,12 @@ class _TrafficTile extends ConsumerWidget {
       valueChild: _LiveStat((s) => museBytes(s.uplinkTotal.toInt() + s.downlinkTotal.toInt())),
       bottom: Align(
         alignment: Alignment.bottomLeft,
-        child: _LiveStat((s) => '↑ ${museBytes(s.uplinkTotal.toInt())}   ↓ ${museBytes(s.downlinkTotal.toInt())}', big: false, style: museTileCaption(context)),
+        // 1.37.0 排版：窄磁贴里放不下时整体略缩小（上下行都完整），不截断
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: _LiveStat((s) => '↑ ${museBytes(s.uplinkTotal.toInt())}   ↓ ${museBytes(s.downlinkTotal.toInt())}', big: false, style: museTileCaption(context)),
+        ),
       ),
       onTap: () => _showSessionSheet(context),
     );
