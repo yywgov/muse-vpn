@@ -2,7 +2,7 @@
 # 穿云 macOS 冒烟测试（CI 的 macos runner 上跑，无真实节点：tool/smoke/test_node.dart 当本地 SOCKS 节点）。
 #   无界面启动（--silent）→ 内核加载（控制端口 /state 读到内核状态）→ 导入本地节点 → 系统代理模式连接
 #   （scutil 显示代理指向 127.0.0.1:<端口>，经代理的请求走到测试节点）→ 断开后用户原来的代理设置原样放回
-#   → 连接中被强制结束（kill -9）后守护进程把代理放回 → 再启动、连接、模拟崩溃 exit(2) 后同样放回。
+#   → 连接中被强制结束（kill -9）后守护进程把代理放回 → 再启动自动恢复连接 → 模拟崩溃 exit(2) 后同样放回。
 #
 #   bash tool/smoke/mac_smoke.sh <穿云.app> <输出目录>
 #
@@ -129,10 +129,13 @@ rec kill-restore "$([ "$MID" = 1 ] && [ "$(user_proxy_ok)" = 1 ] && echo 1 || ec
 # ---- 再启动、连接、模拟崩溃 exit(2) ----
 launch 2
 rec relaunch "$([ $? = 0 ] && echo 1 || echo 0)" "再次启动" "pid $APP_PID"
-rec relaunch-clean "$([ "$(ours_now)" = 0 ] && echo 1 || echo 0)" "再次启动时系统代理不指向穿云" "ours=$(ours_now)"
-ctl /connect > /dev/null
+# 被结束前是连着的：再次启动时自动恢复连接（与 Windows 相同），系统代理重新指向穿云
 wait_state uiConnected true 60
+STATE=$(ctl /state)
 sleep 3
+rec restart-restores "$([ "$(echo "$STATE" | jget uiConnected)" = true ] && [ "$(ours_now)" = 1 ] && echo 1 || echo 0)" "再次启动自动恢复用户开着的连接" "$STATE; ours=$(ours_now)"
+ctl /connect > /dev/null
+wait_state uiConnected true 30
 MID=$(ours_now)
 dump_log before-crash
 ctl /crash > /dev/null

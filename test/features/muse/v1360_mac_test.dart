@@ -234,7 +234,7 @@ void main() {
 
     test('冒烟：无界面启动、内核加载、系统代理设置并还原（断开 / kill -9 / 崩溃）', () {
       final s = File('tool/smoke/mac_smoke.sh').readAsStringSync();
-      for (final id in ['launch', 'core', 'connect', 'proxy-set', 'proxy-request', 'disconnect-restore', 'kill-restore', 'crash-restore', 'universal']) {
+      for (final id in ['launch', 'core', 'connect', 'proxy-set', 'proxy-request', 'disconnect-restore', 'kill-restore', 'restart-restores', 'crash-restore', 'universal']) {
         expect(s, contains('rec $id '), reason: id);
       }
       expect(s, contains('--silent'));
