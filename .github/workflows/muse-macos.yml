@@ -1,0 +1,217 @@
+name: 穿云 macOS
+
+# 穿云 macOS（1.36.0 起，fork of hiddify-app, GPLv3）。
+# 内核：yywgov/muse-core 现有 tag v<muse.core.version>（dependencies.properties）的源码在 macos runner 上
+# 编译 arm64 + x86_64 再 lipo 成通用 hiddify-core.dylib（只读取，不改内核仓库）。
+# 应用：flutter build macos（通用二进制），内核放进 Contents/Frameworks，整包 ad-hoc 签名（没有 Apple
+# 开发者账号：未签名、未公证，首次打开要在「系统设置 › 隐私与安全性」放行，步骤写在发布页）。
+# 冒烟（tool/smoke/mac_smoke.sh）：无界面启动、内核加载、系统代理设置并还原（断开 / kill -9 / 崩溃）。
+# 推 tag v* 时把 Chuanyun-macOS-universal.dmg 和 .sha256 传到该 tag 的 GitHub Release（草稿）。
+on:
+  push:
+    branches: [main, 'rel-*']
+    tags: ['v*']
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.8'
+  CODEGEN_FLUTTER_VERSION: '3.38.5'
+
+jobs:
+  core-macos:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: dependencies.properties
+          sparse-checkout-cone-mode: false
+
+      - name: Core tag
+        id: ref
+        run: |
+          ver=$(sed -n 's/^muse\.core\.version=\(.*\)$/\1/p' dependencies.properties)
+          [ -n "$ver" ] || { echo "::error::dependencies.properties needs muse.core.version"; exit 1; }
+          echo "tag=v$ver" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v6
+        with:
+          repository: yywgov/muse-core
+          ref: ${{ steps.ref.outputs.tag }}
+          path: core
+          fetch-depth: 0
+          submodules: false
+
+      - name: Submodules (ssh urls -> https)
+        working-directory: core
+        run: |
+          git config --global url."https://github.com/".insteadOf "git@github.com:"
+          git submodule sync --recursive
+          git submodule update --init --recursive
+
+      - name: Apply Muse patches to hiddify-sing-box
+        working-directory: core
+        run: |
+          shopt -s nullglob
+          for p in patches/hiddify-sing-box/*.patch; do
+            echo "applying $p"
+            git -C hiddify-sing-box apply --verbose "../$p"
+          done
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: core/go.sum
+          check-latest: false
+
+      - name: Build hiddify-core.dylib (arm64 + x86_64)
+        working-directory: core
+        env:
+          CODE_VERSION: "-X github.com/hiddify/hiddify-core/v2/hcommon/constants.Version=${{ steps.ref.outputs.tag }}"
+        run: |
+          for i in 1 2 3; do go mod download && break; echo "::warning::go mod download attempt $i failed"; sleep 15; done
+          make macos
+          ls -la bin
+          lipo -archs bin/hiddify-core.dylib
+          a=$(lipo -archs bin/hiddify-core.dylib)
+          [[ "$a" == *x86_64* && "$a" == *arm64* ]] || { echo "::error::hiddify-core.dylib is not universal: $a"; exit 1; }
+          nm -gU bin/hiddify-core.dylib | grep -E ' _(setup|start|stop)$' || { echo "::error::exports missing"; exit 1; }
+          echo "### hiddify-core.dylib ($a): $(stat -f %z bin/hiddify-core.dylib) bytes, core ${{ steps.ref.outputs.tag }} $(git rev-parse --short HEAD)" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muse-core-macos
+          path: core/bin/hiddify-core.dylib
+          retention-days: 3
+
+  codegen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: subosito/flutter-action@v2.21.0
+        with:
+          flutter-version: ${{ env.CODEGEN_FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Generate sources
+        run: bash tool/ci/codegen.sh "$(dirname "$(command -v flutter)")" codegen.tar
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: muse-codegen-macos
+          path: codegen.tar
+          retention-days: 3
+
+  macos:
+    needs: [core-macos, codegen]
+    runs-on: macos-15
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: subosito/flutter-action@v2.21.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: muse-codegen-macos
+
+      - name: Generated sources
+        run: |
+          tar xf codegen.tar && rm codegen.tar
+          test -s lib/gen/translations.g.dart || { echo "::error::generated sources missing"; exit 1; }
+          flutter pub get
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: muse-core-macos
+          path: hiddify-core/bin
+
+      - name: Build
+        run: flutter build macos --release --target lib/main_prod.dart
+
+      - name: Bundle core + ad-hoc sign
+        run: |
+          app=build/macos/Build/Products/Release/Chuanyun.app
+          test -d "$app" || { echo "::error::Chuanyun.app not built"; ls build/macos/Build/Products/Release; exit 1; }
+          mkdir -p "$app/Contents/Frameworks"
+          cp hiddify-core/bin/hiddify-core.dylib "$app/Contents/Frameworks/"
+          codesign --force --sign - --timestamp=none "$app/Contents/Frameworks/hiddify-core.dylib"
+          codesign --force --deep --sign - --timestamp=none --entitlements macos/Runner/Release.entitlements "$app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign -d --entitlements - "$app" || true
+          lipo -archs "$app/Contents/MacOS/Chuanyun"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' -c 'Print :CFBundleShortVersionString' -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist"
+          du -sh "$app"
+
+      - name: Smoke test (无界面启动、内核加载、系统代理设置并还原)
+        id: smoke
+        timeout-minutes: 20
+        run: bash tool/smoke/retry.sh "mac smoke" 2 bash tool/smoke/mac_smoke.sh build/macos/Build/Products/Release/Chuanyun.app smoke
+
+      - name: DMG
+        run: |
+          ver=$(sed -n 's/^version:[[:space:]]*\([0-9.]*\).*/\1/p' pubspec.yaml)
+          stage="$RUNNER_TEMP/dmg"
+          rm -rf "$stage" && mkdir -p "$stage" out
+          ditto build/macos/Build/Products/Release/Chuanyun.app "$stage/穿云.app"
+          ln -s /Applications "$stage/应用程序"
+          cp macos/packaging/首次打开说明.txt "$stage/"
+          hdiutil create -volname "穿云 $ver" -srcfolder "$stage" -fs HFS+ -format UDZO -imagekey zlib-level=9 -ov out/Chuanyun-macOS-universal.dmg
+          hdiutil verify out/Chuanyun-macOS-universal.dmg
+          # 装好的包也要能过签名校验（挂载后检查）
+          mnt=$(hdiutil attach -nobrowse -readonly out/Chuanyun-macOS-universal.dmg | awk -F'\t' '/\/Volumes\//{print $NF}')
+          codesign --verify --deep --strict "$mnt/穿云.app"
+          ls -la "$mnt"
+          hdiutil detach "$mnt"
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Chuanyun-macOS-smoke
+          path: smoke/
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chuanyun-macOS-universal
+          path: out/Chuanyun-macOS-universal.dmg
+          retention-days: 14
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          (cd out && shasum -a 256 Chuanyun-macOS-universal.dmg > Chuanyun-macOS-universal.dmg.sha256)
+          files="out/Chuanyun-macOS-universal.dmg out/Chuanyun-macOS-universal.dmg.sha256"
+          pre="--draft"
+          case "$TAG" in *-*) pre="--prerelease";; esac
+          notes=""
+          dart run tool/ci/release_notes.dart "$TAG" out/release-notes.md && notes="--notes-file out/release-notes.md"
+          for i in 1 2 3 4 5 6; do
+            if gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release upload "$TAG" $files --clobber -R "$GITHUB_REPOSITORY" && exit 0
+            else
+              gh release create "$TAG" $files $pre $notes --verify-tag --title "$TAG" -R "$GITHUB_REPOSITORY" && exit 0
+            fi
+            sleep 20
+          done
+          exit 1

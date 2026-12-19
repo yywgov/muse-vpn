@@ -30,6 +30,8 @@ class MuseNetworkPage extends HookConsumerWidget {
       body: MuseGroupedBody(
         children: [
           if (windows ?? PlatformUtils.isWindows) const MuseSection(children: [MuseWindowsModeTile(), MuseUwpLoopbackTile()]),
+          // 1.36.0 macOS：系统代理 / TUN 增强模式
+          if (windows == null && PlatformUtils.isMacOS) const MuseSection(children: [MuseWindowsModeTile()]),
           MuseSection(
             header: 'DNS',
             children: [

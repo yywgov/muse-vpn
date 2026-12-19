@@ -497,7 +497,7 @@ abstract class ConfigOptions {
     // otherwise it falls back to 系统代理 instead of failing to start.
     final android = PlatformUtils.isAndroid;
     final chosenMode = android ? ServiceMode.tun : ref.watch(serviceMode);
-    final mode = PlatformUtils.isWindows && chosenMode == ServiceMode.tun && !WindowsAdmin.isElevated
+    final mode = (PlatformUtils.isWindows || PlatformUtils.isMacOS) && chosenMode == ServiceMode.tun && !WindowsAdmin.isElevated
         ? ServiceMode.systemProxy
         : chosenMode;
     // final reg = ref.watch(Preferences.region.notifier).raw();

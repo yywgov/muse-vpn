@@ -56,7 +56,7 @@ class MuseAutoConnectPage extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isAndroid = android ?? PlatformUtils.isAndroid;
-    final isWindows = windows ?? PlatformUtils.isWindows;
+    final isWindows = windows ?? (PlatformUtils.isWindows || PlatformUtils.isMacOS); // 1.36.0：Mac 也有开机自启、静默启动
     final schedule = MuseSchedule.parse(ref.watch(MusePrefs.schedule));
     final onDemand = ref.watch(MusePrefs.onDemand);
     final wifiSummary = museWifiActionsSummary(

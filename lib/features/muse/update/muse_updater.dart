@@ -650,6 +650,8 @@ class MuseUpdater extends Notifier<MuseUpdateState> with AppLogger {
   /// (e.g. 「安装未知应用」 still needs allowing: the system page is opened for that).
   Future<bool> downloadAndInstall(MuseRelease release) async {
     if (state is! MuseUpdateIdle) return false;
+    // 1.36.0 macOS：未签名的 DMG 不自动安装，打开发布页让用户下载（首次打开放行步骤写在发布页）
+    if (PlatformUtils.isMacOS) return UriUtils.tryLaunch(Uri.parse(release.pageUrl));
     // 穿云 Windows: only the portable zip in this release -> open the release page.
     // 1.2.2: so does an installer without a SHA-256 digest: an unverified file is never run
     // silently with administrator rights.

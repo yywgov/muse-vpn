@@ -32,6 +32,7 @@ import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/log/data/log_data_providers.dart';
 import 'package:hiddify/features/muse/data/windows_admin.dart';
 import 'package:hiddify/features/muse/data/chuanyun_platform.dart';
+import 'package:hiddify/features/muse/data/mac_proxy_guard.dart';
 import 'package:hiddify/features/muse/data/windows_proxy_guard.dart';
 import 'package:hiddify/features/muse/desktop/recovery.dart';
 import 'package:hiddify/features/muse/desktop/smoke_control.dart';
@@ -191,6 +192,18 @@ Future<void> _bootstrapSteps(ProviderContainer container, Environment env) async
     }, timeout: 12000);
   }
 
+  // 1.36.0 (macOS)：TUN 增强模式要 root；上次异常退出留下的系统代理先还原，再启动守护进程
+  if (PlatformUtils.isMacOS) {
+    await _safeInit("mac admin", WindowsAdmin.detect, timeout: 5000);
+    await _safeInit("stale system proxy", () async {
+      final dirs = container.read(appDirectoriesProvider).requireValue;
+      final dataDir = p.join(dirs.workingDir.absolute.path, 'data');
+      await Directory(dataDir).create(recursive: true);
+      ChuanyunPlatform.desktopDataDir = dataDir;
+      await MacProxyGuard.startUp(dataDir: dataDir, mixedPort: container.read(ConfigOptions.mixedPort));
+    }, timeout: 20000);
+  }
+
   if (PlatformUtils.isDesktop) {
     await _safeInit("window controller", () => container.read(windowNotifierProvider.future));
 
@@ -284,7 +297,7 @@ Future<void> _bootstrapSteps(ProviderContainer container, Environment env) async
         timeout: 5000,
       );
       await _safeInit("system tray", () => container.read(systemTrayNotifierProvider.future), timeout: 1000);
-      if (PlatformUtils.isWindows) {
+      if (PlatformUtils.isWindows || PlatformUtils.isMacOS) {
         await _safeInit("smoke control", () => MuseSmokeControl.startIfRequested(container));
       }
     }

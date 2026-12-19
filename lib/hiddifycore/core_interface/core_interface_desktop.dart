@@ -18,6 +18,15 @@ import 'package:hiddify/utils/custom_loggers.dart';
 import 'package:path/path.dart' as p;
 
 final _logger = infraLogger('HiddifyCoreFFI');
+
+/// 1.36.0 (macOS)：.app 里内核库的位置（Contents/MacOS/穿云 → Contents/Frameworks/hiddify-core.dylib）；
+/// 不在时退回按名字查找。
+String museMacCoreLibraryPath(String executable, {required bool Function(String) exists}) {
+  final framework = p.normalize(p.join(p.dirname(executable), '..', 'Frameworks', 'hiddify-core.dylib'));
+  if (exists(framework)) return framework;
+  final beside = p.join(p.dirname(executable), 'hiddify-core.dylib');
+  return exists(beside) ? beside : 'hiddify-core.dylib';
+}
 typedef StopFunc = Pointer<Utf8> Function();
 typedef StopFuncDart = Pointer<Utf8> Function();
 
@@ -45,7 +54,10 @@ class CoreInterfaceDesktop extends CoreInterface with InfraLogger {
       }
       fullPath = p.join(fullPath, "hiddify-core.dll");
     } else if (Platform.isMacOS) {
-      fullPath = p.join(fullPath, "hiddify-core.dylib");
+      // 1.36.0：内核在 穿云.app/Contents/Frameworks/hiddify-core.dylib（按名字找不到 Frameworks）
+      fullPath = fullPath.isEmpty
+          ? museMacCoreLibraryPath(Platform.resolvedExecutable, exists: (f) => File(f).existsSync())
+          : p.join(fullPath, "hiddify-core.dylib");
     } else {
       fullPath = p.join(fullPath, "hiddify-core.so");
     }

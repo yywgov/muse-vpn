@@ -12,6 +12,7 @@ import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/connection/model/connection_failure.dart';
 import 'package:hiddify/features/log/model/log_level.dart' as config_log_level;
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
+import 'package:hiddify/features/muse/data/mac_proxy_guard.dart';
 import 'package:hiddify/features/muse/data/windows_proxy_guard.dart';
 import 'package:hiddify/features/muse/logic/core_kind.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
@@ -228,6 +229,8 @@ class HiddifyCoreService with InfraLogger {
       loggy.debug("starting");
       // 穿云 Windows: remember the user's own proxy settings before sing-box replaces them
       if (PlatformUtils.isWindows) await WindowsProxyGuard.saveBeforeConnect(museEffectiveMixedPort(ref.read));
+      // 1.36.0 macOS：同样先记下用户自己的代理设置（networksetup），退出 / 崩溃时由守护进程放回
+      if (PlatformUtils.isMacOS) await MacProxyGuard.saveBeforeConnect(museEffectiveMixedPort(ref.read));
       final background = await core.setupBackground(
         path,
         name,
@@ -280,6 +283,7 @@ class HiddifyCoreService with InfraLogger {
 
           statusController.add(currentState);
           if (PlatformUtils.isWindows) await WindowsProxyGuard.restore("连接失败");
+          if (PlatformUtils.isMacOS) await MacProxyGuard.restore("连接失败");
 
           return left(
             currentState.getCoreAlert() ??
@@ -338,6 +342,7 @@ class HiddifyCoreService with InfraLogger {
       statusController.add(currentState = const CoreStatus.stopped());
       // 穿云 Windows: sing-box only blanks the system proxy; put the user's own settings back
       if (PlatformUtils.isWindows) await WindowsProxyGuard.restore("断开");
+          if (PlatformUtils.isMacOS) await MacProxyGuard.restore("断开");
       if (errMsg.isNotEmpty) return left(errMsg);
       return right(unit);
     });
@@ -366,6 +371,7 @@ class HiddifyCoreService with InfraLogger {
       await Future<void>.delayed(const Duration(seconds: 2));
       final again = await restart(path, name, disableMemoryLimit).run();
       if (again.isLeft() && PlatformUtils.isWindows) await WindowsProxyGuard.restore("重启失败");
+      if (again.isLeft() && PlatformUtils.isMacOS) await MacProxyGuard.restore("重启失败");
       return again;
     });
   }

@@ -25,11 +25,15 @@ import 'package:hiddify/features/muse/settings/service_mode_switch.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/singbox/model/singbox_config_enum.dart';
+import 'package:hiddify/utils/platform_utils.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
-String _modeTitle(ServiceMode mode) => switch (mode) {
-  ServiceMode.tun => 'TUN 模式（需管理员）',
-  _ => '系统代理',
+String _modeTitle(ServiceMode mode) => museModeTitle(mode, mac: PlatformUtils.isMacOS);
+
+/// 接管方式的名字：Windows「TUN 模式（需管理员）」，macOS「TUN 增强模式（需管理员密码）」。
+String museModeTitle(ServiceMode mode, {required bool mac}) => switch (mode) {
+  ServiceMode.tun => mac ? 'TUN 增强模式（需管理员密码）' : 'TUN 模式（需管理员）',
+  _ => mac ? '系统代理（推荐）' : '系统代理',
 };
 
 /// 运行模式 (设置 › 网络).
@@ -156,7 +160,7 @@ class MuseWindowsSilentStartTile extends ConsumerWidget {
     key: const ValueKey('settings_silent_start'),
     leading: const Icon(Icons.visibility_off_outlined),
     title: '静默启动',
-    subtitle: '打开穿云时不弹出窗口，只在托盘里运行',
+    subtitle: museSilentStartSubtitle(mac: PlatformUtils.isMacOS),
     value: ref.watch(Preferences.silentStart),
     onChanged: (v) => ref.read(Preferences.silentStart.notifier).update(v),
   );
@@ -164,7 +168,10 @@ class MuseWindowsSilentStartTile extends ConsumerWidget {
 
 /// 穿云标题栏 / 窗口置顶 / 快捷键 / 关闭窗口时 (设置 › 外观 › 窗口).
 class MuseWindowsWindowSection extends ConsumerWidget {
-  const MuseWindowsWindowSection({super.key, this.advancedOpen = false});
+  const MuseWindowsWindowSection({super.key, this.advancedOpen = false, this.mac = false});
+
+  /// 1.36.0 macOS：只显示「关闭窗口时」
+  final bool mac;
 
   /// 1.11.0: 「高级」 (穿云标题栏 / 快捷键 / 窗口置顶) unfolded
   final bool advancedOpen;
@@ -191,7 +198,7 @@ class MuseWindowsWindowSection extends ConsumerWidget {
         ),
         ]),
         // 1.11.0: 穿云标题栏 / 快捷键 / 窗口置顶 fold into 「高级」 (same preferences)
-        MuseFoldSection(
+        if (!mac) MuseFoldSection(
           foldKey: const ValueKey('window_advanced_fold'),
           summary: '穿云标题栏、全局快捷键、窗口置顶',
           initiallyOpen: advancedOpen,
@@ -227,3 +234,6 @@ class MuseWindowsWindowSection extends ConsumerWidget {
     );
   }
 }
+
+/// 静默启动的说明：Windows 是「托盘」，macOS 是「菜单栏」。
+String museSilentStartSubtitle({required bool mac}) => mac ? '打开穿云时不弹出窗口，只在菜单栏里运行' : '打开穿云时不弹出窗口，只在托盘里运行';

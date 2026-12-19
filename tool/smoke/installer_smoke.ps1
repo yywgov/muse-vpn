@@ -1,5 +1,5 @@
 # Chuanyun installer smoke test on windows-latest (Windows PowerShell 5.1, runner is admin).
-# Silent install -> files, shortcuts, uninstall entry -> UI smoke of the installed copy ->
+# Silent install -> files, shortcuts, uninstall entry -> UI smoke of the installed copy -> user data kept ->
 # upgrade over a running copy (it must be closed and replaced) -> silent uninstall -> cleaned up.
 # ASCII only on purpose (PowerShell 5.1 reads BOM-less scripts in the ANSI code page).
 #
@@ -49,6 +49,16 @@ Rec "uninstall-entry" "Apps & features entry" ($null -ne $u) "$($u.DisplayName) 
 & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "app_smoke.ps1") -AppDir $dir -Out $Out -Label installed -RepoDir $RepoDir
 Rec "installed-app" "installed copy passes the UI smoke test (installed-app-smoke.md)" ($LASTEXITCODE -eq 0) "exit $LASTEXITCODE"
 
+# ---- 1.36.0: user data (settings, profiles) lives in %APPDATA%\Chuanyun\Chuanyun and survives an upgrade ----
+$dataDir = Join-Path $env:APPDATA "Chuanyun\Chuanyun"
+$prefs = Join-Path $dataDir "shared_preferences.json"
+$marker = Join-Path $dataDir "upgrade-keep-check.txt"
+$stamp = [guid]::NewGuid().ToString()
+New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+Set-Content -Path $marker -Value $stamp -Encoding ASCII
+$prefsBefore = if (Test-Path $prefs) { (Get-Item $prefs).Length } else { -1 }
+Rec "data-before" "user data folder exists before the upgrade (settings written by the installed copy)" ($prefsBefore -gt 0) "$prefs : $prefsBefore B"
+
 # ---- upgrade while the app is running: it gets closed and replaced, then relaunched (/RELAUNCH) ----
 $p = Start-Process -FilePath $exe -PassThru
 Start-Sleep -Seconds 12
@@ -60,6 +70,9 @@ Rec "upgrade" "upgrade over a running copy exits 0, old process closed" (($code 
 Rec "relaunch" "/RELAUNCH starts the new version again" ($new.Count -ge 1) "processes after upgrade: $($new.Count)"
 Get-Process -Name Chuanyun -ErrorAction SilentlyContinue | Stop-Process -Force
 Start-Sleep -Seconds 2
+$kept = (Test-Path $marker) -and ((Get-Content $marker -Raw).Trim() -eq $stamp) -and (Test-Path $prefs) -and ((Get-Item $prefs).Length -gt 0)
+Rec "data-kept" "upgrade keeps the user data folder (settings file and other files untouched)" $kept "marker $(Test-Path $marker), prefs $(if (Test-Path $prefs) { (Get-Item $prefs).Length } else { 'missing' }) B"
+Remove-Item -Force $marker -ErrorAction SilentlyContinue
 
 # ---- uninstall ----
 $unins = Join-Path $dir "unins000.exe"

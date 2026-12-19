@@ -69,7 +69,8 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
         : _trayIconPath(museTrayIconStatus(connection));
     if (icon != _lastIcon) {
       _lastIcon = icon;
-      await trayManager.setIcon(icon, isTemplate: PlatformUtils.isMacOS);
+      // 1.36.0 macOS：未连接用纯黑模板图（菜单栏随深浅色自动反色），其余状态保留颜色
+      await trayManager.setIcon(icon, isTemplate: PlatformUtils.isMacOS && icon == museTrayMacIdlePng);
     }
     if (Platform.isMacOS) {
       windowManager.setBadgeLabel(connection is Connected && ConnectionConst.isValidDelay(urlTestDelay) ? "${urlTestDelay}ms" : "-ms");
@@ -97,6 +98,7 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
             recent: museRecentFromRaw(ref.watch(MusePrefs.recentNodes)),
           );
     final windows = PlatformUtils.isWindows;
+    final desktopPc = windows || PlatformUtils.isMacOS; // 1.36.0：Mac 菜单栏同样能切接管方式、开机自启
     final spec = museTrayMenuSpec(
       connection,
       ref.watch(ConfigOptions.museRouteMode),
@@ -105,9 +107,10 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
       recent: pinned.recent,
       speed: speed,
       moreNodes: group != null && group.items.where((e) => !e.isGroup).length > museTrayMaxNodes,
-      serviceMode: windows ? ref.watch(ConfigOptions.serviceMode) : null,
-      autoStart: windows ? (ref.watch(autoStartNotifierProvider).valueOrNull ?? false) : null,
-      copyEnv: windows,
+      serviceMode: desktopPc ? ref.watch(ConfigOptions.serviceMode) : null,
+      autoStart: desktopPc ? (ref.watch(autoStartNotifierProvider).valueOrNull ?? false) : null,
+      copyEnv: desktopPc,
+      mac: PlatformUtils.isMacOS,
     );
     final menuKey = _specKey(spec);
     if (menuKey != _lastMenuKey) {
@@ -164,6 +167,7 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
         return isWindows ? images.trayIconDisconnectedIco : images.trayIconDisconnectedPng.path;
       // 未连接只有字形：深色用浅色字形，浅色用景泰蓝字形（两个平台一致）
       case Disconnected():
+        if (PlatformUtils.isMacOS) return museTrayMacIdlePng;
         return isWindows
             ? isDarkMode
                   ? images.trayIconDarkIco
@@ -223,6 +227,8 @@ class SystemTrayNotifier extends _$SystemTrayNotifier with TrayListener, AppLogg
     // } else {
     //   await ref.read(windowNotifierProvider.notifier).hideOrShow();
     // }
+    // 1.36.0 macOS：点菜单栏图标弹出菜单（Mac 的习惯，菜单里有「显示窗口」）
+    if (PlatformUtils.isMacOS) return trayManager.popUpContextMenu();
     // 穿云: a left click on the tray icon always brings the window up (Windows convention)
     await ref.read(windowNotifierProvider.notifier).show();
   }
@@ -493,18 +499,23 @@ List<MuseTrayItem> museTrayMenuSpec(
   ServiceMode? serviceMode,
   bool? autoStart,
   bool copyEnv = false,
+  bool mac = false,
 }) {
   final desktop = [
     if (serviceMode != null) ...[
       MuseTrayItem('svc:proxy', '系统代理', checkable: true, checked: serviceMode != ServiceMode.tun),
-      MuseTrayItem('svc:tun', 'TUN 模式', checkable: true, checked: serviceMode == ServiceMode.tun),
+      MuseTrayItem('svc:tun', mac ? 'TUN 增强模式' : 'TUN 模式', checkable: true, checked: serviceMode == ServiceMode.tun),
     ],
     if (autoStart != null) MuseTrayItem('autostart', '开机自启', checkable: true, checked: autoStart),
     if (copyEnv)
       MuseTrayItem(
         'env',
         '复制终端代理命令',
-        children: [for (final k in MuseShellKind.values) MuseTrayItem('env:${k.name}', k.title)],
+        // 1.36.0 macOS：终端只有 Bash / Zsh 这一种写法
+        children: [
+          for (final k in MuseShellKind.values)
+            if (!mac || k == MuseShellKind.bash) MuseTrayItem('env:${k.name}', mac ? 'Bash / Zsh' : k.title),
+        ],
       ),
   ];
   return [
@@ -556,6 +567,9 @@ const museTrayWarningIco = 'assets/images/tray_icon_warning.ico';
 const museTrayWarningPng = 'assets/images/tray_icon_warning.png';
 const museTrayConnectingIco = 'assets/images/tray_icon_connecting.ico';
 const museTrayConnectingPng = 'assets/images/tray_icon_connecting.png';
+
+/// 1.36.0 macOS：菜单栏未连接时的模板图（tool/gen_mac_icons.py 生成）
+const museTrayMacIdlePng = 'assets/images/tray_icon_mac.png';
 
 bool museTrayWarning(ConnectionStatus connection, MuseReach reach) => connection is Connected && reach == MuseReach.failed;
 

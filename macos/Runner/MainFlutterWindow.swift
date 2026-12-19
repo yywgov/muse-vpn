@@ -1,7 +1,8 @@
+// 穿云 1.36.0：macOS 主窗口。
+// Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 import Cocoa
 import FlutterMacOS
 import window_manager
-import LaunchAtLogin
 
 class MainFlutterWindow: NSWindow {
   override func awakeFromNib() {
@@ -10,31 +11,12 @@ class MainFlutterWindow: NSWindow {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
 
-
- // Add FlutterMethodChannel platform code
-    FlutterMethodChannel(
-      name: "launch_at_startup", binaryMessenger: flutterViewController.engine.binaryMessenger
-    )
-    .setMethodCallHandler { (_ call: FlutterMethodCall, result: @escaping FlutterResult) in
-      switch call.method {
-      case "launchAtStartupIsEnabled":
-        result(LaunchAtLogin.isEnabled)
-      case "launchAtStartupSetEnabled":
-        if let arguments = call.arguments as? [String: Any] {
-          LaunchAtLogin.isEnabled = arguments["setEnabledValue"] as! Bool
-        }
-        result(nil)
-      default:
-        result(FlutterMethodNotImplemented)
-      }
-    }
-    //
     RegisterGeneratedPlugins(registry: flutterViewController)
 
     super.awakeFromNib()
   }
 
-  // window manager hidden at launch
+  // 静默启动 / 开机自启时先不弹窗口（由 window_manager 决定何时显示）
   override public func order(_ place: NSWindow.OrderingMode, relativeTo otherWin: Int) {
     super.order(place, relativeTo: otherWin)
     hiddenWindowAtLaunch()

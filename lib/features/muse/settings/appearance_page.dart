@@ -47,6 +47,8 @@ class MuseAppearancePage extends HookConsumerWidget {
           // 1.10.0: the platform rows that used to be groups on the 设置 home page
           // 1.20.3：Android「通知与图标」搬到 设置 › 隐私与通知
           if (windows ?? PlatformUtils.isWindows) MuseWindowsWindowSection(advancedOpen: windowAdvancedOpen),
+          // 1.36.0 macOS：只有「关闭窗口时」（标题栏、全局快捷键是 Windows 的）
+          if (windows == null && PlatformUtils.isMacOS) const MuseWindowsWindowSection(mac: true),
         ],
       ),
     );

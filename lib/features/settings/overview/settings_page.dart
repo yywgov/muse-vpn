@@ -95,7 +95,7 @@ class SettingsPage extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final windows = PlatformUtils.isWindows;
+    final windows = PlatformUtils.isWindows || PlatformUtils.isMacOS; // 1.36.0：Mac 同电脑版
     // 1.20.3: 外观一行显示当前配色（原来显示深浅色，选了终端绿等主题时会对不上）
     final colors = ref.watch(museColorChoiceProvider);
     // 1.9.0 #5

@@ -25,6 +25,7 @@ import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
+import 'package:hiddify/features/muse/data/mac_proxy_guard.dart';
 import 'package:hiddify/features/muse/data/windows_proxy_guard.dart';
 import 'package:hiddify/features/muse/desktop/connection_keeper.dart';
 import 'package:hiddify/features/muse/nodes/subs_sheet.dart' show museSubsSheetOpen;
@@ -83,7 +84,7 @@ abstract final class MuseSmokeControl {
           'uiConnected': ui is Connected,
           'core': museCoreName(core),
           'startedByUser': c.read(Preferences.startedByUser),
-          'proxyOurs': await WindowsProxyGuard.pointsAtUsNow(),
+          'proxyOurs': Platform.isMacOS ? await MacProxyGuard.pointsAtUsNow() : await WindowsProxyGuard.pointsAtUsNow(),
           'recoveries': c.read(museConnectionKeeperProvider)?.failedAttempts,
         };
       case '/import':

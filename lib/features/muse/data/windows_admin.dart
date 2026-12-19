@@ -17,6 +17,17 @@ abstract final class WindowsAdmin {
 
   /// Reads the process token's integrity level once at start-up ("High" = elevated).
   static Future<void> detect() async {
+    // 1.36.0 (macOS)：TUN 增强模式要以 root 运行（输入管理员密码后重新打开）
+    if (PlatformUtils.isMacOS) {
+      try {
+        final r = await Process.run('/usr/bin/id', ['-u']).timeout(const Duration(seconds: 5));
+        _elevated = '${r.stdout}'.trim() == '0';
+      } catch (_) {
+        _elevated = false;
+      }
+      _logger.info('running as root: $_elevated');
+      return;
+    }
     if (!PlatformUtils.isWindows) return;
     try {
       final result = await Process.run('whoami', ['/groups']).timeout(const Duration(seconds: 5));
@@ -58,6 +69,7 @@ abstract final class WindowsAdmin {
   /// Starts a second, elevated copy of 穿云 (UAC prompt) a moment after this one quits.
   /// The caller quits the app right after; the delay lets the single-instance check pass.
   static Future<bool> relaunchElevated() async {
+    if (PlatformUtils.isMacOS) return _relaunchElevatedMac();
     if (!PlatformUtils.isWindows) return false;
     final exe = Platform.resolvedExecutable.replaceAll("'", "''");
     try {
@@ -79,4 +91,31 @@ abstract final class WindowsAdmin {
       return false;
     }
   }
+
+  /// 1.36.0 (macOS)：系统弹出管理员密码框，通过后约 2 秒以 root 重新打开穿云（本进程随后退出）。
+  /// 用户取消密码框时返回 false，什么都不改。
+  static Future<bool> _relaunchElevatedMac() async {
+    try {
+      final r = await Process.run('/usr/bin/osascript', [
+        '-e',
+        museMacAdminAppleScript(Platform.resolvedExecutable, Platform.environment['HOME'] ?? ''),
+      ]).timeout(const Duration(minutes: 5));
+      if (r.exitCode != 0) _logger.info('administrator password not given: ${r.stderr}');
+      return r.exitCode == 0;
+    } catch (e) {
+      _logger.warning('could not relaunch as root', e);
+      return false;
+    }
+  }
 }
+
+/// 1.36.0 (macOS)：osascript 的「以管理员身份执行」脚本。HOME 保持当前用户的，数据目录（订阅、设置）不变。
+String museMacAdminAppleScript(String exe, String home) {
+  String sh(String s) => "'${s.replaceAll("'", r"'\''")}'";
+  String as(String s) => s.replaceAll(r'\', r'\\').replaceAll('"', r'\"');
+  final cmd = '(sleep 2; HOME=${sh(home)} ${sh(exe)} --tun-elevated >/dev/null 2>&1) >/dev/null 2>&1 &';
+  return 'do shell script "${as(cmd)}" with prompt "${as(museMacAdminPrompt)}" with administrator privileges';
+}
+
+/// 系统密码框上的说明
+const museMacAdminPrompt = '穿云要以管理员身份重新打开，用 TUN 增强模式接管所有应用的流量。';

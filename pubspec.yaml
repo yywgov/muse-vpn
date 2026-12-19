@@ -172,6 +172,7 @@ flutter:
     - assets/images/tray_icon_disconnected.png
     - assets/images/tray_icon_warning.ico
     - assets/images/tray_icon_warning.png
+    - assets/images/tray_icon_mac.png
 
   fonts:
     # - family: Roboto

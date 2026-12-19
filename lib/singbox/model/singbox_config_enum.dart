@@ -23,7 +23,8 @@ enum ServiceMode {
   /// supported service mode based on platform, use this instead of [values] in UI
   static List<ServiceMode> get choices {
     // 穿云 Windows: 系统代理 (default) or TUN (needs administrator)
-    if (Platform.isWindows) {
+    // 1.36.0 macOS: 系统代理为主，TUN 增强模式要管理员密码
+    if (Platform.isWindows || Platform.isMacOS) {
       return [systemProxy, tun];
     }
     if (Platform.isLinux) {

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:hiddify/core/app_info/app_info_provider.dart';
+import 'package:hiddify/features/muse/desktop/mac_autostart.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:launch_at_startup/launch_at_startup.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
@@ -18,6 +19,8 @@ class AutoStartNotifier extends _$AutoStartNotifier with InfraLogger {
   @override
   Future<bool> build() async {
     if (!PlatformUtils.isDesktop) return false;
+    // 1.36.0 (macOS)：登录项 plist（见 mac_autostart.dart）
+    if (PlatformUtils.isMacOS) return MacAutostart.isEnabled();
     final appInfo = ref.watch(appInfoProvider).requireValue;
     // 穿云 1.6.0 C8: the start-up entry carries --autostart (开机自启时静默 tells it apart from a
     // start by hand). An entry written by an older version (no argument) is rewritten once.
@@ -57,6 +60,11 @@ class AutoStartNotifier extends _$AutoStartNotifier with InfraLogger {
 
   Future<bool> updateStatus() async {
     loggy.debug("update auto start status");
+    if (PlatformUtils.isMacOS) {
+      final on = MacAutostart.isEnabled();
+      state = AsyncValue.data(on);
+      return on;
+    }
     final isEnabled = await launchAtStartup.isEnabled();
     state = AsyncValue.data(isEnabled);
     return isEnabled;
@@ -64,12 +72,22 @@ class AutoStartNotifier extends _$AutoStartNotifier with InfraLogger {
 
   Future<void> enable() async {
     loggy.debug("enabling auto start");
+    if (PlatformUtils.isMacOS) {
+      await MacAutostart.enable(museAutostartArgs);
+      state = const AsyncValue.data(true);
+      return;
+    }
     await launchAtStartup.enable();
     state = const AsyncValue.data(true);
   }
 
   Future<void> disable() async {
     loggy.debug("disabling auto start");
+    if (PlatformUtils.isMacOS) {
+      await MacAutostart.disable();
+      state = const AsyncValue.data(false);
+      return;
+    }
     await launchAtStartup.disable();
     state = const AsyncValue.data(false);
   }

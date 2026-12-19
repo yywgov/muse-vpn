@@ -135,6 +135,9 @@ MuseFriendlyError? museFriendlyError(String raw) {
   if (has(['x509', 'certificate', 'tls: bad certificate', 'unknown authority'])) {
     return const MuseFriendlyError('证书校验失败', '节点的证书和域名（SNI）对不上或已过期。可以换个节点，或请服务商检查证书');
   }
+  // 1.36.0：Windows 防火墙 / 安全软件拦截（WSAEACCES 10013 也带「bind:」，要排在端口占用前面）
+  final block = museBlockedError(e);
+  if (block != null) return block;
   if (has(['address already in use', 'only one usage of each socket address', 'bind:'])) {
     return const MuseFriendlyError('本地端口被占用', '另一个代理软件可能还在运行，占用了穿云的端口。请先退出它，或在设置里换一个端口');
   }
@@ -151,10 +154,43 @@ MuseFriendlyError? museFriendlyError(String raw) {
     return const MuseFriendlyError('连接超时', '服务器没有回应：网络不稳定、节点失效或被限速。换个节点或稍后再试');
   }
   if (has(['permission denied', 'access is denied', 'operation not permitted', 'denied'])) {
-    return const MuseFriendlyError('没有权限', '系统拒绝了穿云的请求。请允许 VPN 权限，Windows 的 TUN 模式需要以管理员身份运行');
+    return const MuseFriendlyError('没有权限', '系统拒绝了穿云的请求。请允许 VPN 权限；电脑上的 TUN 模式需要管理员权限（Windows 以管理员身份运行，Mac 输入管理员密码）');
   }
   if (has(['network is unreachable', 'no route to host', 'host is down'])) {
     return const MuseFriendlyError('网络不可达', '设备当前没有可用网络，或到服务器的路由不通。检查 Wi‑Fi / 移动数据后再试');
+  }
+  return null;
+}
+
+/// 1.36.0：被防火墙 / 安全软件拦截、内核文件被隔离或无法加载时的中文指引；其他错误返回 null。
+/// [e] 是小写的原始错误。
+MuseFriendlyError? museBlockedError(String e) {
+  bool has(List<String> words) => words.any(e.contains);
+  if (has(['forbidden by its access permissions', 'wsaeacces', 'error 10013', 'errno 10013'])) {
+    return const MuseFriendlyError(
+      '被防火墙或安全软件拦截',
+      '穿云的本地端口被 Windows 防火墙或安全软件拦下了。请打开「Windows 安全中心 › 防火墙和网络保护 › 允许应用通过防火墙」，'
+          '勾选穿云的「专用」和「公用」；装了其他安全软件的，在它的信任区里加入穿云的安装目录。也可以在 设置 › 网络 里换一个端口再试',
+    );
+  }
+  if (has(['contains a virus', 'potentially unwanted software', 'operation did not complete successfully because the file contains'])) {
+    return const MuseFriendlyError(
+      '内核文件被安全软件隔离',
+      '安全软件把穿云的内核文件（hiddify-core.dll）当成可疑文件隔离了。请在「Windows 安全中心 › 病毒和威胁防护 › 保护历史记录」或安全软件的隔离区里恢复它，'
+          '并把穿云的安装目录加入排除项，然后重新安装穿云',
+    );
+  }
+  if (has(['hiddify-core.dll', 'muse-compat.dll']) && has(['failed to load', 'could not be found', 'cannot find', 'not found', 'error code: 126'])) {
+    return const MuseFriendlyError(
+      '内核文件缺失',
+      '找不到穿云的内核文件（可能被安全软件删除）。请把穿云的安装目录加入安全软件的信任区，然后重新安装穿云，设置和订阅都会保留',
+    );
+  }
+  if (has(['hiddify-core.dylib']) && has(['failed to load', 'dlopen', 'library not loaded', 'not found', 'image not found'])) {
+    return const MuseFriendlyError(
+      '内核文件无法加载',
+      '请把「穿云」拖到「应用程序」文件夹后再打开。首次打开被系统拦下时，到「系统设置 › 隐私与安全性」底部点「仍要打开」',
+    );
   }
   return null;
 }
