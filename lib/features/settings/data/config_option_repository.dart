@@ -2,6 +2,7 @@ import 'package:hiddify/features/muse/local_api/local_api_providers.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/net_tools.dart';
 import 'package:hiddify/features/muse/logic/exit_race.dart' show museApplyExitCheckRule;
+import 'package:hiddify/features/muse/logic/gemini_route.dart' show museApplyGeminiRule;
 import 'package:hiddify/features/muse/logic/rules_tools.dart';
 import 'package:hiddify/features/muse/logic/rule_set_update.dart';
 import 'package:hiddify/features/muse/logic/quick_rules.dart';
@@ -596,7 +597,7 @@ abstract class ConfigOptions {
                 // 1.5.0: 局域网 always first and on; Fake-IP exclusions right after it
                 // 1.6.0 C3: 屏蔽此域名 (连接) right after 局域网
                 // 1.35.2 #1：本机更新过的规则集地址带版本，内核换用新文件（museApplyRuleSetVersions）
-                rules: museApplyRuleSetVersions(museApplyExitCheckRule(museApplyBlockedHosts(museApplyQuickRules(museApplyBlockQuic(museApplyFakeIpExclusions(
+                rules: museApplyRuleSetVersions(museApplyGeminiRule(museApplyExitCheckRule(museApplyBlockedHosts(museApplyQuickRules(museApplyBlockQuic(museApplyFakeIpExclusions(
                   musePinLanRule(
                     museApplyAdBlockLevel(
                   // 1.4.0: 分流 presets sit between the user's rules and the built-in ones
@@ -618,6 +619,11 @@ abstract class ConfigOptions {
                   // 1.12.0: 从连接加的规则（已保存的 + 仅本次）
                   safe ? const <MuseQuickRule>[] : [...museParseQuickRules(ref.watch(MusePrefs.quickRules)), ...ref.watch(museTempQuickRulesProvider)],
                 ), safe ? const <String>[] : museParseBlockedHosts(ref.watch(MusePrefs.blockedHosts)))),
+                  // 1.37.0：Gemini 专用分流（Google 全家固定走代理、屏蔽 Google 的 QUIC 与 IPv6 网段），排在出口检测之后
+                  on: ref.watch(MusePrefs.geminiRoute),
+                  android: PlatformUtils.isAndroid,
+                  adDomains: MuseAdBlockLevel.fromKey(ref.watch(Preferences.museAdBlockLevel)) == MuseAdBlockLevel.off ? const [] : museGentleAdDomains,
+                ),
                   MuseRuleSetUpdates.parse(ref.watch(MusePrefs.ruleSetUpdates)),
                   region: ref.watch(region).name,
                 ),

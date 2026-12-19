@@ -112,8 +112,8 @@ String? museNodeToRestore(String raw, String profileId, {required String selecte
 enum MuseAdBlockLevel {
   // 1.3.0: 关 (the malware / phishing lists stay on)
   off('off', '关', '不拦广告，恶意和钓鱼网站仍会拦截'),
-  gentle('gentle', '温和', '只拦明确的广告和追踪域名，不影响 App 正常使用（推荐）'),
-  strong('strong', '强力', '使用完整广告规则库，拦得更多，个别 App 可能打不开');
+  gentle('gentle', '温和', '只拦明确的广告和追踪域名（含国内外主流广告 SDK 与统计），不影响 App 正常使用（推荐）。和正文同一域名下的视频贴片广告、信息流广告去不掉'),
+  strong('strong', '强力', '使用完整广告规则库，拦得更多，个别 App 可能打不开。和正文同一域名下的视频贴片广告、信息流广告同样去不掉');
 
   const MuseAdBlockLevel(this.key, this.title, this.explain);
 
@@ -169,6 +169,63 @@ const museGentleAdDomains = [
   'hm.baidu.com',
   'cnzz.com',
   'adkwai.com',
+  // 1.37.0：补齐国内外主流广告 SDK 与统计（只列专门投放广告 / 统计的域名，推送、登录、内容域名一个不拦；v1370_adblock_test 守住）
+  // 穿山甲
+  'pangolin-sdk-toutiao-b.com',
+  'pangle.io',
+  'pangleglobal.com',
+  // 广点通
+  'gdtimg.com',
+  'pgdt.gtimg.cn',
+  // 快手
+  'adukwai.com',
+  'open.e.kuaishou.com',
+  // 百度
+  'mobads.baidu.com',
+  'mobads-logs.baidu.com',
+  'cpro.baidustatic.com',
+  'dup.baidustatic.com',
+  'eclick.baidu.com',
+  // 小米
+  'ad.xiaomi.com',
+  'ad.mi.com',
+  'ad.intl.xiaomi.com',
+  'tracking.miui.com',
+  'data.mistat.xiaomi.com',
+  'data.mistat.intl.xiaomi.com',
+  'adv.sec.miui.com',
+  // OPPO
+  'ads.oppomobile.com',
+  'adsfs.oppomobile.com',
+  'ads.heytapmobi.com',
+  // vivo
+  'adsdk.vivo.com.cn',
+  'adlog.vivo.com.cn',
+  'adsstatic.vivo.com.cn',
+  // 华为
+  'ads.huawei.com',
+  'adx-dra.op.hicloud.com',
+  'events-dra.op.hicloud.com',
+  // 友盟统计（推送 msg.umeng.com 不拦）
+  'alog.umeng.com',
+  'alogs.umeng.com',
+  'ulogs.umeng.com',
+  'plbslog.umeng.com',
+  // AppsFlyer / Adjust 归因统计
+  'appsflyer.com',
+  'appsflyersdk.com',
+  'adjust.com',
+  'adjust.io',
+  'adjust.world',
+  // 其他海外广告网络与统计
+  'app-measurement.com',
+  'data.flurry.com',
+  'supersonicads.com',
+  'ironsrc.mobi',
+  'vungle.com',
+  'chartboost.com',
+  'mintegral.com',
+  'rayjump.com',
 ];
 
 /// The 去广告 rule for [level]: 强力 keeps the full ad rule-set; 温和 drops it and adds a separate

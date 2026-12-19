@@ -870,6 +870,7 @@ class MuseNodeCardState extends ConsumerState<MuseNodeCard> with SingleTickerPro
           kv('延迟', view.text, 'node_card_delay_text'),
           kv('近 7 天', widget.historyText?.replaceFirst('近 7 天', '').trim() ?? '暂无', 'node_card_history'),
           kv('首字节', widget.ttfbText ?? '未测', 'node_card_ttfb'),
+          if (!proxy.isGroup) MuseNodeAvailSection(tag: proxy.tag, inUse: widget.inUse, ink: ink, ink2: ink2, keyWidth: MuseNodeCardFlip.keyW), // 1.37.0
           if (widget.insecure) kv('证书', museInsecureNote, 'node_card_insecure_detail'),
           if (widget.onLongPress != null)
             Align(

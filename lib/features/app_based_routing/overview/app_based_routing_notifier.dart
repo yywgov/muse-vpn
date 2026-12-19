@@ -7,6 +7,8 @@ import 'package:hiddify/features/app_based_routing/data/auto_selection_repositor
 import 'package:hiddify/features/app_based_routing/data/selected_data_provider.dart';
 import 'package:hiddify/features/app_based_routing/model/per_app_proxy_mode.dart';
 import 'package:hiddify/features/app_based_routing/overview/auto_selection_notifier.dart';
+import 'package:hiddify/features/muse/data/muse_prefs.dart';
+import 'package:hiddify/features/muse/logic/gemini_route.dart' show museGeminiPerAppList;
 import 'package:hiddify/features/settings/data/config_option_repository.dart';
 import 'package:hiddify/utils/utils.dart';
 import 'package:installed_apps/index.dart';
@@ -23,14 +25,32 @@ class AppBasedRouting extends _$AppBasedRouting with AppLogger {
   Future<void> build() async {
     ref.listen(ConfigOptions.region, (_, _) => _onRegionChanged());
     final phonePkgs = (await InstalledApps.getInstalledApps(false)).map((e) => e.packageName).toSet();
+    // 穿云 1.37.0：Gemini 专用分流开着时，「只代理选中的应用」一定带上 Gemini / Google / Play 服务 / Play 商店，
+    // 「绕过选中的应用」一定去掉它们（museGeminiPerAppList）；开关变了按最近一次名单重写
+    var lastInclude = <String>[], lastExclude = <String>[];
+    void writeInclude(List<String> pkgs) {
+      lastInclude = pkgs;
+      ref.read(Preferences.includeApps.notifier).update(museGeminiPerAppList(AppProxyMode.include, pkgs, on: ref.read(MusePrefs.geminiRoute)));
+    }
+
+    void writeExclude(List<String> pkgs) {
+      lastExclude = pkgs;
+      ref.read(Preferences.excludeApps.notifier).update(museGeminiPerAppList(AppProxyMode.exclude, pkgs, on: ref.read(MusePrefs.geminiRoute)));
+    }
+
+    ref.listen<bool>(MusePrefs.geminiRoute, (prev, next) {
+      if (prev == next) return;
+      writeInclude(lastInclude);
+      writeExclude(lastExclude);
+    });
     _includeSubscription = ref
         .read(appProxyDataSourceProvider)
         .watchActivePackages(phonePkgs: phonePkgs, mode: AppProxyMode.include)
-        .listen((pkgs) => ref.read(Preferences.includeApps.notifier).update(pkgs));
+        .listen(writeInclude);
     _excludeSubscription = ref
         .read(appProxyDataSourceProvider)
         .watchActivePackages(phonePkgs: phonePkgs, mode: AppProxyMode.exclude)
-        .listen((pkgs) => ref.read(Preferences.excludeApps.notifier).update(pkgs));
+        .listen(writeExclude);
 
     _timer = Timer.periodic(const Duration(days: 1), (_) async => await _autoSelectionUpdate());
     ref.onDispose(() {

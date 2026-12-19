@@ -278,6 +278,12 @@ abstract final class MusePrefs {
   /// 1.5.0 #9: refuse QUIC (UDP 443) so sites fall back to TCP; off by default.
   static final blockQuic = PreferencesNotifier.create<bool, bool>("muse_block_quic", false);
 
+  /// 1.37.0：Gemini 专用分流（Google 全家固定走代理、屏蔽 Google 的 QUIC 与 IPv6 网段；logic/gemini_route.dart），默认开。
+  static final geminiRoute = PreferencesNotifier.create<bool, bool>("muse_gemini_route", true);
+
+  /// 1.37.0：各节点 Gemini 实测结果（logic/gemini_pick.dart MuseGeminiLabels，JSON）；只在本机，不同步。
+  static final geminiNodes = PreferencesNotifier.create<String, String>("muse_gemini_nodes", "");
+
   /// subscription download: auto / proxy / direct (logic/sub_tools.dart MuseSubFetch)
   static final subFetch = PreferencesNotifier.create<String, String>("muse_sub_fetch", "auto");
 

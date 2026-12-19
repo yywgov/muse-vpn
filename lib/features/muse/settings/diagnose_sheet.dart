@@ -21,6 +21,7 @@ import 'package:hiddify/features/muse/data/crash_recorder.dart';
 import 'package:hiddify/features/muse/data/diagnostics.dart';
 import 'package:hiddify/features/muse/settings/connect_doctor_sheet.dart';
 import 'package:hiddify/features/muse/settings/dns_leak_card.dart';
+import 'package:hiddify/features/muse/settings/diagnose_services.dart';
 import 'package:hiddify/features/muse/logic/net_tools.dart';
 import 'package:hiddify/features/muse/nodes/node_list.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart' show museScrollEndGap;
@@ -53,6 +54,9 @@ Future<void> showMuseDiagnoseSheet(BuildContext context) => showMuseBottomSheet<
 /// 活动旧的 ?tab=diagnose 都跳到这里。
 const museDiagnoseRoute = 'diagnose';
 const museDiagnosePath = '/settings/diagnose';
+
+/// 1.37.0：基础检查做完、出口与常用服务还在测时的结论（不提前说「正常」）。
+const museDiagServicesPending = '基础检查已完成，正在检测出口与常用服务';
 
 /// 打开诊断页的某一块：[section] = 'exit'（出口与解锁）；null = 页顶。
 String museDiagnoseLocation({String? section}) => section == null ? museDiagnosePath : '$museDiagnosePath?section=$section';
@@ -104,6 +108,9 @@ class MuseDiagnoseView extends ConsumerStatefulWidget {
 class _DiagnoseSheetState extends ConsumerState<MuseDiagnoseView> {
   final _items = <MuseDiagItem>[];
   var _running = true;
+
+  /// 1.37.0：「出口与服务」各行（出口 ASN、Google 地区、IPv6、DNS、Google 分流、QUIC、5 项服务）；有问题结论就不写「正常」
+  List<MuseDiagItem> _extra = const [];
 
   final _exitKey = GlobalKey();
 
@@ -364,6 +371,8 @@ class _DiagnoseSheetState extends ConsumerState<MuseDiagnoseView> {
                 // 1.20.3：出口区和首页「服务状态」用同一套解锁检测数据，点了才检测（不再单独测 Google / ChatGPT / Netflix）
                 const SizedBox(height: MuseSpace.s4),
                 const MuseDiagnoseUnlockBlock(),
+                // 1.37.0：常用服务可用性（四态）与出口网络检查，打开诊断时跑一次
+                MuseDiagnoseServicesBlock(onItems: (items) => mounted ? setState(() => _extra = items) : null),
               ],
               if (_running)
                 const Padding(
@@ -372,7 +381,11 @@ class _DiagnoseSheetState extends ConsumerState<MuseDiagnoseView> {
                 )
               else ...[
                 const SizedBox(height: MuseSpace.s16),
-                Text(museDiagConclusion(_items), style: MuseType.body(context).copyWith(fontWeight: FontWeight.w600)),
+                Text(
+                  connected && _extra.isEmpty ? museDiagServicesPending : museDiagConclusion([..._items, ..._extra]),
+                  key: const ValueKey('diagnose_conclusion'),
+                  style: MuseType.body(context).copyWith(fontWeight: FontWeight.w600),
+                ),
                 // 1.4.1 向导: one tap for the fix
                 if (museDiagActions(_items, connected: connected).isNotEmpty) ...[
                   const SizedBox(height: MuseSpace.s12),

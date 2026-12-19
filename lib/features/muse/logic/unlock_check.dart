@@ -9,6 +9,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:hiddify/features/muse/logic/service_probe.dart';
+import 'package:hiddify/features/muse/logic/svc_avail.dart' show MuseAvail, MuseProbeAnswer, museGeminiAvail;
 
 /// One HTTP answer: status, the redirect target (redirects are not followed) and the start of the body.
 class MuseHttpAnswer {
@@ -35,7 +36,7 @@ class MuseUnlock {
 const museAiBlockedRegions = {'CN', 'HK', 'MO', 'RU', 'BY', 'IR', 'KP', 'SY', 'CU', 'VE'};
 
 /// Services with a region-aware check; the rest only check whether they answer.
-const museUnlockKeys = {'netflix', 'youtube', 'disney', 'chatgpt', 'claude', 'tiktok', 'prime'};
+const museUnlockKeys = {'netflix', 'youtube', 'disney', 'chatgpt', 'claude', 'tiktok', 'prime', 'gemini'};
 
 const museNetflixLicensed = 'https://www.netflix.com/title/81280792';
 const museNetflixLicensed2 = 'https://www.netflix.com/title/70143836';
@@ -112,6 +113,19 @@ MuseUnlock museRegionPageVerdict(MuseHttpAnswer? a, RegExp region) {
   return MuseUnlock(base, region: base == MuseSvcState.ok ? _match(region, a.body) : null);
 }
 
+/// 1.37.0：Gemini 按页面里的「地区不支持」判定（logic/svc_avail.dart museGeminiAvail），不是能连上就算可用。
+MuseUnlock museGeminiUnlock(MuseHttpAnswer? a) {
+  if (a == null) return const MuseUnlock(MuseSvcState.failed);
+  final r = museGeminiAvail(MuseProbeAnswer(status: a.status, location: a.location, body: a.body));
+  final region = r.region != null && r.region!.length == 2 ? r.region : null;
+  return switch (r.avail) {
+    MuseAvail.ok => MuseUnlock(MuseSvcState.ok, region: region),
+    MuseAvail.region => MuseUnlock(MuseSvcState.unsupported, region: region),
+    MuseAvail.denied => MuseUnlock(MuseSvcState.limited, region: region),
+    MuseAvail.unreachable => MuseUnlock(MuseSvcState.failed, region: region),
+  };
+}
+
 /// The check for [service] with [fetch]; services without a region check fall back to the status.
 Future<MuseUnlock> museCheckUnlock(MuseService service, MuseHttpFetch fetch) async {
   switch (service.key) {
@@ -133,6 +147,8 @@ Future<MuseUnlock> museCheckUnlock(MuseService service, MuseHttpFetch fetch) asy
       return museRegionPageVerdict(await fetch(service.url), RegExp(r'"region":"([A-Z]{2})"'));
     case 'prime':
       return museRegionPageVerdict(await fetch(service.url), RegExp(r'"currentTerritory":"([A-Z]{2})"'));
+    case 'gemini':
+      return museGeminiUnlock(await fetch(service.url));
   }
   final a = await fetch(service.url);
   return MuseUnlock(museServiceVerdict(a?.status));

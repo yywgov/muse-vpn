@@ -24,9 +24,14 @@ List<Rule> museEffectiveRules(WidgetRef ref) {
           remote: museParseRemoteRuleSets(ref.read(MusePrefs.remoteRuleSets)),
         ),
       );
-  return museApplyBlockedHosts(
-    museApplyQuickRules(musePinLanRule(applied), museParseQuickRules(ref.read(MusePrefs.quickRules))),
-    museParseBlockedHosts(ref.read(MusePrefs.blockedHosts)),
+  // 1.37.0：Gemini 专用分流排在已屏蔽之后、其他规则之前（与连接时一致）
+  return museApplyGeminiRule(
+    museApplyBlockedHosts(
+      museApplyQuickRules(musePinLanRule(applied), museParseQuickRules(ref.read(MusePrefs.quickRules))),
+      museParseBlockedHosts(ref.read(MusePrefs.blockedHosts)),
+    ),
+    on: ref.read(MusePrefs.geminiRoute),
+    android: PlatformUtils.isAndroid,
   );
 }
 
@@ -154,6 +159,8 @@ class MuseRoutingPage extends HookConsumerWidget {
                 key: const ValueKey('ad_block_level'),
                 leading: const Icon(Icons.block_outlined),
                 title: '去广告',
+                // 1.37.0：每档的说明（含局限：同域名下的视频贴片、信息流广告去不掉）
+                subtitle: adLevel.explain,
                 trailing: Text(adLevel.title),
                 chevron: true,
                 onTap: () async {
@@ -165,6 +172,24 @@ class MuseRoutingPage extends HookConsumerWidget {
                   );
                   if (picked != null) await ref.read(Preferences.museAdBlockLevel.notifier).update(picked.key);
                 },
+              ),
+              // 1.37.0：测试去广告（点一下检测几个已知广告域名是否被拦截、正常域名是否放行）
+              MuseTile(
+                key: const ValueKey('ad_block_test'),
+                leading: const Icon(Icons.fact_check_outlined),
+                title: '测试去广告',
+                subtitle: '检测几个已知的广告域名是否被拦截',
+                chevron: true,
+                onTap: () => showMuseAdTestSheet(context),
+              ),
+              // 1.37.0：Gemini 专用分流
+              MuseSwitchTile(
+                key: const ValueKey('gemini_route'),
+                leading: const Icon(Icons.auto_awesome_outlined),
+                title: 'Gemini 专用分流',
+                info: museGeminiRouteInfo,
+                value: ref.watch(MusePrefs.geminiRoute),
+                onChanged: (v) => ref.read(MusePrefs.geminiRoute.notifier).update(v),
               ),
               MuseTile(
                 key: const ValueKey('routing_presets'),
