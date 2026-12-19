@@ -4,6 +4,16 @@
 
 穿云各版本的改动（新在前）。完整说明见 [Releases](https://github.com/yywgov/muse-vpn/releases)。
 
+### 1.36.0 - 2026-12-19
+
+- 新增 macOS 版（Chuanyun-macOS-universal.dmg，Apple 芯片 + Intel 通用）：macos 工程用 Flutter 3.47.8 模板重建（显示名「穿云」、com.chuanyun.app、中文菜单、不开沙盒、ad-hoc 签名，未公证；图标与 1.25 同图，tool/gen_mac_icons.py 生成 AppIcon 与 icns、菜单栏模板图）
+- Mac 系统代理为主：连接前用 networksetup 备份用户自己的代理设置，断开 / 失败后原样放回；守护进程只等穿云的管道关闭（退出、崩溃、被强制结束），不轮询；启动时清理上次异常退出留下的代理（MacProxyGuard，v1360_mac_test）
+- Mac TUN 增强模式：未以管理员身份运行时先用系统代理；切换时系统弹管理员密码框，通过后以管理员身份重新打开（保留当前用户的数据目录），取消则什么都不改
+- Mac 菜单栏：连接 / 断开、分流模式、节点、接管方式（系统代理 / TUN 增强模式）、开机自启、复制终端代理命令（Bash / Zsh）、显示窗口、退出；未连接为模板图随深浅色反色；开机自启用登录项 plist（带 --autostart）；深浅色跟随系统；关闭窗口留在菜单栏；更新改为打开发布页
+- CI「穿云 macOS」：内核用 yywgov/muse-core 现有 tag v5.0.0-chuanyun.25 的源码在 macos runner 上编 arm64 + x86_64 并 lipo 成通用 hiddify-core.dylib（只读内核仓库），放进 Contents/Frameworks；冒烟 tool/smoke/mac_smoke.sh：无界面启动、内核加载、系统代理设置并在断开 / kill -9 / 崩溃后还原
+- Windows 专项：被防火墙 / 安全软件拦截（WSAEACCES 10013，原先误报「端口被占用」）、内核文件被隔离或缺失时给中文处理步骤；托盘菜单、关闭到托盘、开机自启、单实例、TUN 管理员提示、窗口记忆、高 DPI、快捷键、守护进程逐项加测试（v1360_windows_test）；安装冒烟升级前后核对 %APPDATA%\Chuanyun\Chuanyun 的设置文件与标记文件都在
+- 发版脚本 tool/release.py 门槛加上「穿云 macOS」与 DMG 的 sha256 核对
+
 ### 1.35.2 - 2026-12-18
 
 - 出口 IP 检测稳定（第 1 项）：logic/exit_race.dart 多源赛跑、等内核端口、1/3/6 秒退避最多 3 次、失败保留上次结果、端口不通不直连、切节点取消（v1352_exit_test）

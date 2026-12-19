@@ -6,14 +6,14 @@ usage:
                                            [--reuse-e2e] [--self-test]
 
 门槛（与 1.34–1.35.1 手工发版相同，任何一步不过就停，不做后面的步骤）：
-  1. branch-ci   分支最新提交的「穿云 Android」「穿云 Windows」都已完成且成功
+  1. branch-ci   分支最新提交的「穿云 Android」「穿云 Windows」「穿云 macOS」（1.36.0 起）都已完成且成功
   2. windows-smoke  Windows 那次运行里每个「Smoke test」步骤都成功（含 recovery 冒烟）
   3. changelog   CHANGELOG.md 有「### <版本>」、应用内更新说明 changelog.dart 有 '<版本>'、pubspec 版本号一致
   4. e2e x2      手动「穿云 Android e2e」（完整构建、4096M）在该提交上连续 2 次全绿（并发组相同，必须一次跑完再触发下一次）
   5. main-ff     main 快进到分支提交（不能快进就停，绝不强推）
   6. tag         附注 tag v<版本> 指向该提交
-  7. tag-ci      tag 触发的「穿云 Android」「穿云 Windows」都成功
-  8. sha256      发布页 5 个包（3 个 APK、Setup.exe、zip）逐个下载算 sha256，与同名 .sha256 文件、GitHub digest 三者一致
+  7. tag-ci      tag 触发的「穿云 Android」「穿云 Windows」「穿云 macOS」都成功
+  8. sha256      发布页 6 个包（3 个 APK、Setup.exe、zip、1.36.0 起的 macOS DMG）逐个下载算 sha256，与同名 .sha256 文件、GitHub digest 三者一致
   9. publish     发布页由草稿改为正式并设为 Latest（说明非空）
  10. unlock      删除 main 上的 docs/LOCK-rel-<版本>
 
@@ -35,6 +35,7 @@ import urllib.request
 REPO = os.environ.get("MUSE_RELEASE_REPO", "yywgov/muse-vpn")
 ANDROID_WF = "穿云 Android"
 WINDOWS_WF = "穿云 Windows"
+MAC_WF = "穿云 macOS"  # 1.36.0
 E2E_FILE = "muse-android-e2e.yml"
 ASSETS = [
     "Chuanyun-Android-arm64.apk",
@@ -42,6 +43,7 @@ ASSETS = [
     "Chuanyun-Android-x86_64.apk",
     "Chuanyun-Windows-x64-Setup.exe",
     "Chuanyun-Windows-x64.zip",
+    "Chuanyun-macOS-universal.dmg",  # 1.36.0
 ]
 STEPS = ["branch-ci", "windows-smoke", "changelog", "e2e", "main-ff", "tag", "tag-ci", "sha256", "publish", "unlock"]
 
@@ -262,7 +264,7 @@ def release(args, api=None, sleep_poll=30):
 
     log("1. 分支 CI")
     runs = latest_runs(api, sha, event="push", branch=branch)
-    require_green(runs, [ANDROID_WF, WINDOWS_WF], "分支 CI")
+    require_green(runs, [ANDROID_WF, WINDOWS_WF, MAC_WF], "分支 CI")
     done.append("branch-ci")
 
     log("2. Windows 冒烟")
@@ -293,15 +295,15 @@ def release(args, api=None, sleep_poll=30):
 
     log("7. tag CI")
     if dry:
-        log(f"  [dry-run] 将等 {tag} 的「{ANDROID_WF}」「{WINDOWS_WF}」都成功")
+        log(f"  [dry-run] 将等 {tag} 的「{ANDROID_WF}」「{WINDOWS_WF}」「{MAC_WF}」都成功")
     else:
         def tag_runs():
             rs = latest_runs(api, sha, event="push", branch=tag)
-            if all(n in rs and rs[n]["status"] == "completed" for n in (ANDROID_WF, WINDOWS_WF)):
+            if all(n in rs and rs[n]["status"] == "completed" for n in (ANDROID_WF, WINDOWS_WF, MAC_WF)):
                 return {"status": "completed", "runs": rs}
             return None
         got = wait_run(api, tag_runs, "tag CI", 120 * 60, sleep_poll)
-        require_green(got["runs"], [ANDROID_WF, WINDOWS_WF], "tag CI")
+        require_green(got["runs"], [ANDROID_WF, WINDOWS_WF, MAC_WF], "tag CI")
     done.append("tag-ci")
 
     log("8. 发布包 sha256")
@@ -379,9 +381,11 @@ class FakeApi(Api):
         if path.startswith("/git/ref/heads/"):
             return {"object": {"sha": self.main if path.endswith("/main") else self.sha}}
         if path.startswith("/actions/runs?head_sha="):
-            rs = [self._run(1, ANDROID_WF, "push", "rel-9.9.9"), self._run(2, WINDOWS_WF, "push", "rel-9.9.9")]
+            rs = [self._run(1, ANDROID_WF, "push", "rel-9.9.9"), self._run(2, WINDOWS_WF, "push", "rel-9.9.9"),
+                  self._run(5, MAC_WF, "push", "rel-9.9.9")]
             if "v9.9.9" in self.tags:
-                rs += [self._run(3, ANDROID_WF, "push", "v9.9.9"), self._run(4, WINDOWS_WF, "push", "v9.9.9")]
+                rs += [self._run(3, ANDROID_WF, "push", "v9.9.9"), self._run(4, WINDOWS_WF, "push", "v9.9.9"),
+                       self._run(6, MAC_WF, "push", "v9.9.9")]
             return {"workflow_runs": rs}
         if path.startswith("/actions/runs/2/jobs"):
             return {"jobs": [{"name": "windows", "steps": [{"name": "Smoke test - app", "conclusion": "success"},
