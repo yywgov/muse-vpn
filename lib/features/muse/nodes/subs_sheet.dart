@@ -20,6 +20,7 @@ import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/logic/node_order.dart';
 import 'package:hiddify/features/muse/logic/profile_tools.dart';
 import 'package:hiddify/features/muse/logic/subscription_bar.dart';
+import 'package:hiddify/features/muse/logic/subs_view.dart';
 import 'package:hiddify/features/muse/config/rules_page.dart' show museOpenRules, MuseRulesTab;
 import 'package:hiddify/features/muse/settings/more_settings.dart' show musePushPage, MuseSubSettingsPage, museSubSettingsTitle;
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
@@ -207,7 +208,11 @@ class MuseSubsPanel extends ConsumerWidget {
     final profiles = ref.watch(profilesNotifierProvider).valueOrNull ?? const <ProfileEntity>[];
     final byId = {for (final p in profiles) p.id: p};
     final ordered = [for (final id in museOrderIds(profiles.map((e) => e.id).toList(), ref.watch(MusePrefs.profileOrder))) ?byId[id]];
-    final remotes = profiles.whereType<RemoteProfileEntity>().length;
+    final remoteList = profiles.whereType<RemoteProfileEntity>().toList();
+    final remotes = remoteList.length;
+    // 1.38.0：有订阅在更新时「全部更新」不可再点，提示还剩几个（不转圈：不加常驻动画）
+    final updatingCount = remoteList.where((p) => ref.watch(updateProfileNotifierProvider(p.id)).isLoading).length;
+    final updateAll = museSubsUpdateAllState(remotes: remotes, updating: updatingCount);
 
     Future<void> onMore(String v) async {
       switch (v) {
@@ -226,13 +231,26 @@ class MuseSubsPanel extends ConsumerWidget {
       padding: const EdgeInsetsDirectional.fromSTEB(MuseSpace.s24, 0, MuseSpace.s16, MuseSpace.s8),
       child: Row(
         children: [
-          Expanded(child: Text('订阅', style: MuseType.title(context))),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                Text('订阅', style: MuseType.title(context)),
+                // 1.38.0：订阅个数跟在标题后（两个以上才写）
+                if (profiles.length > 1) ...[
+                  const SizedBox(width: MuseSpace.s8),
+                  Text('${profiles.length} 个', key: const ValueKey('subs_count'), style: MuseType.caption(context)),
+                ],
+              ],
+            ),
+          ),
           if (remotes > 0)
             IconButton(
               key: const ValueKey('subs_update_all'),
-              tooltip: museZh('更新全部订阅'),
+              tooltip: museZh(updateAll.tooltip),
               // each row shows its own 「正在更新…」 while it runs
-              onPressed: () => ref.read(foregroundProfilesUpdateNotifierProvider.notifier).trigger(),
+              onPressed: updateAll.enabled ? () => ref.read(foregroundProfilesUpdateNotifierProvider.notifier).trigger() : null,
               icon: const Icon(Icons.sync_outlined),
             ),
           MusePopupMenuButton<String>(
@@ -288,6 +306,13 @@ class MuseSubsPanel extends ConsumerWidget {
       children: [
         header,
         const MuseClipboardOfferTile(),
+        // 1.38.0：一个订阅都没有时弹层不再是空白，说清下一步
+        if (profiles.isEmpty)
+          Padding(
+            key: const ValueKey('subs_empty'),
+            padding: const EdgeInsets.fromLTRB(MuseSpace.s24, MuseSpace.s8, MuseSpace.s24, MuseSpace.s24),
+            child: Text('还没有订阅。点右上角「添加」，可以粘贴链接、扫码或从文件导入。', style: MuseTextLevel.secondary.style(context, color: mt.text2)),
+          ),
         Flexible(
           child: SingleChildScrollView(
             padding: EdgeInsets.only(bottom: MuseSpace.s16 + MediaQuery.paddingOf(context).bottom),
@@ -344,7 +369,10 @@ class _SubRow extends ConsumerWidget {
     final active = profile.active;
     final remote = profile is RemoteProfileEntity ? profile as RemoteProfileEntity : null;
     final info = remote?.subInfo;
-    final updating = ref.watch(updateProfileNotifierProvider(profile.id)).isLoading;
+    final updateState = ref.watch(updateProfileNotifierProvider(profile.id));
+    final updating = updateState.isLoading;
+    // 1.38.0：上次手动 / 自动更新失败，行里直接写出来（原来只有一闪而过的提示）
+    final failed = !updating && updateState.hasError;
     final now = DateTime.now();
     final bars = info == null ? const <MuseSubBar>[] : museSubscriptionBars(info, now: now);
     final traffic = bars.where((b) => b.kind == 'traffic').firstOrNull;
@@ -352,10 +380,11 @@ class _SubRow extends ConsumerWidget {
     final bar = traffic ?? expiry;
     // 「剩 87 GB / 120 GB」 next to the bar; 「29 天后到期 · 3 小时前更新」 below
     final left = info == null ? 0 : (info.total - info.upload - info.download).clamp(0, info.total);
+    final usedLine = info == null ? null : museSubUsedLine(upload: info.upload, download: info.download, total: info.total);
     final barText = traffic != null && info != null ? (left <= 0 ? '已用完' : '剩 ${museBytesOf(left, info.total)}') : (bar?.trailing ?? '');
     final meta = [
       if (expiry != null && traffic != null) museExpiryMeta(expiry.trailing),
-      if (remote != null) updating ? '正在更新…' : museUpdatedAgo(remote.lastUpdate, now: now),
+      if (remote != null) museSubUpdateState(updating: updating, failed: failed, lastUpdate: remote.lastUpdate, now: now),
       if (remote == null) '本地配置',
     ].join(' · ');
 
@@ -426,6 +455,11 @@ class _SubRow extends ConsumerWidget {
                       ],
                     ],
                   ),
+                  // 1.38.0：大卡写出已用多少、占几成（只有剩余量时看不出这个月用得快不快）
+                  if (featured && traffic != null && usedLine != null) ...[
+                    const SizedBox(height: MuseSpace.s4),
+                    Text(usedLine, key: const ValueKey('subs_current_used'), maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseType.caption(context)),
+                  ],
                 ],
                 // 1.35.2 #2：地址解不开（系统密钥库打不开）——订阅照常可用，只提示重新导入
                 if (remote != null && museUrlUnreadable(remote.url)) ...[
@@ -440,10 +474,25 @@ class _SubRow extends ConsumerWidget {
                   const SizedBox(height: MuseSpace.s4),
                   Text(
                     meta,
+                    key: ValueKey('subs_meta_${profile.id}'),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: MuseType.caption(context).copyWith(
-                      color: updating ? museBrandOf(context) : (expiry != null && expiry.warn && traffic != null ? scheme.error : mt.text2),
+                      color: updating ? museBrandOf(context) : (failed || (expiry != null && expiry.warn && traffic != null) ? scheme.error : mt.text2),
+                    ),
+                  ),
+                ],
+                // 1.38.0：正在用的订阅直接给「立即更新」，不用再进 ⋮ 菜单；失败后同一个按钮重试
+                if (featured && remote != null) ...[
+                  const SizedBox(height: MuseSpace.s8),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('subs_current_update'),
+                      onPressed: updating ? null : () => ref.read(updateProfileNotifierProvider(profile.id).notifier).updateProfile(remote),
+                      style: OutlinedButton.styleFrom(minimumSize: const Size(0, MuseSize.button), side: BorderSide(color: mt.hairline)),
+                      icon: const Icon(Icons.sync_outlined, size: MuseIconSize.small),
+                      label: Text(updating ? '正在更新…' : (failed ? '重试更新' : '立即更新')),
                     ),
                   ),
                 ],
