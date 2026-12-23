@@ -159,4 +159,21 @@ void main() {
     }
     expect(src.split('\n').length, lessThanOrEqualTo(1000));
   });
+
+  group('排版（大字号 / 长名）', () {
+    testWidgets('长订阅名 + 1.6 倍字号：不溢出', (t) async {
+      final long = '这是一个名字特别特别长的订阅 Airport-Premium-2026 ' * 3;
+      await _pump(t, profiles: [
+        ProfileEntity.remote(id: 'p1', active: true, name: long, url: 'https://sub.example.com/a', lastUpdate: DateTime.now(),
+            subInfo: SubscriptionInfo(upload: 3 * _gb, download: 30 * _gb, total: 120 * _gb, expire: DateTime.now().add(const Duration(days: 29)))),
+        ProfileEntity.remote(id: 'p2', active: false, name: long, url: 'https://sub.example.com/b', lastUpdate: DateTime.now(),
+            subInfo: SubscriptionInfo(upload: 3 * _gb, download: 30 * _gb, total: 120 * _gb, expire: DateTime.now().add(const Duration(days: 9)))),
+      ]);
+      t.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
+      await t.pump(const Duration(milliseconds: 100));
+      expect(t.takeException(), isNull);
+      expect(find.byKey(const ValueKey('subs_count')), findsOneWidget);
+    });
+  });
 }

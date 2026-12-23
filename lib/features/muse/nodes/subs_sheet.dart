@@ -236,11 +236,11 @@ class MuseSubsPanel extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                Text('订阅', style: MuseType.title(context)),
+                Text('订阅', maxLines: 1, softWrap: false, style: MuseType.title(context)),
                 // 1.38.0：订阅个数跟在标题后（两个以上才写）
                 if (profiles.length > 1) ...[
                   const SizedBox(width: MuseSpace.s8),
-                  Text('${profiles.length} 个', key: const ValueKey('subs_count'), style: MuseType.caption(context)),
+                  Flexible(child: Text('${profiles.length} 个', key: const ValueKey('subs_count'), maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseType.caption(context))),
                 ],
               ],
             ),
@@ -451,7 +451,7 @@ class _SubRow extends ConsumerWidget {
                       ),
                       if (!featured) ...[
                         const SizedBox(width: MuseSpace.s8),
-                        Text(barText, style: MuseType.caption(context).copyWith(color: bar.warn ? scheme.error : mt.text2)),
+                        Flexible(flex: 0, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4), child: Text(barText, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseType.caption(context).copyWith(color: bar.warn ? scheme.error : mt.text2)))),
                       ],
                     ],
                   ),
