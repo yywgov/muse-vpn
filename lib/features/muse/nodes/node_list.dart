@@ -9,6 +9,7 @@
 // Works while disconnected from the cached list (picking then only remembers the node).
 // Part of 穿云 (GPLv3).
 
+import 'package:hiddify/features/muse/logic/error_text.dart' show museErrorText;
 import 'package:hiddify/features/muse/data/power_state.dart' show musePowerState;
 import 'package:hiddify/features/muse/home/node_quality.dart';
 import 'package:hiddify/features/muse/data/secure_screen.dart';

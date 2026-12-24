@@ -109,7 +109,7 @@ class _MuseDownloadTestRowState extends State<MuseDownloadTestRow> {
       if (!mounted) return;
       setState(() {
         _failed = true;
-        _result = '测网速失败：$e';
+        _result = '测网速失败：${museErrorText(e).title}';
       });
     } finally {
       if (mounted) setState(() => _test = null);
@@ -136,6 +136,8 @@ class _MuseDownloadTestRowState extends State<MuseDownloadTestRow> {
               color: _failed ? MusePalette.red : (_result == null || running ? mt.text2 : null),
               fontFeatures: MuseType.tabular,
             ),
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
           ),
         ),
         const SizedBox(width: MuseSpace.s8),
