@@ -21,7 +21,6 @@ import 'package:hiddify/features/muse/widget/muse_motion_widgets.dart';
 import 'package:hiddify/features/muse/data/port_override.dart';
 import 'dart:async';
 import 'dart:math' as math;
-
 import 'package:hiddify/features/muse/nodes/auto_region_chip.dart';
 import 'package:hiddify/features/muse/home/auto_fastest.dart' show museAutoFastestTag;
 import 'package:flutter/material.dart' hide Text;
