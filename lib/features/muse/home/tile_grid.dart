@@ -322,7 +322,8 @@ class _Tile extends ConsumerWidget {
               ),
               valueChild ?? _TileValue(value: value, color: valueColor),
               SizedBox(
-                height: MediaQuery.textScalerOf(context).scale(bottomHeight) + (captionLines - 1) * MediaQuery.textScalerOf(context).scale(MuseSize.tileBottom),
+                // 只有文字说明给两行；底部是分段控件（去广告 / 接管方式）时控件高度不变
+                height: MediaQuery.textScalerOf(context).scale(bottomHeight) + (bottomHeight == MuseSize.tileBottom ? captionLines - 1 : 0) * MediaQuery.textScalerOf(context).scale(MuseSize.tileBottom),
                 // one line: a caption never wraps into a clipped second line
                 // 1.40.0：窄卡片（[MuseTileCaptionLines] = 2）给两行，「↑ … ↓ …」在 ↓ 前换行，不缩成小字
                 child: DefaultTextStyle.merge(

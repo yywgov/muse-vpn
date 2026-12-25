@@ -110,7 +110,8 @@ void main() {
     // 1.23.0 P4：13 档合并为 7 档；正文 16/24，标签 11/14；1.35.0 标签 12/16
     expect(MuseTextLevel.values.length, 7);
     expect(MuseTextLevel.body.size, 16);
-    expect(MuseTextLevel.tag.lineHeight, 16);
+    // 1.40.0 全局去小字：标签 12/16 → 14/18（等价改）
+    expect(MuseTextLevel.tag.lineHeight, 18);
   });
 
   testWidgets('MuseCard nests one level up and shows selection by outline', (t) async {

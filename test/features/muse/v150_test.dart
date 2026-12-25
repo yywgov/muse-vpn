@@ -133,7 +133,9 @@ void main() {
   group('#80 tile columns follow the text size', () {
     test('320 px phone: 2 columns at 1×, 1 column at 2×', () {
       const content = 320.0 - 2 * MuseSpace.s16;
-      expect(museTileColumnsFor(content, 6), 2);
+      // 1.40.0 全局去小字：卡片最小宽 120 → 140，320 宽 1× 也改一列（等价改：360 宽起仍两列）
+      expect(museTileColumnsFor(content, 6), 1);
+      expect(museTileColumnsFor(360.0 - 2 * MuseSpace.s16, 6), 2);
       expect(museTileColumnsFor(content, 6, textScale: 2), 1);
       expect(museTileColumnsFor(content, 6, textScale: 1.3), 1);
       // a normal phone keeps 2 columns at 1.3×
@@ -142,7 +144,9 @@ void main() {
 
     test('desktop drops columns before squeezing, still without a lone tile', () {
       expect(museTileColumnsFor(860, 6), 3);
-      expect(museTileColumnsFor(860, 6, textScale: 2), 3);
+      // 1.40.0：卡片最小宽 140，860 宽 2× 降到两列，900 宽起 2× 仍三列（等价改）
+      expect(museTileColumnsFor(860, 6, textScale: 2), 2);
+      expect(museTileColumnsFor(900, 6, textScale: 2), 3);
       expect(museTileColumnsFor(600, 6, textScale: 2), 2);
       expect(museTileColumnsFor(1200, 8, textScale: 2), 4);
     });

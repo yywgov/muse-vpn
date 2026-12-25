@@ -78,7 +78,8 @@ void main() {
 
   test('版本 1.3x 与 1.30.0 更新说明', () {
     // 1.31.0 起版本号继续往上走，这里只守住 1.3x 与 1.30.0 的更新说明
-    expect(File('pubspec.yaml').readAsStringSync(), matches(RegExp(r'version: 1\.3\d\.\d+\+\d+')));
+    // 1.40.0：版本号进到 1.4x（等价改：仍要求 ≥ 1.30）
+    expect(File('pubspec.yaml').readAsStringSync(), matches(RegExp(r'version: 1\.([3-9]\d|\d{3,})\.\d+\+\d+')));
     expect(museChangelog['1.30.0'], hasLength(6));
     expect(File('CHANGELOG.md').readAsStringSync(), contains('### 1.30.0 - 2026-12-14'));
   });

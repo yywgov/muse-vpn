@@ -10,6 +10,19 @@ import 'package:hiddify/core/localization/zh_text.dart';
 /// 在 - _ | / 后面加零宽空格，给长英文名字可以换行的位置（ICU 不在「-」与数字之间断行）。
 String museBreakable(String s) => s.replaceAllMapped(RegExp(r'([\-_|/])(?=\S)'), (m) => '${m[1]}\u200B');
 
+/// 1.40.0：[text]（可在 - _ | / 后断行）以 [style] 在 [width] 里 [lines] 行内放得下。
+bool museFitsLines(BuildContext context, String text, TextStyle style, double width, {int lines = 2}) {
+  final tp = TextPainter(
+    text: TextSpan(text: museZh(museBreakable(text)), style: DefaultTextStyle.of(context).style.merge(style)),
+    textDirection: Directionality.maybeOf(context) ?? TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: lines,
+  )..layout(maxWidth: width < 1 ? 1 : width);
+  final ok = !tp.didExceedMaxLines;
+  tp.dispose();
+  return ok;
+}
+
 /// 放下 [text] 用哪一档：0 = 原字号一行；1 = 小一级一行；2 = 小一级多行。
 int museFitStep({required bool fitsBase, required bool fitsSmaller}) => fitsBase ? 0 : (fitsSmaller ? 1 : 2);
 

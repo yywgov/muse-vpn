@@ -17,7 +17,8 @@ void main() {
       MuseTextLevel.secondary: (14.0, 20.0, FontWeight.w400),
       // 1.35.0：最小字号上调（footnote 13/18 → 14/20，tag 11/14 → 12/16，设计规格 §1.1）
       MuseTextLevel.footnote: (14.0, 20.0, FontWeight.w400),
-      MuseTextLevel.tag: (12.0, 16.0, FontWeight.w500),
+      // 1.40.0 全局去小字：tag 12/16 → 14/18（等价改：断言跟随新规格）
+      MuseTextLevel.tag: (14.0, 18.0, FontWeight.w500),
     };
     expect(MuseTextLevel.values.toSet(), spec.keys.toSet());
     for (final e in spec.entries) {

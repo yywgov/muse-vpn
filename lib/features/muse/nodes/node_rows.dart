@@ -480,7 +480,10 @@ class MuseNodeRow extends StatelessWidget {
                     child: LayoutBuilder(
                       builder: (context, box) {
                         final tagWidth = protocolTag == null ? 0.0 : MuseProtocolTag.widthOf(context, protocolTag);
-                        final showTag = protocolTag != null && tagWidth <= box.maxWidth * MuseSize.protocolTagShare;
+                        // 1.40.0：名字（缩小一级、最多两行）在标签旁放不下时，协议回到第二行，名字不省略
+                        final nameW = box.maxWidth - tagWidth - MuseSpace.s8 - (favorite ? MuseIconSize.tiny + MuseSpace.s4 : 0);
+                        final smallName = MuseTextLevel.secondary.style(context).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback);
+                        final showTag = protocolTag != null && tagWidth <= box.maxWidth * MuseSize.protocolTagShare && museFitsLines(context, flag == null ? name : museStripFlags(name), smallName, nameW);
                         final line2 = protocolTag != null && !showTag
                             ? (subtitle.isEmpty ? protocolTag : '$protocolTag · $subtitle')
                             : subtitle;
@@ -499,6 +502,8 @@ class MuseNodeRow extends StatelessWidget {
                                   // 1.37.0 排版：放不下时先缩小一级字号，再换行（最多两行，行高随内容），不截断
                                   child: MuseFitText(
                                     flag == null ? name : museStripFlags(name),
+                                    // 1.40.0：延迟列与协议标签变宽（字不再缩小），窄的行里长名字最多三行，不省略
+                                    maxLines: 3,
                                     style: MuseType.body(context).copyWith(fontWeight: selected ? FontWeight.w600 : FontWeight.w400, fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
                                     extraLineWhenLarge: true,
                                     smaller: MuseTextLevel.secondary.style(context, color: MuseTheme.of(context).text1, weight: selected ? FontWeight.w600 : FontWeight.w400).copyWith(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback),
