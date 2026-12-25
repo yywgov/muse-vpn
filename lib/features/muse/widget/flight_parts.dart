@@ -26,10 +26,10 @@ abstract final class MuseFlightType {
   static TextStyle eyebrow(MuseFlight f) => _base(MuseFlightSize.eyebrow, MuseSpace.s16 + MuseSpace.s4, FontWeight.w400, f.tertiary, tracking: MuseFlightSize.eyebrowTracking);
 
   /// 屏幕标题（当前节点、订阅名）
-  static TextStyle title(MuseFlight f) => _base(MuseFlightSize.title, MuseSpace.s24 + MuseSpace.s4, FontWeight.w700, f.ink, tracking: MuseFlightSize.titleTracking);
+  static TextStyle title(MuseFlight f) => _base(MuseFlightSize.title, MuseSpace.s24 + MuseSpace.s4, FontWeight.w600, f.ink, tracking: MuseFlightSize.titleTracking);
 
   /// 面板标题（当前节点 / 换乘 / 地区）
-  static TextStyle sheetTitle(MuseFlight f) => _base(MuseFlightSize.sheetTitle, MuseSpace.s24, FontWeight.w700, f.ink, tracking: MuseFlightSize.sheetTitleTracking);
+  static TextStyle sheetTitle(MuseFlight f) => _base(MuseFlightSize.sheetTitle, MuseSpace.s24, FontWeight.w600, f.ink, tracking: MuseFlightSize.sheetTitleTracking);
 
   /// 行值（节点名、数值）
   static TextStyle rowValue(MuseFlight f, {Color? color, FontWeight weight = FontWeight.w600}) => _base(MuseFlightSize.rowValue, MuseSpace.s16 + MuseSpace.s4, weight, color ?? f.ink);

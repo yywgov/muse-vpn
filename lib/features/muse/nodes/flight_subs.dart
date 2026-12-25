@@ -270,7 +270,7 @@ class _FlightCurrentSub extends ConsumerWidget {
                               child: Text.rich(
                                 TextSpan(
                                   children: [
-                                    TextSpan(text: big.first, style: MuseFlightType.digits(MuseFlightSize.figure, FontWeight.w700, warn ? MuseFlight.alert : f.ink, tracking: -1)),
+                                    TextSpan(text: big.first, style: MuseFlightType.digits(MuseFlightSize.figure, MuseType.numberWeight, warn ? MuseFlight.alert : f.ink, tracking: -1)),
                                     if (big.length > 1) TextSpan(text: ' ${big.sublist(1).join(' ')}', style: MuseFlightType.digits(MuseFlightSize.figureUnit, FontWeight.w600, f.secondary)),
                                   ],
                                 ),

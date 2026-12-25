@@ -262,7 +262,7 @@ class MuseFlightDialPainter extends CustomPainter {
           ..strokeWidth = major ? 1.2 : 0.8,
       );
       if (major) {
-        _text(canvas, '${i * MuseFlightSize.dialStepMs}', center + dir * (radius + MuseFlightSize.dialLabelGap), MuseFlightSize.dialLabelSize, f.tertiary, FontWeight.w500);
+        _text(canvas, '${i * MuseFlightSize.dialStepMs}', center + dir * (radius + MuseFlightSize.dialLabelGap), MuseFlightSize.dialLabelSize, f.tertiary, MuseType.numberWeightMedium);
       }
     }
     final arcR = radius - 16 * k;
@@ -401,7 +401,7 @@ class MuseFlightDuration extends StatelessWidget {
     final d = duration ?? Duration.zero;
     String two(int n) => n.toString().padLeft(2, '0');
     final ink = duration == null ? f.tertiary : f.ink;
-    final big = MuseFlightType.digits(MuseFlightSize.countdown, FontWeight.w700, ink, tracking: MuseFlightSize.countdownTracking);
+    final big = MuseFlightType.digits(MuseFlightSize.countdown, MuseType.numberWeight, ink, tracking: MuseFlightSize.countdownTracking);
     final unit = MuseFlightType.digits(MuseFlightSize.countdownUnit, FontWeight.w600, f.secondary);
     final parts = [(two(d.inHours), 'h'), (two(d.inMinutes.remainder(60)), 'm'), (two(d.inSeconds.remainder(60)), 's')];
     final text = '${parts[0].$1}:${parts[1].$1}:${parts[2].$1}';

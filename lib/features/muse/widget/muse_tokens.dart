@@ -686,6 +686,10 @@ abstract final class MuseType {
   /// size of the big tile number ([number])
   static const numberSize = 24.0;
 
+  /// 1.39.0：Inter 数字的字重（只给数字 / 拉丁字用；中文只用 400 / 600）。飞行仪表台的大数字、刻度读数用它
+  static const numberWeight = FontWeight.w700;
+  static const numberWeightMedium = FontWeight.w500;
+
   /// → [MuseTextLevel.pageTitle]（28/34·600；1.23.0 起去掉 0.5 正字距与 700）
   @Deprecated('1.23.0 P4：用 MuseTextLevel.pageTitle')
   static TextStyle largeTitle(BuildContext context) => MuseTextLevel.pageTitle.style(context, color: MuseTheme.of(context).text1);

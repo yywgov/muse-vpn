@@ -119,7 +119,8 @@ void main() {
     testWidgets('1.35.0 两张配色、两张首页风格、没有动效一行；没有勾、没有说明句、没有 ⓘ、没有原来的几行', (tester) async {
       await _pump(tester, const MuseAppearancePage(android: true, windows: false), {}, size: const Size(412, 2000));
       expect(find.byType(MuseColorChoicePreview), findsNWidgets(2));
-      expect(find.byType(MuseHomeLookPreview), findsNWidgets(2));
+      // 1.39.0 等价改：只数「首页风格」里的预览（同页「主题风格」的经典小预览也用 MuseHomeLookPreview 画）
+      expect(find.descendant(of: find.byType(MuseHomeLookPicker), matching: find.byType(MuseHomeLookPreview)), findsNWidgets(2));
       expect(find.byIcon(Icons.check_circle_outlined), findsNothing);
       expect(find.byKey(const ValueKey('home_look_describe')), findsNothing);
       expect(find.byKey(const ValueKey('row_info')), findsNothing);

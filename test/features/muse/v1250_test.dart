@@ -133,7 +133,9 @@ void main() {
 
     test('第 7 条打磨：每行说明都写成「名称：值」或一句说明，开发者选项也有说明', () {
       final page = _src('lib/features/settings/overview/settings_page.dart');
-      expect(page, contains("subtitle: '配色：\${colors.title} · 首页：\${museHomeChoiceTitle(ref)}',"));
+      // 1.39.0 等价改：外观一行按主题风格二选一，经典照旧「配色：… · 首页：…」，飞行仪表台也是「名称：值」
+      expect(page, contains("'配色：\${colors.title} · 首页：\${museHomeChoiceTitle(ref)}'"));
+      expect(page, contains("'主题：\${MuseUiTheme.flight.title} · 配色：\${colors.title}'"));
       expect(page, contains("subtitle: '调试日志、测速参数',"));
     });
 

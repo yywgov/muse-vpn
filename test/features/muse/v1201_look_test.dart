@@ -313,7 +313,8 @@ void main() {
     testWidgets('外观第一块「首页风格」两张预览，点一下立即保存并生效；读屏有名字与选中状态', (tester) async {
       final c = await _pump(tester, page: const MuseAppearancePage(android: false, windows: false), size: const Size(412, 1200));
       expect(find.byType(MuseHomeLookPicker), findsOneWidget);
-      expect(find.byType(MuseHomeLookPreview), findsNWidgets(2));
+      // 1.39.0 等价改：只数「首页风格」里的预览（同页「主题风格」的经典小预览也用 MuseHomeLookPreview 画）
+      expect(find.descendant(of: find.byType(MuseHomeLookPicker), matching: find.byType(MuseHomeLookPreview)), findsNWidgets(2));
       final picker = tester.getRect(find.byKey(const ValueKey('appearance_home_look')));
       final theme = tester.getRect(find.byKey(const ValueKey('appearance_color_choice')));
       expect(picker.bottom, lessThan(theme.top));
