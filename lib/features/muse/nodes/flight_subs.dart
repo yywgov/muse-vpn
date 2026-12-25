@@ -5,6 +5,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/features/muse/widget/muse_floor_fit.dart';
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
@@ -63,17 +64,10 @@ class MuseFlightSubsPanel extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text('订阅', maxLines: 1, softWrap: false, style: MuseFlightType.title(f).copyWith(fontSize: MuseTextLevel.title.size)),
-                if (profiles.length > 1) ...[
-                  const SizedBox(width: MuseSpace.s8),
-                  Flexible(child: Text('${profiles.length} 个', key: const ValueKey('subs_count'), maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseFlightType.meta(f, color: f.tertiary))),
-                ],
-              ],
-            ),
+            // 1.40.0：「订阅 N 个」一行放不下时「N 个」换到下一行，不再省略
+            child: profiles.length > 1
+                ? MuseTitleWithTail(title: '订阅', titleStyle: MuseFlightType.title(f).copyWith(fontSize: MuseTextLevel.title.size), tail: '${profiles.length} 个', tailStyle: MuseFlightType.meta(f, color: f.tertiary), tailKey: const ValueKey('subs_count'))
+                : Text('订阅', maxLines: 1, softWrap: false, style: MuseFlightType.title(f).copyWith(fontSize: MuseTextLevel.title.size)),
           ),
           if (remotes > 0)
             MuseFlightCircleButton(
@@ -241,15 +235,24 @@ class _FlightCurrentSub extends ConsumerWidget {
             children: [
               Row(
                 children: [
+                  // 1.40.0：窄屏大字号时到期胶囊换到下一行，名字不再被省略（一行放得下时与原来相同：胶囊靠右）
                   Expanded(
-                    child: Text(
-                      '${profile.name} · 正在使用${s.traffic == null ? '' : ' · 剩余'}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: MuseFlightType.eyebrow(f),
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: MuseSpace.s8,
+                      runSpacing: MuseSpace.s4,
+                      children: [
+                        Text(
+                          '${profile.name} · 正在使用${s.traffic == null ? '' : ' · 剩余'}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: MuseFlightType.eyebrow(f),
+                        ),
+                        if (s.expiryText != null) MuseFlightPill(key: const ValueKey('subs_current_expiry'), label: s.expiryText!, fill: s.expiryColor),
+                      ],
                     ),
                   ),
-                  if (s.expiryText != null) ...[const SizedBox(width: MuseSpace.s8), MuseFlightPill(key: const ValueKey('subs_current_expiry'), label: s.expiryText!, fill: s.expiryColor)],
                   _menu(profile, f),
                 ],
               ),
@@ -264,9 +267,10 @@ class _FlightCurrentSub extends ConsumerWidget {
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
+                            // 1.40.0：大数放不下时缩小，单位字最多缩到实际 14
+                            child: MuseFloorFit(
+                              smallest: MuseFlightSize.figureUnit,
+                              reflow: false,
                               child: Text.rich(
                                 TextSpan(
                                   children: [
@@ -402,10 +406,11 @@ class _FlightSubRow extends ConsumerWidget {
         trailing: [
           if (lot != null)
             Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
+              // 1.40.0：最多缩到实际 14，再放不下就换行（「剩 210 GB」/「/ 300 GB」）
+              child: MuseFloorFit(
+                smallest: MuseFlightSize.eyebrow,
                 alignment: AlignmentDirectional.centerEnd,
-                child: Text(lot == '已用完' ? lot : '剩 $lot', maxLines: 1, style: MuseFlightType.meta(f, color: s.traffic!.warn ? MuseFlight.alert : f.secondary)),
+                child: Text(lot == '已用完' ? lot : '剩 $lot', maxLines: 2, textAlign: TextAlign.end, style: MuseFlightType.meta(f, color: s.traffic!.warn ? MuseFlight.alert : f.secondary)),
               ),
             ),
           const SizedBox(width: MuseSpace.s8),

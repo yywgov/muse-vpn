@@ -117,7 +117,7 @@ abstract final class MuseHomeA {
   static const arcWidth = 1.5;
   static const endDot = 3.0;
   static const endRing = 1.5;
-  static const mapLabel = 13.0;
+  static const mapLabel = 14.0; // 1.40.0 全局去小字：13 → 14
 
   /// 取景：内容最北端在地图高度的 26 % 处、内容最多占地图高度的 50 %、经度跨度至少 64°（日本、韩国这类近处
   /// 小国也放得够大，点阵看得清）
@@ -348,21 +348,21 @@ class MuseHomeLook {
     tilePadV: 16,
     value: 24,
     valueTrack: MuseDSNumber.letterSpacing,
-    unit: 13,
+    unit: 14, // 1.40.0 全局去小字：13 → 14
     tile: 104,
     tileDesk: 112,
     titleWeight: FontWeight.w400,
     status: 17,
     statusWeight: FontWeight.w600,
     statusDot: 8,
-    uptime: 13,
+    uptime: 14, // 1.40.0：13 → 14
     uptimeWeight: FontWeight.w400,
     uptimeTrack: 0,
     button: MuseHomeButton.square,
     buttonSize: 40,
     buttonGlyph: 22,
     pill: 28,
-    delay: 13,
+    delay: 14, // 1.40.0：13 → 14
     mergedGrid: false,
     sparkBars: true,
   );

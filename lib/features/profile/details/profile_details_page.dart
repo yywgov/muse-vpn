@@ -194,7 +194,8 @@ class ProfileDetailsPage extends HookConsumerWidget with PresLogger {
                           title: Text(t.pages.profileDetails.lastUpdate),
                           leading: const Icon(Icons.history_outlined),
                           subtitle: Text(data.profile.lastUpdate.format()),
-                          dense: true,
+                          // 1.40.0 全局去小字：dense 会把标题缩到 13、副标题 12，改用紧凑间距（字号不变）
+                          visualDensity: VisualDensity.compact,
                         ),
                         if (data.profile case RemoteProfileEntity(:final subInfo?)) ...[
                           const Divider(indent: 16, endIndent: 16),

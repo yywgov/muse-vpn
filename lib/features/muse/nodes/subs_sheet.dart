@@ -6,6 +6,7 @@
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/features/muse/widget/muse_floor_fit.dart';
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/data/secure_store.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
@@ -236,18 +237,10 @@ class MuseSubsPanel extends ConsumerWidget {
       child: Row(
         children: [
           Expanded(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.baseline,
-              textBaseline: TextBaseline.alphabetic,
-              children: [
-                Text('订阅', maxLines: 1, softWrap: false, style: MuseType.title(context)),
-                // 1.38.0：订阅个数跟在标题后（两个以上才写）
-                if (profiles.length > 1) ...[
-                  const SizedBox(width: MuseSpace.s8),
-                  Flexible(child: Text('${profiles.length} 个', key: const ValueKey('subs_count'), maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseType.caption(context))),
-                ],
-              ],
-            ),
+            // 1.40.0：「订阅 N 个」一行放不下时「N 个」换到下一行，不再省略
+            child: profiles.length > 1
+                ? MuseTitleWithTail(title: '订阅', titleStyle: MuseType.title(context), tail: '${profiles.length} 个', tailStyle: MuseType.caption(context), tailKey: const ValueKey('subs_count'))
+                : Text('订阅', maxLines: 1, softWrap: false, style: MuseType.title(context)),
           ),
           if (remotes > 0)
             IconButton(
@@ -435,12 +428,24 @@ class _SubRow extends ConsumerWidget {
                     Text(
                       barText,
                       key: const ValueKey('subs_current_left'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      // 1.40.0：窄屏大字号时换行（系统字号 2.0 可能要三行），不省略
                       style: MuseTextLevel.title.style(context, weight: FontWeight.w600).copyWith(color: bar.warn ? scheme.error : mt.text1),
                     ),
                     const SizedBox(height: MuseSpace.s8),
                   ],
+                  // 1.40.0：系统字号很大（≥ 1.6）时「剩 88 GB / 120 GB」放到进度条下面一整行，不再挤在右侧被省略
+                  if (!featured && museLargeTextScale(context)) ...[
+                    LinearProgressIndicator(
+                      key: ValueKey('subs_bar_${bar.kind}'),
+                      value: bar.remaining,
+                      minHeight: MuseSpace.s4,
+                      borderRadius: MuseRadius.smallAll,
+                      color: bar.warn ? scheme.error : museBrandOf(context),
+                      backgroundColor: scheme.onSurface.withValues(alpha: 0.08),
+                    ),
+                    const SizedBox(height: MuseSpace.s4),
+                    Text(barText, style: MuseType.caption(context).copyWith(color: bar.warn ? scheme.error : mt.text2)),
+                  ] else
                   Row(
                     children: [
                       Expanded(
@@ -455,14 +460,14 @@ class _SubRow extends ConsumerWidget {
                       ),
                       if (!featured) ...[
                         const SizedBox(width: MuseSpace.s8),
-                        Flexible(flex: 0, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4), child: Text(barText, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseType.caption(context).copyWith(color: bar.warn ? scheme.error : mt.text2)))),
+                        Flexible(flex: 0, child: ConstrainedBox(constraints: BoxConstraints(maxWidth: MediaQuery.sizeOf(context).width * 0.4), child: Text(barText, maxLines: 2, overflow: TextOverflow.ellipsis, style: MuseType.caption(context).copyWith(color: bar.warn ? scheme.error : mt.text2)))),
                       ],
                     ],
                   ),
                   // 1.38.0：大卡写出已用多少、占几成（只有剩余量时看不出这个月用得快不快）
                   if (featured && traffic != null && usedLine != null) ...[
                     const SizedBox(height: MuseSpace.s4),
-                    Text(usedLine, key: const ValueKey('subs_current_used'), maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseType.caption(context)),
+                    Text(usedLine, key: const ValueKey('subs_current_used'), maxLines: 2, overflow: TextOverflow.ellipsis, style: MuseType.caption(context)),
                   ],
                 ],
                 // 1.35.2 #2：地址解不开（系统密钥库打不开）——订阅照常可用，只提示重新导入
@@ -479,7 +484,7 @@ class _SubRow extends ConsumerWidget {
                   Text(
                     meta,
                     key: ValueKey('subs_meta_${profile.id}'),
-                    maxLines: 1,
+                    maxLines: 2, // 1.40.0：窄屏大字号时换行，不省略
                     overflow: TextOverflow.ellipsis,
                     style: MuseType.caption(context).copyWith(
                       color: updating ? museBrandOf(context) : (failed || (expiry != null && expiry.warn && traffic != null) ? scheme.error : mt.text2),

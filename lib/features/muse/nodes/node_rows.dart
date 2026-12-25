@@ -527,9 +527,11 @@ class MuseNodeRow extends StatelessWidget {
                       layoutBuilder: (current, previous) =>
                           Stack(alignment: Alignment.centerRight, children: [...previous, ?current]),
                       // 1.26.0：与卡片一致，数字前一颗灯色圆点（窄 / 大字号时整体缩小，不挤掉数字）
-                      child: FittedBox(
+                      // 1.40.0：最多缩到实际 14（不再缩成小字）
+                      child: MuseFloorFit(
                         key: ValueKey(delayText),
-                        fit: BoxFit.scaleDown,
+                        smallest: MuseTextLevel.body.size,
+                        reflow: false,
                         alignment: Alignment.centerRight,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,

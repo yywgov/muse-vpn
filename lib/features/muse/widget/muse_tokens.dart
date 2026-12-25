@@ -131,7 +131,8 @@ abstract final class MuseSize {
   static const sideColumn = 380.0;
 
   /// right-aligned latency column of a node row
-  static const latencyColumn = 64.0;
+  /// 1.40.0：64 → 72，四位数延迟（如「1052 ms」）缩到实际 14 也放得下（全局去小字）
+  static const latencyColumn = 72.0;
 
   /// flag / icon box in front of a row
   static const flagBox = 32.0;
@@ -182,7 +183,8 @@ abstract final class MuseSize {
   static const segmented = 32.0;
 
   /// 1.5.1: width of a three-segment control in a section header (统计 日 / 周 / 月)
-  static const segmentedRange = 132.0;
+  /// 1.40.0 全局去小字：132 → 144（「30 天」实际 14 号放得下）；随系统字号放大，最多占屏宽一半（见 museSegmentedRangeWidth）
+  static const segmentedRange = 144.0;
 
   /// 1.4.0: 统计 chart height, gap between its bars, minimum bar, QR code
   static const chartHeight = 160.0;
@@ -721,6 +723,7 @@ abstract final class MuseType {
 
 /// 1.23.0 P4 / P6：全应用唯一一套字阶，7 档（字号 / 行高 dp）。中文只用 400 / 600（MuseHei 只打包这两个字重），
 /// 中文最小 13（[footnote]）；[tag] 11/14·500 只给纯拉丁字母或数字的标签（协议名、ms、GB），用 Inter。数字一律等宽。
+/// 1.40.0 全局去小字：每一档都 ≥ 14（[min]），拉丁 / 数字也不例外。
 enum MuseTextLevel {
   /// 页标题
   pageTitle(28, 34, FontWeight.w600),
@@ -740,8 +743,8 @@ enum MuseTextLevel {
   /// 说明小字（中文最小）；1.35.0 13/18 → 14/20（设计规格 §1.1：全 APP 减少小字、最小字号上调）
   footnote(14, 20, FontWeight.w400),
 
-  /// 仅限纯拉丁字母 / 数字的标签（Inter）；1.35.0 11/14 → 12/16
-  tag(12, 16, FontWeight.w500);
+  /// 仅限纯拉丁字母 / 数字的标签（Inter）；1.35.0 11/14 → 12/16；1.40.0 全局去小字 12/16 → 14/18
+  tag(14, 18, FontWeight.w500);
 
   const MuseTextLevel(this.size, this.lineHeight, this.weight);
 
@@ -751,6 +754,9 @@ enum MuseTextLevel {
 
   /// 中文最小字号
   static const cjkMin = 14.0;
+
+  /// 1.40.0：全应用文字最小字号（中文、拉丁、数字、单位都算；逻辑像素，系统字号 1.0 时）
+  static const min = 14.0;
 
   /// The style in [color] (defaults to the theme's onSurface); digits are always tabular.
   TextStyle style(BuildContext context, {Color? color, FontWeight? weight}) => TextStyle(

@@ -14,6 +14,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart' hide Text;
+import 'package:hiddify/features/muse/widget/muse_floor_fit.dart';
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/widget/muse_haptics.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
@@ -334,8 +335,11 @@ class _Segment extends StatelessWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s4),
               // a too-narrow segment shrinks the label instead of overflowing / clipping it
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
+              // 1.40.0：最多缩到实际 14（全局去小字）
+              child: MuseFloorFit(
+                smallest: base.fontSize ?? MuseTextLevel.secondary.size,
+                reflow: false,
+                alignment: Alignment.center,
                 // 选中字色跟着滑块走（不另起动画）
                 child: AnimatedBuilder(
                   animation: position,

@@ -14,6 +14,8 @@ import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/data/quick_rules_provider.dart';
 import 'package:hiddify/features/muse/logic/quick_rules.dart';
 import 'dart:ui' show FontFeature;
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_ds.dart';
@@ -343,7 +345,8 @@ Future<void> showMuseConnDetail(BuildContext context, WidgetRef ref, MuseConn c,
           : MuseTile(
               title: k,
               trailing: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: MuseSize.sideColumn - MuseSize.labelColumnWide),
+                // 1.40.0：窄屏大字号时值最多占屏宽一半多一点，标签那一栏留得住（原来固定 284，320 宽会占满整行）
+                constraints: BoxConstraints(maxWidth: math.min(MuseSize.sideColumn - MuseSize.labelColumnWide, MediaQuery.sizeOf(ctx).width * 0.55)),
                 child: SelectableText(museZh(v), textAlign: TextAlign.end, style: MuseTextLevel.secondary.style(ctx)),
               ),
             );
@@ -500,7 +503,8 @@ class _MuseConnRuleButtonsState extends ConsumerState<MuseConnRuleButtons> {
         CheckboxListTile(
           key: const ValueKey('conn_rule_once'),
           contentPadding: EdgeInsets.zero,
-          dense: true,
+          // 1.40.0 全局去小字：dense 会把标题缩到 13、副标题 12，改用紧凑间距（字号不变）
+          visualDensity: VisualDensity.compact,
           controlAffinity: ListTileControlAffinity.leading,
           value: once,
           onChanged: (v) => setState(() => once = v ?? false),

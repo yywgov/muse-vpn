@@ -46,7 +46,11 @@ class MuseTileGrid extends ConsumerWidget {
         // 1.4.1: large text grows the row instead of overflowing the fixed tile height
         // 1.5.1: the 去广告 tile's segmented control needs a taller bottom slot
         final bottom = tiles.contains(MuseHomeTile.adBlock) || tiles.contains(MuseHomeTile.takeover) ? MuseSize.segmented : MuseSize.tileBottom;
-        final height = math.max(base, museTileHeightFor(MediaQuery.textScalerOf(context), bottom: bottom, look: look));
+        final scaler = MediaQuery.textScalerOf(context);
+        // 1.40.0 全局去小字：卡片太窄、「↑ … ↓ …」一行放不下 14 号字时，底部说明改两行（卡片同排一起加高一行）
+        final tileW = (constraints.maxWidth - (look.mergedGrid ? 1 : look.gap) * (columns - 1)) / columns - look.tilePadH * 2;
+        final captionLines = tileW < museTileCaptionWidth(context) ? 2 : 1;
+        final height = math.max(base, museTileHeightFor(scaler, bottom: bottom, look: look)) + (captionLines - 1) * scaler.scale(MuseSize.tileBottom);
         // 1.20.1 细线：所有卡片合成一块分格面板，格与格之间一条 1 px 细线（没有卡片间距）
         final merged = look.mergedGrid;
         final line = MuseTheme.of(context).hairline;
@@ -63,7 +67,7 @@ class MuseTileGrid extends ConsumerWidget {
                 children: [
                   for (var j = 0; j < idx.length; j++) ...[
                     if (j > 0) merged ? Container(width: 1, color: line) : SizedBox(width: look.gap),
-                    Expanded(child: MuseStagger(index: idx[j], child: RepaintBoundary(child: _tile(tiles[idx[j]])))),
+                    Expanded(child: MuseStagger(index: idx[j], child: RepaintBoundary(child: MuseTileCaptionLines(lines: captionLines, child: _tile(tiles[idx[j]]))))),
                   ],
                 ],
               ),
@@ -140,7 +144,34 @@ bool museIsPlaceholderValue(String v) => const {'—', '…', '检测中', '点�
 
 /// 1.20.0 方向 A: a tile's number — digits 26 / w600 tabular, the unit 14 in the secondary colour
 /// after a no-break space, an arrow lead in the secondary colour; text values (「已用完」) 21 / w600.
-Widget museTileValue(BuildContext context, String value, {Color? color, Key? key, MuseHomeLook look = MuseHomeLook.deck, String? rollFrom, VoidCallback? onRolled}) {
+/// 1.40.0 全局去小字：卡片数值在 [maxWidth] 里放不下时，只把大数字（含箭头）缩小（最小 14），单位保持 14 不缩。
+/// 返回大数字该用的字号（放得下时就是原字号）。
+double museTileValueSize(BuildContext context, String value, MuseHomeLook look, double maxWidth) {
+  final (lead, number, unit) = museSplitValue(value);
+  final digits = RegExp('[0-9]').hasMatch(number);
+  final full = digits ? look.value : (look.kind == MuseHomeLookKind.deck ? MuseTextLevel.title.size : look.value * 0.8);
+  if (!maxWidth.isFinite || museIsPlaceholderValue(value)) return full;
+  final scaler = MediaQuery.textScalerOf(context);
+  double width(String t, double size, FontWeight w) {
+    if (t.isEmpty) return 0;
+    final tp = TextPainter(
+      text: TextSpan(text: t, style: TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, fontSize: size, fontWeight: w, fontFeatures: MuseType.tabular, letterSpacing: digits && w == FontWeight.w600 ? look.valueTrack : 0)),
+      textDirection: TextDirection.ltr,
+      textScaler: scaler,
+      maxLines: 1,
+    )..layout();
+    final r = tp.width;
+    tp.dispose();
+    return r;
+  }
+
+  final big = width(lead == null ? '' : '$lead\u00A0', full, FontWeight.w400) + width(number, full, FontWeight.w600);
+  final small = unit == null ? 0.0 : width('\u00A0$unit', look.unit, FontWeight.w500);
+  if (big + small <= maxWidth || big <= 0) return full;
+  return (full * (maxWidth - small) / big).clamp(math.min(MuseTextLevel.min, full), full).toDouble();
+}
+
+Widget museTileValue(BuildContext context, String value, {Color? color, Key? key, MuseHomeLook look = MuseHomeLook.deck, String? rollFrom, VoidCallback? onRolled, double? valueSize}) {
   final mt = MuseTheme.of(context);
   final (lead, number, unit) = museSplitValue(value);
   final digits = RegExp('[0-9]').hasMatch(number);
@@ -156,7 +187,7 @@ Widget museTileValue(BuildContext context, String value, {Color? color, Key? key
   final base = TextStyle(fontFamily: MuseFont.family, fontFamilyFallback: MuseFont.fallback, height: MuseHomeA.valueLine, fontFeatures: MuseType.tabular);
   final big = base.copyWith(
     // text values (「已用完」) at 0.8 of the number size (留白: 21 → title3 20)
-    fontSize: digits ? look.value : (look.kind == MuseHomeLookKind.deck ? MuseTextLevel.title.size : look.value * 0.8),
+    fontSize: valueSize ?? (digits ? look.value : (look.kind == MuseHomeLookKind.deck ? MuseTextLevel.title.size : look.value * 0.8)),
     fontWeight: FontWeight.w600,
     letterSpacing: digits ? look.valueTrack : 0,
     color: color ?? mt.text1,
@@ -236,6 +267,7 @@ class _Tile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     museTileShellBuilds++;
     final mt = MuseTheme.of(context);
+    final captionLines = MuseTileCaptionLines.of(context);
     final look = ref.watch(museHomeLookProvider);
     // 1.4.0: 隐私模式 blurs the numbers (设置 › 外观)
     final masked = ref.watch(MusePrefs.privacyMask);
@@ -280,7 +312,8 @@ class _Tile extends ConsumerWidget {
                             overflow: TextOverflow.ellipsis,
                             style: museTileCaption(context),
                             // 1.37.0 排版：放不下时整体略缩小（数字完整），不再截成「↑ 1.0 KB…」
-                            child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerEnd, child: museMaybeMask(masked, titleTrailing!)),
+                            // 1.40.0：最多缩到实际 14（不再缩成小字）
+                            child: MuseFloorFit(smallest: MuseTextLevel.footnote.size, reflow: false, alignment: AlignmentDirectional.centerEnd, child: museMaybeMask(masked, titleTrailing!)),
                           ),
                         ),
                     ],
@@ -289,11 +322,12 @@ class _Tile extends ConsumerWidget {
               ),
               valueChild ?? _TileValue(value: value, color: valueColor),
               SizedBox(
-                height: MediaQuery.textScalerOf(context).scale(bottomHeight),
+                height: MediaQuery.textScalerOf(context).scale(bottomHeight) + (captionLines - 1) * MediaQuery.textScalerOf(context).scale(MuseSize.tileBottom),
                 // one line: a caption never wraps into a clipped second line
+                // 1.40.0：窄卡片（[MuseTileCaptionLines] = 2）给两行，「↑ … ↓ …」在 ↓ 前换行，不缩成小字
                 child: DefaultTextStyle.merge(
-                  maxLines: 1,
-                  softWrap: false,
+                  maxLines: captionLines,
+                  softWrap: captionLines > 1,
                   overflow: TextOverflow.ellipsis,
                   style: museTileCaption(context),
                   child: museMaybeMask(masked, bottom),
@@ -346,19 +380,26 @@ class _TileValueState extends ConsumerState<_TileValue> {
     final look = ref.watch(museHomeLookProvider);
     final from = _from;
     final unitKey = museSplitValue(widget.value).$3 ?? widget.value;
+    // 1.40.0：放不下时只缩大数字（最小 14），单位不缩
+    return LayoutBuilder(builder: (context, c) => _switcher(context, masked, look, unitKey, from, museTileValueSize(context, widget.value, look, c.maxWidth)));
+  }
+
+  Widget _switcher(BuildContext context, bool masked, MuseHomeLook look, String unitKey, String? from, double size) {
     final Widget content = from != null && !masked
-        ? museTileValue(context, widget.value, color: widget.color, look: look, rollFrom: from, onRolled: () => setState(() => _from = null))
-        : museTileValue(context, widget.value, color: widget.color, look: look);
+        ? museTileValue(context, widget.value, color: widget.color, look: look, rollFrom: from, onRolled: () => setState(() => _from = null), valueSize: size)
+        : museTileValue(context, widget.value, color: widget.color, look: look, valueSize: size);
     return AnimatedSwitcher(
       duration: museMotion(context),
       transitionBuilder: (child, a) => FadeTransition(opacity: a, child: child),
       layoutBuilder: (current, previous) => Stack(alignment: Alignment.centerLeft, children: [...previous, ?current]),
       child: museMaybeMask(
         masked,
-        FittedBox(
+        MuseFloorFit(
           // 同一单位的数字原地滚动，不整块淡入淡出
           key: ValueKey(widget.roll ? unitKey : widget.value),
-          fit: BoxFit.scaleDown,
+          // 1.40.0：单位字最多缩到实际 14
+          smallest: look.unit,
+          reflow: false,
           alignment: Alignment.centerLeft,
           child: content,
         ),
@@ -384,7 +425,8 @@ class _LiveStat extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = ref.watch(museStatsProvider.select(pick));
     return RepaintBoundary(
-      child: big ? _TileValue(value: text, roll: false) : Text(text, key: textKey, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: align, style: style),
+      // 1.40.0：说明行的行数跟卡片底部（窄卡片两行）
+      child: big ? _TileValue(value: text, roll: false) : Text(text, key: textKey, overflow: TextOverflow.ellipsis, textAlign: align, style: style),
     );
   }
 }
@@ -395,6 +437,41 @@ bool museSpeedIdle({required bool running, required List<int> history}) {
   if (!running) return true;
   if (history.length < 3) return false;
   return history.skip(history.length - 3).every((v) => v < 1024);
+}
+
+/// 1.40.0：「↑ 252 KB  ↓ 1.9 MB」——每一半里用窄的不换行空格（U+202F），换行只会落在 ↓ 前面；
+/// 两半之间两个空格。这样最长的读数在 412 宽手机的卡片里 14 号字一行放得下（141 / 144）。
+String museUpDown(int up, int down) {
+  String part(String a, int v) => '$a\u202F${museBytes(v).replaceAll(' ', '\u202F')}';
+  return '${part('↑', up)}  ${part('↓', down)}';
+}
+
+/// 最长的读数（四位数字），量卡片宽度用
+const _longestBytes = 88 * 1024 * 1024 + 800 * 1024;
+
+/// 1.40.0：卡片底部「↑ … ↓ …」一行至少要这么宽（14 号字、按系统字号；取最长的读数「↑ 88.8 MB  ↓ 88.8 MB」——museBytes 最多四位数字）。
+double museTileCaptionWidth(BuildContext context) {
+  final tp = TextPainter(
+    text: TextSpan(text: museUpDown(_longestBytes, _longestBytes), style: DefaultTextStyle.of(context).style.merge(museTileCaption(context))),
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+    maxLines: 1,
+  )..layout();
+  final w = tp.width;
+  tp.dispose();
+  return w;
+}
+
+/// 1.40.0：卡片底部说明的行数（窄卡片 2，其余 1），由卡片网格按宽度给出。
+class MuseTileCaptionLines extends InheritedWidget {
+  const MuseTileCaptionLines({super.key, required this.lines, required super.child});
+
+  final int lines;
+
+  static int of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<MuseTileCaptionLines>()?.lines ?? 1;
+
+  @override
+  bool updateShouldNotify(MuseTileCaptionLines old) => old.lines != lines;
 }
 
 /// 1.11.0: today's ↑ / ↓ bytes from the traffic log.
@@ -417,7 +494,7 @@ class _SpeedTile extends ConsumerWidget {
         bottom: Align(
           alignment: Alignment.bottomLeft,
           // 1.37.0 排版：放不下时整体略缩小，不截断
-          child: FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: Text('↑ ${museBytes(up)}   ↓ ${museBytes(down)}', key: const ValueKey('tile_speed_today'), maxLines: 1, style: museTileCaption(context))),
+          child: MuseFloorFit(smallest: MuseTextLevel.footnote.size, child: Text(museUpDown(up, down), key: const ValueKey('tile_speed_today'), style: museTileCaption(context))),
         ),
         onTap: () => _showSessionSheet(context),
       );
@@ -613,10 +690,9 @@ class _TrafficTile extends ConsumerWidget {
       bottom: Align(
         alignment: Alignment.bottomLeft,
         // 1.37.0 排版：窄磁贴里放不下时整体略缩小（上下行都完整），不截断
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: _LiveStat((s) => '↑ ${museBytes(s.uplinkTotal.toInt())}   ↓ ${museBytes(s.downlinkTotal.toInt())}', big: false, style: museTileCaption(context)),
+        child: MuseFloorFit(
+          smallest: MuseTextLevel.footnote.size,
+          child: _LiveStat((s) => museUpDown(s.uplinkTotal.toInt(), s.downlinkTotal.toInt()), big: false, style: museTileCaption(context)),
         ),
       ),
       onTap: () => _showSessionSheet(context),

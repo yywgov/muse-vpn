@@ -65,7 +65,9 @@ class MuseDepartureBoard extends ConsumerWidget {
     final protocol = item == null ? '' : (item.isGroup ? '自动' : museNodeProtocolShort(item));
     final colors = MuseFlapColors.of(scheme, board);
     final subName = ref.watch(museActiveProfileNameProvider)?.trim() ?? '';
-    Widget fit(Widget child, {AlignmentGeometry align = AlignmentDirectional.centerStart}) => FittedBox(fit: BoxFit.scaleDown, alignment: align, child: child);
+    // 1.40.0：放不下时缩小，但翻牌字最多缩到实际 14（MuseFloorFit），不再缩成小字
+    Widget fit(Widget child, double font, {AlignmentGeometry align = AlignmentDirectional.centerStart}) =>
+        MuseFloorFit(smallest: font, maxTextScale: MuseBoard.maxScale, reflow: false, alignment: align, child: child);
     final summary = ['出口 $city', if (delayText.isNotEmpty) '延迟 $delayText 毫秒', if (subName.isNotEmpty) '订阅 $subName', '节点 ${label.text}', if (protocol.isNotEmpty) '协议 $protocol'].join('，');
     return Padding(
       padding: EdgeInsets.fromLTRB(pad, MuseBoard.padTop, pad, MuseBoard.padBottom),
@@ -93,6 +95,7 @@ class MuseDepartureBoard extends ConsumerWidget {
                       minCells: MuseBoard.cityMin,
                       semanticsLabel: '出口 $city',
                     ),
+                    MuseBoard.cityFont,
                   ),
                 ),
                 const SizedBox(width: MuseSpace.s12),
@@ -120,6 +123,7 @@ class MuseDepartureBoard extends ConsumerWidget {
                         alignEnd: true,
                         semanticsLabel: delayText.isEmpty ? '无延迟' : '$delayText 毫秒',
                       ),
+                      MuseBoard.delayFont,
                       align: AlignmentDirectional.centerEnd,
                     ),
                     const SizedBox(width: MuseSpace.s4),
@@ -144,7 +148,7 @@ class MuseDepartureBoard extends ConsumerWidget {
               label: '协议',
               child: Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: fit(MuseFlipCell(key: const ValueKey('home_board_protocol'), text: protocol, colors: colors, semanticsLabel: '协议 $protocol')),
+                child: fit(MuseFlipCell(key: const ValueKey('home_board_protocol'), text: protocol, colors: colors, semanticsLabel: '协议 $protocol'), MuseBoard.smallFont),
               ),
             ),
           ],

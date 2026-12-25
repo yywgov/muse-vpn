@@ -89,7 +89,8 @@ class _MuseFavoriteOrderDialogState extends State<_MuseFavoriteOrderDialog> {
         onReorder: (from, to) => setState(() => _order = museReorderFavorites(_order, from, to)),
         itemBuilder: (context, i) => ListTile(
           key: ValueKey('fav_order_${_order[i]}'),
-          dense: true,
+          // 1.40.0 全局去小字：dense 会把标题缩到 13、副标题 12，改用紧凑间距（字号不变）
+          visualDensity: VisualDensity.compact,
           contentPadding: EdgeInsets.zero,
           title: Text(widget.nameOf(_order[i]), maxLines: 1, overflow: TextOverflow.ellipsis),
           trailing: ReorderableDragStartListener(

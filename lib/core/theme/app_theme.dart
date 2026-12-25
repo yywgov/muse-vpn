@@ -93,7 +93,12 @@ class AppTheme {
     debugThemeBuilds++;
     final t = _theme(s);
     // 1.37.0 排版：主题里所有字样式的数字都用等宽字形（延迟、网速、时长跳动时不左右晃）
-    return t.copyWith(textTheme: museTabularTextTheme(t.textTheme), primaryTextTheme: museTabularTextTheme(t.primaryTextTheme));
+    // 1.40.0 全局去小字：Material 自带的小字阶（bodySmall 12 / labelMedium 12 / labelSmall 11——输入框说明、tooltip、
+    // 徽标、底栏等默认用它们）都抬到 14
+    return t.copyWith(
+      textTheme: museMinTextTheme(museTabularTextTheme(t.textTheme)),
+      primaryTextTheme: museMinTextTheme(museTabularTextTheme(t.primaryTextTheme)),
+    );
   });
 
   ThemeData _theme(ColorScheme s) {
@@ -190,6 +195,8 @@ class AppTheme {
         modalElevation: MuseRelief.floatElevation,
         shadowColor: MuseRelief.floatShadowColor(dark),
       ),
+      // 1.40.0 全局去小字：tooltip 在电脑上默认 12 号，统一 14（颜色与 Material 默认相同：浅色白字、深色黑字）
+      tooltipTheme: TooltipThemeData(textStyle: _level(MuseTextLevel.footnote, dark ? Colors.black : Colors.white)),
       popupMenuTheme: PopupMenuThemeData(color: floating, surfaceTintColor: Colors.transparent, shape: MuseShape.md, elevation: MuseRelief.floatElevation, shadowColor: MuseRelief.floatShadowColor(dark)),
       navigationBarTheme: _navBar(s),
       navigationRailTheme: _rail(s),
@@ -305,5 +312,40 @@ TextTheme museTabularTextTheme(TextTheme t) {
     labelLarge: f(t.labelLarge),
     labelMedium: f(t.labelMedium),
     labelSmall: f(t.labelSmall),
+  );
+}
+
+/// 1.40.0 全局去小字：字号小于 [MuseTextLevel.min]（14）的字样式抬到 14，行高不低于 20（与 footnote 同）。
+/// 主题里的字样式多半没写字号，用的是 Material 字阶几何（Typography 2021：bodySmall 12、labelMedium 12、
+/// labelSmall 11，英文 / 中文 / 高字三套里取最小）；这里把实际会生效的字号算出来，小于 14 的显式写成 14。
+TextTheme museMinTextTheme(TextTheme t) {
+  final geos = [Typography.englishLike2021, Typography.dense2021, Typography.tall2021];
+  TextStyle? f(TextStyle? s, TextStyle? Function(TextTheme g) pick) {
+    if (s == null) return s;
+    final sizes = [for (final g in geos) s.fontSize ?? pick(g)?.fontSize ?? MuseTextLevel.min];
+    final size = sizes.reduce((a, b) => a < b ? a : b);
+    if (size >= MuseTextLevel.min) return s;
+    const min = MuseTextLevel.min;
+    final h = s.height ?? pick(geos.first)?.height;
+    final line = h == null ? MuseTextLevel.footnote.lineHeight : (h * size).clamp(MuseTextLevel.footnote.lineHeight, 99.0);
+    return s.copyWith(fontSize: min, height: line / min);
+  }
+
+  return t.copyWith(
+    displayLarge: f(t.displayLarge, (g) => g.displayLarge),
+    displayMedium: f(t.displayMedium, (g) => g.displayMedium),
+    displaySmall: f(t.displaySmall, (g) => g.displaySmall),
+    headlineLarge: f(t.headlineLarge, (g) => g.headlineLarge),
+    headlineMedium: f(t.headlineMedium, (g) => g.headlineMedium),
+    headlineSmall: f(t.headlineSmall, (g) => g.headlineSmall),
+    titleLarge: f(t.titleLarge, (g) => g.titleLarge),
+    titleMedium: f(t.titleMedium, (g) => g.titleMedium),
+    titleSmall: f(t.titleSmall, (g) => g.titleSmall),
+    bodyLarge: f(t.bodyLarge, (g) => g.bodyLarge),
+    bodyMedium: f(t.bodyMedium, (g) => g.bodyMedium),
+    bodySmall: f(t.bodySmall, (g) => g.bodySmall),
+    labelLarge: f(t.labelLarge, (g) => g.labelLarge),
+    labelMedium: f(t.labelMedium, (g) => g.labelMedium),
+    labelSmall: f(t.labelSmall, (g) => g.labelSmall),
   );
 }

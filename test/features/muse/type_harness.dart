@@ -174,7 +174,8 @@ ProviderContainer? _live;
 
 /// 装上 [page]（[tab] = 外壳里选中的一级页），按 [env] 设简繁、深浅、字号与窗口。
 /// 1.39.0：[ui] = 主题风格（默认经典，原有调用不变）。
-Future<void> museTypePump(WidgetTester t, MuseTypeEnv env, int tab, Widget page, {MuseUiTheme ui = MuseUiTheme.classic, Map<String, Object> prefs = const {}, List<ProfileEntity>? profiles}) async {
+/// 1.40.0：[size] = 换一个窗口大小（如 320 宽的窄屏；默认按 [env]）。
+Future<void> museTypePump(WidgetTester t, MuseTypeEnv env, int tab, Widget page, {MuseUiTheme ui = MuseUiTheme.classic, Map<String, Object> prefs = const {}, List<ProfileEntity>? profiles, Size? size}) async {
   await t.runAsync(museTypeLoadFonts);
   MuseZh.debugSet(hant: env.hant);
   SharedPreferences.setMockInitialValues({'muse_node_sort': 'delay', 'muse_motion': 'off', if (ui != MuseUiTheme.classic) museUiThemeKey: ui.key, ...prefs});
@@ -218,7 +219,7 @@ Future<void> museTypePump(WidgetTester t, MuseTypeEnv env, int tab, Widget page,
   await t.runAsync(() => c.read(sharedPreferencesProvider.future));
   await t.runAsync(() => c.read(translationsProvider.future));
   await t.runAsync(() => c.read(appInfoProvider.future));
-  t.view.physicalSize = env.size;
+  t.view.physicalSize = size ?? env.size;
   t.view.devicePixelRatio = 1;
   t.platformDispatcher.textScaleFactorTestValue = env.scale;
   addTearDown(t.view.reset);

@@ -363,8 +363,9 @@ class _FlightFooter extends ConsumerWidget {
         Expanded(
           child: Align(
             alignment: AlignmentDirectional.centerEnd,
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
+            // 1.40.0：放不下时缩小，但单位字最多缩到实际 14
+            child: MuseFloorFit(
+              smallest: MuseFlightSize.countdownUnit,
               alignment: AlignmentDirectional.centerEnd,
               child: connected && since != null ? MuseFlightUptime(since: since) : const MuseFlightDuration(duration: null),
             ),
@@ -419,7 +420,8 @@ class MuseFlightDuration extends StatelessWidget {
           ],
         ),
         key: const ValueKey('home_timer'),
-        maxLines: 1,
+        // 1.40.0：窄屏大字号缩到底仍放不下时折行（时 / 分 / 秒各自成段，不限行数），不再缩成小字、不省略
+        textAlign: TextAlign.end,
       ),
     );
   }
@@ -506,13 +508,15 @@ class _FlightTraffic extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final f = MuseFlight.of(context) ?? MuseFlight.light;
     final s = ref.watch(museStatsProvider);
-    return FittedBox(
-      fit: BoxFit.scaleDown,
+    // 1.40.0：放不下时最多缩到实际 14，再放不下就上下两行（↑ 一行、↓ 一行），不再缩成小字
+    return MuseFloorFit(
+      smallest: MuseFlightSize.rowValue,
       alignment: AlignmentDirectional.centerEnd,
       child: Text(
-        '↑ ${museBytes(s.uplinkTotal.toInt())}  ↓ ${museBytes(s.downlinkTotal.toInt())}',
+        museUpDown(s.uplinkTotal.toInt(), s.downlinkTotal.toInt()),
         key: const ValueKey('flight_traffic'),
-        maxLines: 1,
+        // 不限行数：系统字号 2.0 时 ↑ / ↓ 各自再折行也不省略
+        textAlign: TextAlign.end,
         style: MuseFlightType.digits(MuseFlightSize.rowValue, FontWeight.w600, f.ink),
       ),
     );

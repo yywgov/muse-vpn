@@ -274,7 +274,7 @@ class MuseMapLook {
     this.homeR = 3.5,
     this.endR = 2.5,
     this.ring = 0,
-    this.labelSize = 13,
+    this.labelSize = MuseHomeA.mapLabel, // 1.40.0 全局去小字：13 → 14
     this.labelWeight = FontWeight.w600,
     this.arcFromNeutral = false,
     this.fitTop = 0.24,

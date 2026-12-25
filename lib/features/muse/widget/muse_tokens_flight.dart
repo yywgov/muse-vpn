@@ -267,9 +267,9 @@ abstract final class MuseFlightSize {
   static const dialTickMinor = 5.0;
   static const dialArc = 2.5;
   static const dialLabelGap = 14.0;
-  /// 刻度数字（纯数字，不小于全应用拉丁最小字 12）
-  static const dialLabelSize = 12.0;
-  static const dialValueSize = 13.0;
+  /// 刻度数字、亮点旁的延迟；1.40.0 全局去小字：12 / 13 → 14
+  static const dialLabelSize = 14.0;
+  static const dialValueSize = 14.0;
 
   /// 在线亮点：实心 6 + 白圈 2，外面两层渐淡（9 / 12，透明度 22% / 12%）
   static const dotCore = 6.0;

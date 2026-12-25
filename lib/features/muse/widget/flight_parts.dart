@@ -4,6 +4,7 @@
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
+import 'package:hiddify/features/muse/widget/muse_floor_fit.dart';
 import 'package:hiddify/features/muse/logic/latency.dart';
 import 'package:hiddify/features/muse/logic/latency_cache.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
@@ -146,7 +147,8 @@ class MuseFlightNameLeader extends StatelessWidget {
           children: [
             ConstrainedBox(
               constraints: BoxConstraints(maxWidth: maxName),
-              child: Text(name, key: nameKey, maxLines: 1, overflow: TextOverflow.ellipsis, style: style ?? MuseFlightType.rowValue(f)),
+              // 1.40.0：窄屏大字号一行放不下时折两行（字不缩小、不省略），超长名字最后才省略
+              child: Text(name, key: nameKey, maxLines: museLargeTextScale(context) ? 3 : 2, overflow: TextOverflow.ellipsis, style: style ?? MuseFlightType.rowValue(f)),
             ),
             const SizedBox(width: MuseSpace.s8),
             const Expanded(child: MuseFlightLeader()),
@@ -365,15 +367,25 @@ class MuseFlightRow extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (label.isNotEmpty) Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseFlightType.eyebrow(f).copyWith(color: labelColor)),
+              if (label.isNotEmpty) Text(label, maxLines: 2, overflow: TextOverflow.ellipsis, style: MuseFlightType.eyebrow(f).copyWith(color: labelColor)),
               const SizedBox(height: MuseSpace.s4),
-              Row(
-                children: [
-                  if (leading != null) ...[leading!, const SizedBox(width: MuseFlightSize.dotGap)],
-                  Expanded(flex: nameFlex, child: MuseFlightNameLeader(name: name, nameKey: nameKey)),
-                  ...trailing,
-                ],
-              ),
+              // 1.40.0：系统字号很大（≥ 1.6）时右侧的值（剩余流量、延迟、状态）换到名字下面一行靠右，名字与值都不被省略
+              if (trailing.isNotEmpty && museLargeTextScale(context)) ...[
+                Row(
+                  children: [
+                    if (leading != null) ...[leading!, const SizedBox(width: MuseFlightSize.dotGap)],
+                    Expanded(child: MuseFlightNameLeader(name: name, nameKey: nameKey)),
+                  ],
+                ),
+                Row(mainAxisAlignment: MainAxisAlignment.end, children: trailing),
+              ] else
+                Row(
+                  children: [
+                    if (leading != null) ...[leading!, const SizedBox(width: MuseFlightSize.dotGap)],
+                    Expanded(flex: nameFlex, child: MuseFlightNameLeader(name: name, nameKey: nameKey)),
+                    ...trailing,
+                  ],
+                ),
             ],
           ),
         ),

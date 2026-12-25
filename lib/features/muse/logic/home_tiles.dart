@@ -170,7 +170,8 @@ int museTileColumnsFor(double width, int count, {double textScale = 1, double ga
 }
 
 /// 1.5.0: narrowest a tile may get at 1× text (scaled with the text size).
-const museTileMinWidth = 120.0;
+/// 1.40.0 全局去小字：120 → 140——卡片里的字不再缩成小字，320 宽这类窄屏改一列（360 宽起仍两列）
+const museTileMinWidth = 140.0;
 
 /// Rows of tile indexes for [count] tiles in [columns] columns (the last row may be shorter;
 /// its tiles stretch).

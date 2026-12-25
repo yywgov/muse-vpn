@@ -4,6 +4,7 @@
 // Layout rules adapted from GPL-3.0 code, Copyright (C) chen08209 (see THIRD_PARTY_NOTICES.md).
 // Part of 穿云 (GPLv3).
 
+import 'package:hiddify/features/muse/widget/muse_floor_fit.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
@@ -447,7 +448,8 @@ class _DockItem extends StatelessWidget {
                   const SizedBox(height: MuseDockSize.labelBalance),
                   icon,
                   const SizedBox(height: MuseSpace.s4),
-                  Flexible(child: FittedBox(fit: BoxFit.scaleDown, child: text)),
+                  // 1.40.0：大字号放不下时缩小，最多缩到实际 14
+                  Flexible(child: MuseFloorFit(smallest: base.fontSize ?? MuseTextLevel.footnote.size, reflow: false, alignment: Alignment.center, child: text)),
                 ],
               ),
             ),

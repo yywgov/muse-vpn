@@ -55,7 +55,7 @@ class MuseStatsPage extends HookConsumerWidget {
             },
             // 1.5.1: the same pill control as 首页 去广告
             headerTrailing: SizedBox(
-              width: MuseSize.segmentedRange,
+              width: museSegmentedRangeWidth(context),
               child: MuseSegmented<int>(
                 key: const ValueKey('stats_range'),
                 values: const [0, 1, 2],
@@ -80,7 +80,7 @@ class MuseStatsPage extends HookConsumerWidget {
             header: '按应用流量',
             footer: '只在本机统计：打开「连接」或「统计」页时累计各应用的流量，保留 30 天',
             headerTrailing: SizedBox(
-              width: MuseSize.segmentedRange,
+              width: museSegmentedRangeWidth(context),
               child: MuseSegmented<int>(
                 key: const ValueKey('stats_app_range'),
                 values: const [0, 1, 2],
@@ -216,3 +216,7 @@ class _MuseAppBars extends StatelessWidget {
     );
   }
 }
+
+/// 1.40.0：分组标题右侧的范围切换宽度：随系统字号放大，最多占屏宽一半（字不再缩成小字）。
+double museSegmentedRangeWidth(BuildContext context) =>
+    math.min(MediaQuery.textScalerOf(context).scale(MuseSize.segmentedRange), MediaQuery.sizeOf(context).width / 2).clamp(MuseSize.segmentedRange, double.infinity).toDouble();

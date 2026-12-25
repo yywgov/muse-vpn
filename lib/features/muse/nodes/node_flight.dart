@@ -193,8 +193,11 @@ class _FlightNodeStats extends StatelessWidget {
                             children: [
                               Text(k, maxLines: 1, style: MuseFlightType.eyebrow(f)),
                               const SizedBox(height: MuseSpace.s4),
-                              FittedBox(
-                                fit: BoxFit.scaleDown,
+                              // 1.40.0：最多缩到实际 14
+                              MuseFloorFit(
+                                smallest: MuseFlightSize.sheetTitle,
+                                reflow: false,
+                                alignment: Alignment.center,
                                 child: Text(v, key: ValueKey('flight_stat_$i'), maxLines: 1, style: MuseFlightType.digits(MuseFlightSize.sheetTitle, FontWeight.w600, f.ink)),
                               ),
                             ],
