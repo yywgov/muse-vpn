@@ -248,6 +248,43 @@ Future<void> pages(String theme) async {
   await cmd('go:home');
 }
 
+/// 1.39.0：切到主题风格「飞行仪表台」，首页（仪表台首页、刻度盘、连接钮、当前节点）与节点页（四格统计）都渲染出来，
+/// 各拍一张；最后切回经典。任何一处没出来都记进 failures。
+Future<Map<String, Object?>> flightTheme() async {
+  final r = <String, Object?>{};
+  try {
+    r['switch'] = await cmd('ui:flight');
+    if (r['switch'] != 'ok:flight') failures.add('flight theme: switching did not stick (${r['switch']})');
+    await cmd('go:home');
+    for (final k in ['flight_home', 'flight_dial', 'flight_connect_switch', 'flight_current_node']) {
+      try {
+        await driver.waitFor(find.byValueKey(k), timeout: const Duration(seconds: 15));
+        r[k] = true;
+      } catch (e) {
+        r[k] = false;
+        failures.add('flight theme: $k not rendered on 首页: $e');
+      }
+    }
+    await shot('flight-01-home', settleMs: 2500);
+    await cmd('go:nodes');
+    try {
+      await driver.waitFor(find.byValueKey('flight_node_stats'), timeout: const Duration(seconds: 15));
+      r['flight_node_stats'] = true;
+    } catch (e) {
+      r['flight_node_stats'] = false;
+      failures.add('flight theme: flight_node_stats not rendered on 节点: $e');
+    }
+    await shot('flight-02-nodes');
+  } catch (e) {
+    failures.add('flight theme: $e');
+  } finally {
+    r['back'] = await cmd('ui:classic');
+    await cmd('go:home');
+    await sleep(1200);
+  }
+  return r;
+}
+
 Future<void> tapHomeConnect() async {
   await cmd('go:home');
   await sleep(1500);
@@ -747,6 +784,8 @@ Future<void> main() async {
   await nightMode(true);
   await cmd('theme:black');
   await pages('black');
+  // 1.39.0：主题风格「飞行仪表台」的首页与节点页能渲染出来（深色系统下），再切回经典
+  results['flight-theme'] = await flightTheme();
   // the app's theme, not the system's, decides the icons
   await cmd('theme:light');
   await cmd('go:home');

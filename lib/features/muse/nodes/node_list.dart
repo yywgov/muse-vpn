@@ -70,6 +70,8 @@ import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:hiddify/features/muse/nodes/node_avail.dart';
 import 'package:hiddify/features/muse/widget/muse_fit_text.dart';
+import 'package:hiddify/features/muse/widget/flight_parts.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart';
 
 part 'node_rows.dart';
 part 'node_bits.dart';
@@ -77,6 +79,7 @@ part 'node_details.dart';
 part 'node_actions.dart';
 part 'node_dialogs.dart';
 part 'node_modes.dart';
+part 'node_flight.dart';
 
 /// The node list. [embedded] = inside a sheet or side column (no pull-to-test, no outer padding for a page). [onPicked] runs after a node was tapped.
 class MuseNodeList extends HookConsumerWidget {
@@ -95,6 +98,9 @@ class MuseNodeList extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final mt = MuseTheme.of(context);
+    // 1.39.0 主题风格「飞行仪表台」：节点页换成仪表台样式（嵌入的列表照旧）
+    final flight = !embedded && MuseFlight.of(context) != null;
+    final flightRegion = flight ? ref.watch(museFlightRegionProvider) : null;
     final margin = embedded ? MuseSpace.s16 : MuseSpace.page(context);
     final running = ref.watch(museRunningProvider);
     final hasProfile = ref.watch(museHasProfileProvider) ?? false;
@@ -148,7 +154,7 @@ class MuseNodeList extends HookConsumerWidget {
     final recent = museRecentFromRaw(ref.watch(MusePrefs.recentNodes));
     // 1.6.0 C5: 列表 / 卡片 and 紧凑 / 标准 / 宽松 (the embedded lists stay a plain list)
     // 1.11.0: the 节点 page is always the A 双列卡片 layout; the sheet and the side column stay a list
-    final cardsA = !embedded;
+    final cardsA = !embedded && !flight;
     final layout = embedded ? MuseNodeLayout.list : MuseNodeLayout.grid;
     final density = MuseNodeDensity.fromKey(ref.watch(MusePrefs.nodeDensity));
     final ownScroll = useScrollController();
@@ -179,6 +185,7 @@ class MuseNodeList extends HookConsumerWidget {
           ], testStarted)
         : null;
     bool matches(OutboundInfo e) {
+      if (flightRegion != null && !e.isGroup && e.tag != group?.selected && regionOf(e) != flightRegion) return false;
       final q = query.value;
       if (!searching.value || q.trim().isEmpty) return true;
       return museNodeMatches(museNodeName(e), q, regionOf: museRegionCode) ||
@@ -575,7 +582,26 @@ class MuseNodeList extends HookConsumerWidget {
 
       // 1.11.0 (A): the node a group (自动最快 / 负载均衡) is using right now
       final inUseTag = group.items.where((e) => e.isGroup && e.tag == group.selected).firstOrNull?.groupSelectedTag ?? '';
-      Widget rowWidget(OutboundInfo proxy, {bool dimmed = false}) => cardsA && !proxy.isGroup
+      Widget rowWidget(OutboundInfo proxy, {bool dimmed = false}) => flight && !proxy.isGroup
+          ? _FlightNodeRow(
+              key: ValueKey(proxy.tag),
+              proxy: proxy,
+              since: since,
+              testStarted: running ? testStarted : null,
+              cachedDelay: latencyCache.delayOf(proxy.tag),
+              dimmed: dimmed,
+              selected: group.selected == proxy.tag,
+              inUse: inUseTag.isNotEmpty && inUseTag == proxy.tag,
+              favorite: favorites.contains(proxy.tag),
+              displayName: shownName(proxy),
+              region: metas.of(proxy.tag).region,
+              note: metas.of(proxy.tag).note,
+              historyText: history.stats(proxy.tag, DateTime.now())?.label,
+              checked: selecting.value ? picked.value.contains(proxy.tag) : null,
+              onLongPress: selecting.value ? null : () => showMuseNodeDetails(context, ref, proxy, since: since, groupTag: group.tag),
+              onTap: () => selecting.value ? picked.value = (picked.value.contains(proxy.tag) ? ({...picked.value}..remove(proxy.tag)) : {...picked.value, proxy.tag}) : musePickNode(ref, group.tag, proxy.tag),
+            )
+          : cardsA && !proxy.isGroup
           ? MuseNodeCard(
               key: ValueKey(proxy.tag),
               proxy: proxy,
@@ -648,7 +674,7 @@ class MuseNodeList extends HookConsumerWidget {
           // only a group row shows its pick
           proxy.isGroup ? shownPick : null,
           selecting.value && !proxy.isGroup ? picked.value.contains(proxy.tag) : null,
-          cardsA && inUseTag == proxy.tag,
+          (cardsA || flight) && inUseTag == proxy.tag,
           // 1.35.2
           insecureTags.contains(proxy.tag),
           proxy.isGroup ? null : history.stats(proxy.tag, DateTime.now())?.label,
@@ -677,7 +703,17 @@ class MuseNodeList extends HookConsumerWidget {
         bool? isCollapsed,
         VoidCallback? onHeaderTap,
         bool asList = false,
-      }) => _NodeSection(
+      }) => flight
+          ? _FlightNodeSection(
+              key: key,
+              header: header,
+              margin: margin,
+              count: items.length,
+              collapsed: isCollapsed,
+              onHeaderTap: onHeaderTap,
+              children: isCollapsed ?? false ? const [] : [for (final p in items) row(p, dimmed: dimmed)],
+            )
+          : _NodeSection(
         key: key,
         asList: asList,
         selfDecorated: cardsA && !asList,
@@ -726,6 +762,16 @@ class MuseNodeList extends HookConsumerWidget {
             ),
           );
 
+      if (flight) {
+        children.add(
+          _FlightRegionChips(
+            regions: [for (final e in group.items) if (!e.isGroup) regionOf(e)],
+            hasFavorites: hasFavorites,
+            favoritesOn: nodeFilter == MuseNodeFilter.favorites,
+            margin: margin,
+          ),
+        );
+      }
       if (filtering && visible.isEmpty) {
         children.add(
           Padding(
@@ -770,7 +816,7 @@ class MuseNodeList extends HookConsumerWidget {
       final groups = visible.where((e) => e.isGroup).toList();
       final nodes = visible.where((e) => !e.isGroup).toList();
       // 1.11.0 (A): the groups are the 手动选择 / 自动最快 / 负载均衡 bar above the cards
-      final modes = cardsA && groups.length <= 3
+      final modes = (cardsA || flight) && groups.length <= 3
           ? museNodeModes(groups, delayOf: (g) {
               final d = museFreshDelay(g, since);
               return ConnectionConst.isValidDelay(d) ? d : 0;
@@ -888,7 +934,9 @@ class MuseNodeList extends HookConsumerWidget {
               sliver: SliverMainAxisGroup(
                 slivers: [
                   for (final c in children)
-                    c is _NodeSection ? c.buildSliver(context, columns: columns, extent: extent) : SliverToBoxAdapter(child: c),
+                    c is _NodeSection
+                        ? c.buildSliver(context, columns: columns, extent: extent)
+                        : (c is _FlightNodeSection ? c.buildSliver(context) : SliverToBoxAdapter(child: c)),
                 ],
               ),
             ),
@@ -919,80 +967,18 @@ class MuseNodeList extends HookConsumerWidget {
         else
           toolbar,
         ?searchField,
+        if (flight && group != null) _FlightNodeStats(group: group, since: since, margin: margin),
         ...pinned,
-        // 1.23.0 P1 / P2：列表进入固定头部时 16dp 渐隐，底部 24dp
-        Expanded(child: MuseScrollEdge(key: const ValueKey('node_scroll_edge'), child: refresh)),
-      ],
-    );
-    if (!selecting.value || group == null) return framed;
-    final sel = picked.value;
-    final allNodes = [for (final e in group.items) if (!e.isGroup) e.tag];
-    void toast(String t) {
-      try {
-        ref.read(inAppNotificationControllerProvider).showSuccessToast(t);
-      } catch (_) {}
-    }
-
-    Future<void> done(String msg) async {
-      toast(msg);
-      selecting.value = false;
-      picked.value = const {};
-    }
-
-    Widget action(String key, IconData icon, String label, Future<void> Function()? onTap) => Expanded(
-      child: TextButton.icon(
-        key: ValueKey('node_batch_$key'),
-        onPressed: sel.isEmpty || onTap == null ? null : onTap,
-        icon: Icon(icon, size: MuseIconSize.small),
-        label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-      ),
-    );
-
-    return Column(
-      children: [
-        Expanded(child: framed),
-        Material(
-          color: mt.card,
-          child: SafeArea(
-            top: false,
-            child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: margin, vertical: MuseSpace.s4),
-              child: Row(
-                key: const ValueKey('node_batch_bar'),
-                children: [
-                  TextButton(
-                    key: const ValueKey('node_batch_all'),
-                    onPressed: () => picked.value = sel.length == allNodes.length ? const {} : allNodes.toSet(),
-                    child: Text(sel.length == allNodes.length ? '全不选' : '全选'),
-                  ),
-                  action('test', Icons.speed_outlined, '测延迟', running ? () async {
-                    await museTestNodes(ref, sel);
-                    await done('已开始测延迟 ${sel.length} 个节点');
-                  } : null),
-                  action('favorite', Icons.star_outlined, '收藏', () async {
-                    var raw = ref.read(Preferences.museFavoriteNodes);
-                    for (final t in sel) {
-                      if (!museParseFavorites(raw).contains(t)) raw = museToggleFavorite(raw, t);
-                    }
-                    await ref.read(Preferences.museFavoriteNodes.notifier).update(raw);
-                    await done('已收藏 ${sel.length} 个');
-                  }),
-                  action('hide', Icons.visibility_off_outlined, '隐藏', () async {
-                    final metas = MuseNodeMetas.parse(ref.read(MusePrefs.nodeMeta));
-                    await ref.read(MusePrefs.nodeMeta.notifier).update(metas.setHidden(sel.where((t) => t != group.selected), true).toRaw());
-                    await done(sel.contains(group.selected) ? '已隐藏（正在使用的节点除外）' : '已隐藏 ${sel.length} 个');
-                  }),
-                  action('copy', Icons.copy_outlined, '复制', () async {
-                    final names = [for (final e in group.items) if (sel.contains(e.tag)) museNodeName(e)];
-                    await Clipboard.setData(ClipboardData(text: names.join('\n')));
-                    await done('已复制 ${names.length} 个名称');
-                  }),
-                ],
-              ),
-            ),
-          ),
+        // 1.23.0 P1 / P2：列表进入固定头部时 16dp 渐隐，底部 24dp；1.39.0 飞行仪表台：列表在阅读面上
+        Expanded(
+          child: flight
+              ? MuseFlightSheet(expand: true, padding: EdgeInsets.zero, child: MuseScrollEdge(key: const ValueKey('node_scroll_edge'), child: refresh))
+              : MuseScrollEdge(key: const ValueKey('node_scroll_edge'), child: refresh),
         ),
       ],
     );
+    if (!selecting.value || group == null) return framed;
+    // 1.39.0：多选底栏拆到 node_bits.dart（行为不变）
+    return _nodeBatchFrame(context, ref, framed: framed, picked: picked, selecting: selecting, group: group, running: running, margin: margin);
   }
 }

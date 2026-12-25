@@ -4,6 +4,7 @@
 // Layout rules adapted from GPL-3.0 code, Copyright (C) chen08209 (see THIRD_PARTY_NOTICES.md).
 // Part of 穿云 (GPLv3).
 
+import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/core/model/constants.dart';
@@ -238,6 +239,9 @@ class _MuseTabTransitionState extends State<MuseTabTransition> with SingleTicker
 /// The phone bottom bar: floating (default) or docked full-width bar. 1.6.1: Material 3 look —
 /// a tonal indicator marks the selected tab (docked: a pill behind the icon; floating: a
 /// rounded block behind icon and label), no shadow, the bar on the card surface.
+/// 1.39.0：选中格的字 / 图标——飞行仪表台用它唯一的强调色（紫，只给选中的标签），经典照旧
+Color museDockOnCell(BuildContext context, ColorScheme scheme) => MuseFlight.of(context) != null ? MuseFlight.selected : MuseNavBar.onCell(scheme);
+
 class MuseDock extends StatelessWidget {
   const MuseDock({super.key, required this.floating, required this.index, required this.onTap, required this.icon});
 
@@ -258,7 +262,7 @@ class MuseDock extends StatelessWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
     final mt = MuseTheme.of(context);
     // 1.35.0 拟物导航栏：浮条是凸起的卡片面，未选中的图标与字用次要字色；选中格是压下去的凹槽，用主题字色
-    Color iconColor(int i) => i == index ? MuseNavBar.onCell(scheme) : MuseNavBar.onBar(scheme);
+    Color iconColor(int i) => i == index ? museDockOnCell(context, scheme) : MuseNavBar.onBar(scheme);
     // 1.22.0 第 2 段：选中块是一块会移动的玻璃透镜（见 muse_liquid.dart）
     // 1.31.0 细边仪表：选中块 = 主题色 10% 淡底（不透明，叠在卡片色上）+ 1 px 主题色细边，图标与字用主题字色
     final lensSide = BorderSide(color: mt.selectedBorder.withValues(alpha: MuseDock.lensBorderAlpha));
@@ -266,8 +270,8 @@ class MuseDock extends StatelessWidget {
       // 1.31.0：选中块与浮条同心（圆角 = 浮条圆角 − 四边间距），只画这一层细边（不再叠玻璃透镜的高光边）
       // 1.35.0：浮条选中格 = 凹槽（实色底 + 内阴影），不再画主题色细边，也不再从栏边接凹角（Inlet 断缝随之消失）
       shape: floating ? MuseShape.of(MuseDSRadius.xl - MuseSpace.s4 - MuseDockSize.lensInset) : MuseShape.full.copyWith(side: lensSide),
-      fill: floating ? MuseNavBar.cell(scheme) : mt.selectedFill,
-      sunken: floating ? mt.dark : null,
+      fill: floating ? (MuseFlight.of(context)?.well ?? MuseNavBar.cell(scheme)) : mt.selectedFill,
+      sunken: floating && MuseFlight.of(context) == null ? mt.dark : null,
     );
     final row = Row(
         children: [
@@ -392,11 +396,11 @@ class _DockItem extends StatelessWidget {
             index: index,
             selected: selected,
             builder: (context, cover) {
-              final c = Color.lerp(MuseNavBar.onBar(scheme), MuseNavBar.onCell(scheme), cover)!;
+              final c = Color.lerp(MuseNavBar.onBar(scheme), museDockOnCell(context, scheme), cover)!;
               return _content(context, scheme, c, iconFor(c));
             },
           )
-        : _content(context, scheme, selected ? MuseNavBar.onCell(scheme) : MuseNavBar.onBar(scheme), icon);
+        : _content(context, scheme, selected ? museDockOnCell(context, scheme) : MuseNavBar.onBar(scheme), icon);
     return Semantics(
       selected: selected,
       button: true,
@@ -532,8 +536,8 @@ class MuseSidebar extends StatelessWidget {
         style: MuseLensStyle(
           // 1.35.0：选中项 = 凹槽（实色底 + 内阴影）+ 左侧主题色竖条，与手机浮条同一套
           shape: MuseShape.of(MuseDesk.navRadius),
-          fill: MuseNavBar.cell(scheme),
-          marker: scheme.primary,
+          fill: MuseFlight.of(context)?.well ?? MuseNavBar.cell(scheme),
+          marker: MuseFlight.of(context) != null ? MuseFlight.selected : scheme.primary,
           markerSize: const Size(MuseDesk.navIndicatorWidth, MuseDesk.navIndicatorHeight),
           sunken: scheme.brightness == Brightness.dark,
         ),
@@ -587,7 +591,7 @@ class MuseSidebar extends StatelessWidget {
                           lensIndex: i,
                           selected: i == index,
                           expanded: expanded,
-                          leading: icon(i, Color.lerp(onBar, MuseNavBar.onCell(scheme), cover)!),
+                          leading: icon(i, Color.lerp(onBar, museDockOnCell(context, scheme), cover)!),
                           label: museShellActions[i].title,
                           onBar: true,
                           cover: cover,
@@ -663,7 +667,7 @@ class _MuseNavItemState extends State<MuseNavItem> {
     final expanded = widget.expanded;
     final onBar = widget.onBar && !selected;
     final color = widget.onBar
-        ? Color.lerp(MuseNavBar.onBar(scheme), MuseNavBar.onCell(scheme), widget.cover ?? (selected ? 1 : 0))!
+        ? Color.lerp(MuseNavBar.onBar(scheme), museDockOnCell(context, scheme), widget.cover ?? (selected ? 1 : 0))!
         : (selected ? scheme.onSurface : scheme.onSurfaceVariant);
     final lens = widget.lensIndex;
     // 在透镜组里时选中底色和竖条由透镜画，这里只留悬停 / 按下

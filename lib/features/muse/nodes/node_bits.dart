@@ -136,3 +136,86 @@ String museNodeTransport(String type) {
   if (t == 'trojan' || t == 'anytls') return 'TCP · TLS';
   return 'TCP';
 }
+
+/// 多选时列表下面的批量操作栏（全选 / 测延迟 / 收藏 / 隐藏 / 复制）。1.39.0 自 node_list.dart 拆出，行为不变。
+Widget _nodeBatchFrame(
+  BuildContext context,
+  WidgetRef ref, {
+  required Widget framed,
+  required ValueNotifier<Set<String>> picked,
+  required ValueNotifier<bool> selecting,
+  required OutboundGroup group,
+  required bool running,
+  required double margin,
+}) {
+  final mt = MuseTheme.of(context);
+  final sel = picked.value;
+  final allNodes = [for (final e in group.items) if (!e.isGroup) e.tag];
+  void toast(String t) {
+    try {
+      ref.read(inAppNotificationControllerProvider).showSuccessToast(t);
+    } catch (_) {}
+  }
+
+  Future<void> done(String msg) async {
+    toast(msg);
+    selecting.value = false;
+    picked.value = const {};
+  }
+
+  Widget action(String key, IconData icon, String label, Future<void> Function()? onTap) => Expanded(
+    child: TextButton.icon(
+      key: ValueKey('node_batch_$key'),
+      onPressed: sel.isEmpty || onTap == null ? null : onTap,
+      icon: Icon(icon, size: MuseIconSize.small),
+      label: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+    ),
+  );
+
+  return Column(
+    children: [
+      Expanded(child: framed),
+      Material(
+        color: mt.card,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: margin, vertical: MuseSpace.s4),
+            child: Row(
+              key: const ValueKey('node_batch_bar'),
+              children: [
+                TextButton(
+                  key: const ValueKey('node_batch_all'),
+                  onPressed: () => picked.value = sel.length == allNodes.length ? const {} : allNodes.toSet(),
+                  child: Text(sel.length == allNodes.length ? '全不选' : '全选'),
+                ),
+                action('test', Icons.speed_outlined, '测延迟', running ? () async {
+                  await museTestNodes(ref, sel);
+                  await done('已开始测延迟 ${sel.length} 个节点');
+                } : null),
+                action('favorite', Icons.star_outlined, '收藏', () async {
+                  var raw = ref.read(Preferences.museFavoriteNodes);
+                  for (final t in sel) {
+                    if (!museParseFavorites(raw).contains(t)) raw = museToggleFavorite(raw, t);
+                  }
+                  await ref.read(Preferences.museFavoriteNodes.notifier).update(raw);
+                  await done('已收藏 ${sel.length} 个');
+                }),
+                action('hide', Icons.visibility_off_outlined, '隐藏', () async {
+                  final metas = MuseNodeMetas.parse(ref.read(MusePrefs.nodeMeta));
+                  await ref.read(MusePrefs.nodeMeta.notifier).update(metas.setHidden(sel.where((t) => t != group.selected), true).toRaw());
+                  await done(sel.contains(group.selected) ? '已隐藏（正在使用的节点除外）' : '已隐藏 ${sel.length} 个');
+                }),
+                action('copy', Icons.copy_outlined, '复制', () async {
+                  final names = [for (final e in group.items) if (sel.contains(e.tag)) museNodeName(e)];
+                  await Clipboard.setData(ClipboardData(text: names.join('\n')));
+                  await done('已复制 ${names.length} 个名称');
+                }),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+}

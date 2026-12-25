@@ -1,6 +1,7 @@
 // 穿云 - shared presentation widgets (1.3.0: built on muse_tokens.dart).
 // Part of 穿云, a fork of Hiddify (https://github.com/hiddify/hiddify-app), GPLv3.
 
+import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart';
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -41,7 +42,9 @@ abstract final class MuseColors {
 
   /// Latency colour (see museLatencyLevel): green < 300 ms, orange 300–600 ms,
   /// red > 600 ms or timeout, 墨灰 while not tested yet.
+  /// 1.39.0：飞行仪表台用它自己的状态色（可用绿 / 偏慢黄 / 超时红）
   static Color delay(BuildContext context, int delay) => switch (museLatencyLevel(delay)) {
+    final l when l != MuseLatencyLevel.unknown && MuseFlight.of(context) != null => MuseFlight.stateOf(l.index)!,
     MuseLatencyLevel.good => MusePalette.green,
     MuseLatencyLevel.fair => MusePalette.orange,
     MuseLatencyLevel.bad => MusePalette.red,

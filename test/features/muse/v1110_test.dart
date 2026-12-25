@@ -656,7 +656,8 @@ void main() {
 
     test('the sheet and the side column keep rows; layout menu item gone from the page', () {
       final s = _src('lib/features/muse/nodes/node_list.dart');
-      expect(s, contains('final cardsA = !embedded;'));
+      // 1.39.0 等价改：经典主题（flight = false）下仍是 cardsA = !embedded；飞行仪表台有自己的节点行
+      expect(s, contains('final cardsA = !embedded && !flight;'));
       expect(s, isNot(contains("('layout', '布局")));
     });
   });

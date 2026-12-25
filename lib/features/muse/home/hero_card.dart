@@ -319,21 +319,7 @@ class MuseUptimeText extends HookWidget {
   @override
   Widget build(BuildContext context) {
     debugBuilds++;
-    final tick = useState(0);
-    // 1.6.1 省电: tick only while the page is on screen (another tab mutes its tickers) and the
-    // app is in the foreground; coming back shows the right time at once.
-    final visible = TickerMode.of(context);
-    final life = useAppLifecycleState();
-    final active = visible && (life == null || life == AppLifecycleState.resumed);
-    useEffect(() {
-      if (!active) return null;
-      debugActiveTimers++;
-      final timer = Timer.periodic(const Duration(seconds: 1), (_) => tick.value++);
-      return () {
-        timer.cancel();
-        debugActiveTimers--;
-      };
-    }, [since, active]);
+    _useMuseUptimeTick(context, since);
     // 1.20.1: its own repaint layer — a tick repaints this text only, not the card around it
     final text = museFormatDuration(DateTime.now().difference(since));
     final f = flaps;
@@ -619,3 +605,22 @@ Widget museMaybeTooltip(String? message, Widget child) => message == null ? chil
 
 /// 1.18.0 P3: the node-name sweep stops after this even if the core never answers.
 const museSwitchSweepTimeout = Duration(seconds: 10);
+
+/// 已连接时长的每秒计时（1.39.0 起经典与飞行仪表台首页共用这一个计时器，两者不会同时在屏上）。
+/// 1.6.1 省电: tick only while the page is on screen (another tab mutes its tickers) and the
+/// app is in the foreground; coming back shows the right time at once.
+void _useMuseUptimeTick(BuildContext context, DateTime since) {
+  final tick = useState(0);
+  final visible = TickerMode.of(context);
+  final life = useAppLifecycleState();
+  final active = visible && (life == null || life == AppLifecycleState.resumed);
+  useEffect(() {
+    if (!active) return null;
+    MuseUptimeText.debugActiveTimers++;
+    final timer = Timer.periodic(const Duration(seconds: 1), (_) => tick.value++);
+    return () {
+      timer.cancel();
+      MuseUptimeText.debugActiveTimers--;
+    };
+  }, [since, active]);
+}

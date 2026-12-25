@@ -39,11 +39,23 @@ class MuseAppearancePage extends HookConsumerWidget {
         padding: museSettingsPagePadding(context),
         children: [
           // 1.20.1 首页风格; 1.20.3: + 经典（原「首页样式」一行），无说明句、无勾
-          const MuseSection(header: '首页风格', children: [MuseHomeLookPicker()]),
+          // 1.39.0：首页风格只换经典主题的首页；飞行仪表台有自己的首页，选项仍在、切回经典即生效
+          MuseSection(
+            header: '首页风格',
+            footer: ref.watch(museUiThemeProvider) == MuseUiTheme.flight ? '飞行仪表台主题用仪表台首页；这里的选择在切回经典主题后生效。' : null,
+            children: const [MuseHomeLookPicker()],
+          ),
           // 1.25.0 配色：浅色 / 纯黑 / 暖纸
           const MuseSection(header: '配色', children: [MuseColorChoicePicker()]),
           // 主题色紧跟配色；暖纸用自带配色，主题色不生效，整块不显示
-          const MuseSection(key: ValueKey('appearance_accent'), header: '主题色', children: [MuseAccentPicker()]),
+          MuseSection(
+            key: const ValueKey('appearance_accent'),
+            header: '主题色',
+            footer: ref.watch(museUiThemeProvider) == MuseUiTheme.flight ? '飞行仪表台用自带配色（颜色只表示状态）；主题色在切回经典主题后生效。' : null,
+            children: const [MuseAccentPicker()],
+          ),
+          // 1.39.0 主题风格：经典 / 飞行仪表台（与配色独立）。放在主题色之后，经典主题下外观页上半部分与 1.38 相同
+          const MuseSection(header: '主题风格', children: [MuseUiThemePicker()]),
           // 1.10.0: the platform rows that used to be groups on the 设置 home page
           // 1.20.3：Android「通知与图标」搬到 设置 › 隐私与通知
           if (windows ?? PlatformUtils.isWindows) MuseWindowsWindowSection(advancedOpen: windowAdvancedOpen),

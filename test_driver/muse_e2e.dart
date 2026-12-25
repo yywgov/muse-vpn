@@ -19,6 +19,7 @@ import 'package:hiddify/core/model/environment.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/preferences/preferences_provider.dart';
 import 'package:hiddify/features/muse/data/crash_recorder.dart';
+import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/core/router/bottom_sheets/bottom_sheets_notifier.dart';
 import 'package:hiddify/core/router/go_router/go_router_notifier.dart';
 import 'package:hiddify/core/theme/app_theme_mode.dart';
@@ -95,6 +96,10 @@ Future<String> _handler(String? message) async {
           nav.popUntil((route) => route is! PopupRoute);
         }
         return 'ok:${navs.length}';
+      case 'ui':
+        // 1.39.0：切换外观 › 主题风格（classic 经典 / flight 飞行仪表台），与深浅色独立
+        await _c().read(MusePrefs.uiTheme.notifier).update(arg);
+        return 'ok:${_c().read(MusePrefs.uiTheme)}';
       case 'prefs':
         await _c().read(Preferences.keepAliveGuideShown.notifier).update(true);
         return 'ok';

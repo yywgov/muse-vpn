@@ -20,6 +20,7 @@ import 'package:hiddify/features/muse/widget/muse_theme_reveal.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 import 'package:hiddify/features/muse/settings/color_choice_picker.dart' show museColorChoiceProvider;
+import 'package:hiddify/features/muse/settings/ui_theme_picker.dart' show museUiThemeProvider;
 import 'package:accessibility_tools/accessibility_tools.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -106,7 +107,9 @@ class App extends HookConsumerWidget with WidgetsBindingObserver, PresLogger {
     // 1.11.0: 配色风格 is fixed to 忠实 and text follows the system font size (a saved 配色风格 /
     // 文字缩放 from an older version is ignored, never applied)
     museApplyColorStyle(museDefaultColorStyle);
-    final theme = AppTheme(themeMode, locale.preferredFontFamily, style: themeStyle, fontFallback: locale.preferredFontFallback);
+    // 1.39.0 外观 › 主题风格（经典 / 飞行仪表台）：与配色独立，切换即时生效
+    final ui = ref.watch(museUiThemeProvider);
+    final theme = AppTheme(themeMode, locale.preferredFontFamily, style: themeStyle, fontFallback: locale.preferredFontFallback, ui: ui);
     final activeBreakpoint = Breakpoint(context).activeBreakpoint;
 
     ref.listen(foregroundProfilesUpdateNotifierProvider, (_, _) {});

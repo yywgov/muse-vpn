@@ -6,6 +6,7 @@ import 'package:hiddify/core/utils/preferences_utils.dart';
 import 'package:hiddify/features/muse/logic/core_kind.dart';
 import 'package:hiddify/features/muse/logic/latency_cache.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart';
 
 abstract final class MusePrefs {
   // ---- 测速
@@ -52,6 +53,8 @@ abstract final class MusePrefs {
   /// 1.19.0 P5 外观 › 主题：auto（默认，按深浅色）/ light / black / terminal / paper
   static final themeStyle = PreferencesNotifier.create<String, String>("muse_theme_style", "auto");
   static final privacyMask = PreferencesNotifier.create<bool, bool>("muse_privacy_mask", false);
+  /// 1.39.0 外观 › 主题风格：classic（经典，默认）/ flight（飞行仪表台）；与配色（浅 / 深）互相独立
+  static final uiTheme = PreferencesNotifier.create<String, String>(museUiThemeKey, museUiThemeDefault);
 
   /// 节假日云朵小彩蛋
   static final holidayClouds = PreferencesNotifier.create<bool, bool>("muse_holiday_clouds", true);

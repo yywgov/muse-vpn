@@ -92,6 +92,8 @@ const museSettingEntries = <MuseSettingEntry>[
   MuseSettingEntry('主题', MuseSettingPage.appearance, keywords: ['浅色', '深色', '纯黑', '暖纸', '配色', '皮肤']),
   // 1.20.3：深浅色、纯黑、主题合成「配色」一组；旧名字的条目放在前面，搜旧名先出旧名
   MuseSettingEntry('配色', MuseSettingPage.appearance, keywords: ['深浅色', '深色模式', '浅色模式', '纯黑', '黑色', 'OLED', '省电', 'AMOLED', '主题', '暖纸', '皮肤']),
+  // 1.39.0：主题风格（经典 / 飞行仪表台），与配色独立
+  MuseSettingEntry('主题风格', MuseSettingPage.appearance, keywords: ['飞行仪表台', '仪表台', '仪表', '经典', '换主题', '皮肤', '风格', '界面']),
   // 1.20.3：首页样式（新首页 / 经典首页）并入首页风格，「经典」是第四张
   MuseSettingEntry('首页风格', MuseSettingPage.appearance, keywords: ['细线', '航图', '地图', '留白', '数字', '经典', '风格', '首页外观', '密度', '大字时长', '首页样式', '经典首页', '旧首页']),
   MuseSettingEntry('首页样式', MuseSettingPage.appearance, keywords: ['新首页', '经典首页', '旧首页', '路由图', '弧线图', '地图', '首页', '首页风格']),

@@ -6,6 +6,7 @@ import 'package:hiddify/core/theme/theme_extensions.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 
@@ -32,7 +33,10 @@ SystemUiOverlayStyle museSystemOverlayStyle(Brightness themeBrightness) {
 const museLightScrim = Color(0x33000000);
 
 class AppTheme {
-  AppTheme(this.mode, this.fontFamily, {this.blackWhenSystemDark = false, this.style = MuseThemeStyle.auto, this.fontFallback});
+  AppTheme(this.mode, this.fontFamily, {this.blackWhenSystemDark = false, this.style = MuseThemeStyle.auto, this.fontFallback, this.ui = MuseUiTheme.classic});
+
+  /// 1.39.0 外观 › 主题风格（经典 / 飞行仪表台），与深浅色独立
+  final MuseUiTheme ui;
 
   /// 1.19.2: families tried after [fontFamily] glyph by glyph (Windows: the bundled Emoji face for
   /// flags, which the system font draws as letters)
@@ -60,6 +64,8 @@ class AppTheme {
   /// 1.6.1: the Material 3 colour scheme seeded by 主题色 in the chosen 配色风格 (纯黑 lowers the
   /// dark surfaces). Material You wallpaper colours are ignored on purpose.
   ColorScheme scheme(Brightness brightness) {
+    // 1.39.0：飞行仪表台用自带的浅 / 深配色（主题色、纯黑不参与）
+    if (ui == MuseUiTheme.flight) return museFlightScheme(brightness);
     return museSeededScheme(
       seed: seed,
       brightness: brightness,
@@ -78,12 +84,12 @@ class AppTheme {
   /// (or switching back to a style used before) does not rebuild the theme. The schemes
   /// themselves are cached by museSeededScheme; the few combinations (seeds × styles ×
   /// brightness × 纯黑) keep this small.
-  static final _themes = <(ColorScheme, String, String?), ThemeData>{};
+  static final _themes = <(ColorScheme, String, String?, MuseUiTheme), ThemeData>{};
 
   /// How many ThemeData were actually built (tests).
   static int debugThemeBuilds = 0;
 
-  ThemeData _cached(ColorScheme s) => _themes.putIfAbsent((s, fontFamily, fontFallback?.join(',')), () {
+  ThemeData _cached(ColorScheme s) => _themes.putIfAbsent((s, fontFamily, fontFallback?.join(','), ui), () {
     debugThemeBuilds++;
     final t = _theme(s);
     // 1.37.0 排版：主题里所有字样式的数字都用等宽字形（延迟、网速、时长跳动时不左右晃）
@@ -191,7 +197,8 @@ class AppTheme {
       fontFamily: _family,
       fontFamilyFallback: fontFallback,
       pageTransitionsTheme: _transitions,
-      extensions: const <ThemeExtension<dynamic>>{ConnectionButtonTheme.light},
+      // 1.39.0：飞行仪表台的令牌挂在主题上，页面按有无它换样式（经典主题没有它，界面不变）
+      extensions: <ThemeExtension<dynamic>>{ConnectionButtonTheme.light, if (ui == MuseUiTheme.flight) MuseFlight.forBrightness(s.brightness)},
     );
   }
 

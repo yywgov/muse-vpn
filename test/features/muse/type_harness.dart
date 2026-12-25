@@ -36,6 +36,7 @@ import 'package:hiddify/features/muse/logic/core_kind.dart';
 import 'package:hiddify/features/muse/logic/exit_check.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart';
 import 'package:hiddify/features/muse/widget/muse_common.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/overview/profiles_notifier.dart';
 import 'package:hiddify/gen/translations.g.dart';
@@ -101,8 +102,13 @@ class _History extends MuseSpeedHistory {
 }
 
 class _Profiles extends ProfilesNotifier {
+  _Profiles([this.list]);
+
+  /// 1.39.0：测试给的订阅列表；null = 下面的两个默认订阅
+  final List<ProfileEntity>? list;
+
   @override
-  Stream<List<ProfileEntity>> build() => Stream.value([
+  Stream<List<ProfileEntity>> build() => Stream.value(list ?? [
     ProfileEntity.remote(id: 'p0', active: true, name: '一个名字非常长的机场订阅（备用线路 · 每月 200 GB）', url: 'https://sub.example.com/p0', lastUpdate: DateTime(2026, 10)),
     ProfileEntity.remote(id: 'p1', active: false, name: '订阅 1', url: 'https://sub.example.com/p1', lastUpdate: DateTime(2026, 10)),
   ]);
@@ -167,10 +173,11 @@ Future<void> museTypeLoadFonts() async {
 ProviderContainer? _live;
 
 /// 装上 [page]（[tab] = 外壳里选中的一级页），按 [env] 设简繁、深浅、字号与窗口。
-Future<void> museTypePump(WidgetTester t, MuseTypeEnv env, int tab, Widget page) async {
+/// 1.39.0：[ui] = 主题风格（默认经典，原有调用不变）。
+Future<void> museTypePump(WidgetTester t, MuseTypeEnv env, int tab, Widget page, {MuseUiTheme ui = MuseUiTheme.classic, Map<String, Object> prefs = const {}, List<ProfileEntity>? profiles}) async {
   await t.runAsync(museTypeLoadFonts);
   MuseZh.debugSet(hant: env.hant);
-  SharedPreferences.setMockInitialValues({'muse_node_sort': 'delay', 'muse_motion': 'off'});
+  SharedPreferences.setMockInitialValues({'muse_node_sort': 'delay', 'muse_motion': 'off', if (ui != MuseUiTheme.classic) museUiThemeKey: ui.key, ...prefs});
   final sp = await SharedPreferences.getInstance();
   final history = MuseRequestHistory();
   for (var i = 0; i < 12; i++) {
@@ -192,7 +199,7 @@ Future<void> museTypePump(WidgetTester t, MuseTypeEnv env, int tab, Widget page)
       museNodeGroupProvider.overrideWithValue(AsyncData(museTypeGroup())),
       museConnectedSinceProvider.overrideWith((ref) async => null),
       museEngineVersionProvider.overrideWith((ref) async => null),
-      profilesNotifierProvider.overrideWith(_Profiles.new),
+      profilesNotifierProvider.overrideWith(() => _Profiles(profiles)),
       museSubInfoProvider.overrideWithValue(SubscriptionInfo(upload: 1, download: 2, total: 120 << 30, expire: DateTime(2027))),
       museSpeedHistoryProvider.overrideWith(_History.new),
       museExitProvider.overrideWith((ref) => _Exit()),
@@ -217,7 +224,7 @@ Future<void> museTypePump(WidgetTester t, MuseTypeEnv env, int tab, Widget page)
   addTearDown(t.view.reset);
   addTearDown(t.platformDispatcher.clearTextScaleFactorTestValue);
   addTearDown(() => MuseZh.debugSet(hant: false));
-  final theme = AppTheme(env.dark ? AppThemeMode.dark : AppThemeMode.light, AppLocale.zhCn.preferredFontFamily, fontFallback: const ['Emoji']);
+  final theme = AppTheme(env.dark ? AppThemeMode.dark : AppThemeMode.light, AppLocale.zhCn.preferredFontFamily, fontFallback: const ['Emoji'], ui: ui);
   await t.pumpWidget(
     UncontrolledProviderScope(
       container: c,

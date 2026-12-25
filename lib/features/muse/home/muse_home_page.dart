@@ -73,6 +73,9 @@ import 'package:hiddify/features/muse/widget/muse_split_flap.dart';
 import 'package:hiddify/features/muse/widget/signal_arrow.dart';
 import 'package:hiddify/features/profile/overview/profiles_notifier.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_board.dart';
+import 'package:hiddify/features/muse/widget/flight_parts.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart';
+import 'package:hiddify/features/muse/logic/latency_cache.dart' show MuseDelayView, MuseDelayKind, museDelayView;
 import 'package:hiddify/features/muse/widget/muse_sheet.dart';
 import 'package:hiddify/features/muse/widget/muse_skeleton.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_color.dart';
@@ -95,6 +98,7 @@ part 'departure_board.dart';
 part 'hero_card.dart';
 part 'tile_grid.dart';
 part 'tile_extras.dart';
+part 'flight_home.dart';
 
 /// Content width from which the node list is shown as a right-hand column.
 const museHomeSideListWidth = 1000.0;
@@ -156,6 +160,10 @@ class MuseHomePage extends HookConsumerWidget {
     // 1.19.1 A4 / A6: a computer window gets the desk layout. 1.19.2: no big 「穿云」 title on any
     // window or phone (the side bar's brand row and the window's title bar already say it) — the top
     // is one 48 high tool row (subscription · nodes, and 编辑首页) in its place.
+    // 1.39.0 主题风格「飞行仪表台」：手机与电脑都是仪表台首页（宽窗口居中一列）；没有订阅 / 读取中仍走原来的空状态
+    if (MuseFlight.of(context) != null && hasProfile == true) {
+      return const MuseScaffold(large: true, title: Constants.appName, showAppBar: false, body: MuseFlightHome());
+    }
     final desk = museDeskWide(context) && hasProfile == true;
     // 1.24.0：手机 / 窄窗的首页 = 航图 + 底部连接条（电脑双栏不变）；1.25.0 经典首页已删
     // 1.35.0：底部「当前节点」浮条删去（与出发板「节点」行重复，且压住下方卡片）；连接键回到出发板

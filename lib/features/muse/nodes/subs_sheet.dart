@@ -27,6 +27,8 @@ import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_home.dart';
 import 'package:hiddify/features/muse/widget/muse_tokens_shape.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart';
+import 'package:hiddify/features/muse/nodes/flight_subs.dart';
 import 'package:hiddify/features/profile/add/add_profile_modal.dart' show museAddFromClipboard, museAddByQr, museAddFromFile;
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/notifier/profile_notifier.dart';
@@ -96,7 +98,7 @@ Future<void> _showSubsSheet(BuildContext context, {GlobalKey? anchor}) {
       showDragHandle: true,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: MuseTheme.of(context).bgBottom,
+      backgroundColor: MuseFlight.of(context)?.sheet ?? MuseTheme.of(context).bgBottom,
       constraints: BoxConstraints(maxHeight: h * 0.85),
       builder: (c) {
         _museSubsRoute = ModalRoute.of(c);
@@ -118,7 +120,7 @@ Future<void> _showSubsSheet(BuildContext context, {GlobalKey? anchor}) {
       return Dialog(
       alignment: Alignment.topLeft,
       insetPadding: EdgeInsets.only(left: at.dx, top: at.dy, right: MuseSpace.s24, bottom: MuseSpace.s24),
-      backgroundColor: MuseTheme.of(c).bgBottom,
+      backgroundColor: MuseFlight.of(c)?.sheet ?? MuseTheme.of(c).bgBottom,
       shape: MuseShape.of(MuseHomeA.radiusCard),
       clipBehavior: Clip.antiAlias,
       child: ConstrainedBox(
@@ -204,6 +206,8 @@ class MuseSubsPanel extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // 1.39.0 主题风格「飞行仪表台」：仪表台样式的订阅弹层（同样的操作）
+    if (MuseFlight.of(context) != null) return const MuseFlightSubsPanel();
     final mt = MuseTheme.of(context);
     final profiles = ref.watch(profilesNotifierProvider).valueOrNull ?? const <ProfileEntity>[];
     final byId = {for (final p in profiles) p.id: p};

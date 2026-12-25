@@ -8,6 +8,7 @@ import 'package:hiddify/features/muse/home/home_data.dart';
 import 'package:hiddify/features/muse/nodes/node_list.dart';
 import 'package:hiddify/features/muse/nodes/subs_sheet.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
+import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 class MuseNodesPage extends ConsumerWidget {
@@ -20,12 +21,15 @@ class MuseNodesPage extends ConsumerWidget {
     }
     // 1.11.0: the A 双列卡片 layout uses the full width (more columns on a wide window)
     // 1.20.1：标题与搜索 / 测速 / ⋯ 在同一行（由列表画）
-    return const MuseScaffold(
+    const list = MuseNodeList(listKey: ValueKey('home_node_list'), title: '节点', subSwitcher: true);
+    // 1.39.0 飞行仪表台：页面底是舞台（顶部微紫提亮的线性渐变），列表在阅读面上
+    final f = MuseFlight.of(context);
+    return MuseScaffold(
       large: true,
       showAppBar: false,
       title: '节点',
       // key kept for the e2e driver's scroll steps
-      body: MuseNodeList(listKey: ValueKey('home_node_list'), title: '节点', subSwitcher: true),
+      body: f == null ? list : DecoratedBox(key: const ValueKey('flight_nodes'), decoration: BoxDecoration(gradient: f.stage), child: list),
     );
   }
 }

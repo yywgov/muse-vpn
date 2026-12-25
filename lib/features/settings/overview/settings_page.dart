@@ -15,6 +15,8 @@
 // Old names still find their new place through search (logic/settings_index.dart); every
 // preference keeps its storage key.
 
+import 'package:hiddify/features/muse/settings/ui_theme_picker.dart' show museUiThemeProvider;
+import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart' show MuseUiTheme;
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
@@ -256,7 +258,8 @@ class SettingsPage extends HookConsumerWidget {
                   leading: const MuseIconBadge(Icons.palette_outlined),
                   title: '外观',
                   // 1.25.0 打磨：与其他行一样写成「名称：值」
-                  subtitle: '配色：${colors.title} · 首页：${museHomeChoiceTitle(ref)}',
+                  // 1.39.0：飞行仪表台时写主题名（经典主题照旧写首页风格）
+                  subtitle: ref.watch(museUiThemeProvider) == MuseUiTheme.flight ? '主题：${MuseUiTheme.flight.title} · 配色：${colors.title}' : '配色：${colors.title} · 首页：${museHomeChoiceTitle(ref)}',
                   subtitleMaxLines: 1,
                   chevron: true,
                   onTap: () => musePushPage(context, const MuseAppearancePage()),
