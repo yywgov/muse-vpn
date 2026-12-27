@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:gap/gap.dart';
+import 'package:hiddify/core/localization/zh_hant.dart' show museZh;
 import 'package:go_router/go_router.dart';
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/features/route_rules/notifier/rule_notifier.dart';
@@ -36,6 +37,7 @@ class RulePage extends HookConsumerWidget {
                   if (context.mounted) context.pop();
                 }
               : null,
+          tooltip: museZh('保存'),
           icon: const Icon(Icons.check_outlined),
         ),
         const Gap(8),

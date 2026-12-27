@@ -2,6 +2,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:gap/gap.dart';
+import 'package:hiddify/core/localization/zh_hant.dart' show museZh;
 import 'package:hiddify/core/localization/translations.dart';
 import 'package:hiddify/core/router/dialog/dialog_notifier.dart';
 import 'package:hiddify/features/route_rules/notifier/generic_list_notifier.dart';
@@ -46,6 +47,7 @@ class GenericListPage extends HookConsumerWidget {
                       );
                   if (result == true) ref.read(provider.notifier).reset();
                 },
+          tooltip: museZh('清空列表'),
           icon: const Icon(Icons.clear_all_outlined),
         ),
         const Gap(8),
@@ -96,7 +98,7 @@ class GenericListTile extends ConsumerWidget {
         pauseOnBounce: const Duration(seconds: 2),
         pauseBetween: const Duration(seconds: 2),
       ),
-      trailing: IconButton(onPressed: onRemove, icon: const Icon(Icons.remove_outlined)),
+      trailing: IconButton(onPressed: onRemove, tooltip: museZh('移除'), icon: const Icon(Icons.remove_outlined)),
     );
   }
 }
