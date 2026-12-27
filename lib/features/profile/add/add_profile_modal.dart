@@ -211,6 +211,7 @@ class AddProfileManual extends HookConsumerWidget {
               children: [
                 Expanded(child: Text(t.common.manually, style: theme.textTheme.headlineMedium)),
                 IconButton(
+                  tooltip: museZh('关闭'),
                   icon: const Icon(Icons.close_outlined),
                   onPressed: () => ref.read(addProfilePageNotifierProvider.notifier).goOptions(),
                 ),

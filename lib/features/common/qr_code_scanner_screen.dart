@@ -481,6 +481,7 @@ class QrCodeScannerDialog extends ConsumerWidget {
                 ),
                 margin: const EdgeInsets.all(8),
                 child: IconButton(
+                  tooltip: museZh('关闭'),
                   onPressed: () => context.pop(),
                   icon: Icon(Icons.close, color: Theme.of(context).colorScheme.onPrimaryContainer),
                   splashRadius: 24,
