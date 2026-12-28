@@ -331,6 +331,7 @@ class AppListPage extends HookConsumerWidget with PresLogger {
                   ],
                   builder: (context, toggle) => IconButton(
                     key: const ValueKey('app_list_menu'),
+                    tooltip: museZh('更多'),
                     onPressed: toggle,
                     icon: const Icon(Icons.more_vert_outlined),
                   ),
@@ -340,6 +341,7 @@ class AppListPage extends HookConsumerWidget with PresLogger {
             ),
       floatingActionButton: showScrollToTop.value
           ? FloatingActionButton(
+              tooltip: museZh('回到顶部'),
               onPressed: () =>
                   scrollController.animateTo(0.0, duration: museDuration(context, MuseMotion.scroll), curve: MuseMotion.curve),
               child: const Icon(Icons.keyboard_arrow_up_outlined),
