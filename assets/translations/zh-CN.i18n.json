@@ -438,7 +438,8 @@
         "tunImplementations": {
           "mixed": "混合",
           "system": "系统",
-          "gvisor": "gVisor"
+          "gvisor": "gVisor",
+          "mips": "MIPS"
         },
         "mixedPort": "混合端口",
         "tproxyPort": "透明代理端口",

@@ -7,6 +7,8 @@ import 'package:hiddify/features/muse/logic/rules_tools.dart';
 import 'package:hiddify/features/muse/logic/rule_set_update.dart';
 import 'package:hiddify/features/muse/logic/quick_rules.dart';
 import 'package:hiddify/features/muse/data/muse_health.dart';
+import 'package:hiddify/features/muse/logic/compat_profile.dart' show museEffectiveCoreKind;
+import 'package:hiddify/features/muse/logic/core_kind.dart';
 import 'package:hiddify/features/muse/data/quick_rules_provider.dart';
 import 'package:dartx/dartx.dart';
 import 'package:fpdart/fpdart.dart';
@@ -167,7 +169,8 @@ abstract class ConfigOptions {
     TunImplementation.gvisor, // 穿云: mixed/system stack breaks traffic on Android (bind forwarder: operation not permitted)
     mapFrom: TunImplementation.values.byName,
     mapTo: (value) => value.name,
-    overrideValue: TunImplementation.gvisor, // fixed: no traffic on Android with the other stacks
+    // 标准内核 (sing-box) stays on gVisor; 兼容内核 (mihomo) gets mips when the config is built
+    overrideValue: TunImplementation.gvisor,
   );
 
   static final mtu = PreferencesNotifier.create<int, int>("mtu", 9000);
@@ -497,6 +500,9 @@ abstract class ConfigOptions {
     // 穿云 Windows: 系统代理 by default; TUN only while running as administrator (wintun),
     // otherwise it falls back to 系统代理 instead of failing to start.
     final android = PlatformUtils.isAndroid;
+    // 穿云 1.41.0: 兼容内核 (mihomo) uses its mips TUN stack (upstream default; faster and does not
+    // fail on Android's fd TUN like mixed); 标准内核 (sing-box) keeps gVisor.
+    final coreKind = museEffectiveCoreKind(desktop: PlatformUtils.isDesktop, savedKey: ref.watch(MusePrefs.coreKind));
     final chosenMode = android ? ServiceMode.tun : ref.watch(serviceMode);
     final mode = (PlatformUtils.isWindows || PlatformUtils.isMacOS) && chosenMode == ServiceMode.tun && !WindowsAdmin.isElevated
         ? ServiceMode.systemProxy
@@ -532,7 +538,7 @@ abstract class ConfigOptions {
       enableTproxyPort: ref.watch(enableTproxyPort),
       enableDirectPort: ref.watch(enableDirectPort),
       enableRedirectPort: ref.watch(enableRedirectPort),
-      tunImplementation: TunImplementation.gvisor, // 穿云: always gVisor (other stacks pass no traffic on Android)
+      tunImplementation: coreKind == MuseCoreKind.compat ? TunImplementation.mips : TunImplementation.gvisor,
       mtu: ref.watch(mtu),
       strictRoute: ref.watch(strictRoute),
       connectionTestUrl: ref.watch(connectionTestUrl),
