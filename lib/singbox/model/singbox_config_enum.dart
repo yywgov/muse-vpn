@@ -117,12 +117,14 @@ enum DomainStrategy {
 enum TunImplementation {
   mixed,
   system,
-  gvisor;
+  gvisor,
+  mips;
 
   String present(Translations t) => switch (this) {
     mixed => t.pages.settings.inbound.tunImplementations.mixed,
     system => t.pages.settings.inbound.tunImplementations.system,
     gvisor => t.pages.settings.inbound.tunImplementations.gvisor,
+    mips => t.pages.settings.inbound.tunImplementations.mips,
   };
 }
 
