@@ -4,7 +4,7 @@
 
 穿云各版本的改动（新在前）。完整说明见 [Releases](https://github.com/yywgov/muse-vpn/releases)。
 
-### 1.41.0 - 2026-12-29
+### 1.41.0 - 2026-12-30
 
 - 无障碍与悬停提示：手动添加面板与扫码页的关闭按钮、路由规则页的清空 / 移除 / 保存按钮、应用列表页的菜单与回顶按钮补 tooltip / 读屏文字（museZh，简繁都有）
 - 测试：v1410_a11y_test；zh_hant golden 补新文案
