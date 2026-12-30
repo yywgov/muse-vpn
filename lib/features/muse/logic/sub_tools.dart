@@ -22,6 +22,8 @@ enum MuseSubFormat {
 const _linkSchemes = [
   'vless://', 'vmess://', 'trojan://', 'ss://', 'ssr://', 'hysteria://', 'hysteria2://', 'hy2://',
   'tuic://', 'wireguard://', 'wg://', 'socks://', 'socks5://', 'http://', 'https://', 'anytls://', 'ssh://', 'naive+https://',
+  // 1.42.0
+  'snell://', 'awg://', 'mieru://', 'phttp://', 'phttps://',
 ];
 
 bool _looksLikeLinks(String s) {

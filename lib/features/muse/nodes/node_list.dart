@@ -23,6 +23,7 @@ import 'package:hiddify/features/muse/data/port_override.dart';
 import 'dart:async';
 import 'dart:math' as math;
 import 'package:hiddify/features/muse/nodes/auto_region_chip.dart';
+import 'package:hiddify/features/muse/nodes/category_exit_row.dart';
 import 'package:hiddify/features/muse/home/auto_fastest.dart' show museAutoFastestTag;
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
@@ -202,10 +203,16 @@ class MuseNodeList extends HookConsumerWidget {
       if (!embedded && nodeTotal > 1) ('select', '多选', Icons.checklist_outlined, null),
       if (group != null && group.selected.isNotEmpty) ('locate', '滚动到当前节点', Icons.my_location_outlined, null),
       if (!embedded && hasProfile) ('add', '手动添加节点', Icons.add_outlined, null), // 1.14.0 R21: a node of one's own (覆写)
+      if (flight && nodeTotal > 0) ('category', '按类别选出口', Icons.alt_route_outlined, null), // 1.42.0：飞行仪表台放菜单里（不挤筛选片）
       if (!embedded) ('settings', '节点设置', Icons.tune_outlined, null),
     ];
     Future<void> onMore(String v) async {
       switch (v) {
+        case 'category':
+          await museShowCategoryExits(context, [
+            for (final e in group?.items ?? const <OutboundInfo>[])
+              if (!e.isGroup) (tag: e.tag, name: shownName(e), region: regionOf(e), delay: museFreshDelay(e, since)),
+          ]);
         case 'filter':
           final raw = await _museNodeChoice<String>(context, '筛选', [
             ('node_filter_all', '', '全部', nodeFilter.isNone),
@@ -860,6 +867,11 @@ class MuseNodeList extends HookConsumerWidget {
               child: MuseAutoRegionRow(regions: [for (final e in nodes) regionOf(e)]),
             ),
           );
+        }
+        // 1.42.0: 按流量类别选出口（AI / 流媒体 / 游戏 / 国内）；飞行仪表台在「⋯」菜单里
+        if (!embedded && !flight) {
+          final cands = [for (final e in nodes) (tag: e.tag, name: shownName(e), region: regionOf(e), delay: museFreshDelay(e, since))];
+          modeHost.add(Padding(padding: EdgeInsets.symmetric(horizontal: margin), child: MuseCategoryExitRow(candidates: cands)));
         }
       } else if (groups.isNotEmpty && modes.isEmpty) {
         children.add(section(null, groups, asList: true));

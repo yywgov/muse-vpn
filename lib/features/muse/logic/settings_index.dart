@@ -149,6 +149,8 @@ const museSettingEntries = <MuseSettingEntry>[
   MuseSettingEntry('已屏蔽的网站', MuseSettingPage.routing, keywords: ['屏蔽', '拦截', '取消屏蔽', '连接', '我的规则']),
   MuseSettingEntry('远程规则集', MuseSettingPage.routing, keywords: ['规则订阅', 'rule-set', '规则来源']),
   MuseSettingEntry('规则测试', MuseSettingPage.routing, keywords: ['匹配', '走哪条', '命中']),
+  MuseSettingEntry('场景', MuseSettingPage.routing, keywords: ['一键切换', '在家', '公司', '模式组合']),
+  MuseSettingEntry('走线追踪', MuseSettingPage.routing, keywords: ['追踪', '首字节', 'DNS 耗时', '出口节点']),
   // 1.20.3：挪到 网络 › DNS
   MuseSettingEntry('自定义 hosts', MuseSettingPage.network, keywords: ['hosts', '域名解析', 'DNS']),
   MuseSettingEntry('导入 / 导出 / 粘贴规则', MuseSettingPage.routing, keywords: ['Clash', 'Surge', '规则', '⋯']),

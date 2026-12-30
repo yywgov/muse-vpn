@@ -128,11 +128,25 @@ void main() {
   group('节点链接列表 / Base64 订阅', () {
     final list = allLinks.join('\n');
     test('一行一条：原样交给内核', () {
+      // 1.42.0：socks5:// 要改写成内核认的 socks://（账号原样），所以这里用不含 socks5 的列表看「原样」
+      final plain = allLinks.where((l) => l != socks).join('\n');
+      final r = museRescueImport(plain);
+      expect(r.ok, isTrue);
+      expect(r.imported, allLinks.length - 1);
+      expect(r.changed, isFalse);
+      expect(r.format, MuseSubFormat.links);
+    });
+
+    test('1.42.0：含 socks5:// 时改写为 socks://，账号保留，其余原样', () {
       final r = museRescueImport(list);
       expect(r.ok, isTrue);
       expect(r.imported, allLinks.length);
-      expect(r.changed, isFalse);
-      expect(r.format, MuseSubFormat.links);
+      expect(r.changed, isTrue);
+      expect(r.body, contains('socks://user:pass@socks.example.com:1080#Socks'));
+      expect(r.body, isNot(contains('socks5://')));
+      for (final l in allLinks.where((l) => l != socks)) {
+        expect(r.body, contains(l));
+      }
     });
 
     for (final (name, enc) in [
@@ -150,7 +164,7 @@ void main() {
     }
 
     test('Base64 里全是好节点：原样交给内核（兼容内核也能直接读）', () {
-      final enc = b64(list);
+      final enc = b64(allLinks.where((l) => l != socks).join('\n')); // 1.42.0：socks5 会被改写，见上
       final r = museRescueImport(enc);
       expect(r.body, enc);
       expect(r.format, MuseSubFormat.base64);

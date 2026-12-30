@@ -15,6 +15,7 @@
 // Old names still find their new place through search (logic/settings_index.dart); every
 // preference keeps its storage key.
 
+import 'package:hiddify/features/muse/desktop/page_keys.dart';
 import 'package:hiddify/features/muse/settings/ui_theme_picker.dart' show museUiThemeProvider;
 import 'package:hiddify/features/muse/widget/muse_tokens_flight.dart' show MuseUiTheme;
 import 'package:flutter/material.dart' hide Text;
@@ -165,6 +166,8 @@ class SettingsPage extends HookConsumerWidget {
       if (picked != null && context.mounted) openEntry(picked);
     }
 
+    // 1.42.0：电脑版 Ctrl/Command + K
+    ref.listen(museSettingsSearchRequest, (_, _) => search());
     final profiles = ref.watch(profilesNotifierProvider).valueOrNull ?? const <ProfileEntity>[];
     final activeSub = ref.watch(museActiveProfileNameProvider)?.trim() ?? '';
 

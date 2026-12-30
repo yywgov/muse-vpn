@@ -105,7 +105,26 @@ String? museImportUrl(String raw) {
 /// 认得的节点链接协议（长的写在前面，ssr 在 ss 前、hysteria2 在 hysteria 前）
 const museNodeSchemes = [
   'vmess', 'vless', 'trojan', 'ssr', 'ss', 'hysteria2', 'hysteria', 'hy2', 'tuic', 'anytls', 'socks5', 'socks', 'wireguard', 'wg', 'ssh', 'naive+https', 'naive+quic',
+  // 1.42.0：内核（ray2sing）也认这些：Snell（v1–v6）、AmneziaWG、Mieru、带账号的 HTTP / HTTPS 代理（phttp / phttps）
+  'snell', 'awg', 'mieru', 'phttps', 'phttp',
 ];
+
+/// 1.42.0：带账号的 HTTP(S) 代理（http://用户:密码@主机:端口，无路径、无查询）写成内核认的 phttp(s)://，
+/// 用户名和密码原样保留；不是这种形状（例如订阅地址）返回 null。
+String? museHttpProxyLink(String line) {
+  final m = RegExp(r'^(https?)://([^\s/@:?#]+):([^\s/@?#]*)@(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9.\-]+):(\d{1,5})/?(#.*)?$', caseSensitive: false).firstMatch(line.trim());
+  if (m == null) return null;
+  return 'p${m[1]!.toLowerCase()}://${m[2]}:${m[3]}@${m[4]}:${m[5]}${m[6] ?? ''}';
+}
+
+/// 1.42.0：交给内核前的写法统一：socks5:// → socks://（内核只认 socks://，默认就是 SOCKS5，用户名密码原样）。
+String museNormalizeNodeLink(String link) {
+  final i = link.indexOf('://');
+  if (i <= 0) return link;
+  final scheme = link.substring(0, i).toLowerCase();
+  if (scheme == 'socks5') return 'socks${link.substring(i)}';
+  return link;
+}
 
 final _linkRe = RegExp('(?<![A-Za-z0-9+.-])(?:${museNodeSchemes.map(RegExp.escape).join('|')})://[^\\s"\'<>`]+', caseSensitive: false);
 
@@ -118,6 +137,11 @@ List<String> museExtractNodeLinks(String text) {
   final out = <String>[];
   for (final raw in text.split('\n')) {
     final line = raw.trim();
+    final hp = museHttpProxyLink(line);
+    if (hp != null) {
+      if (seen.add(hp)) out.add(hp);
+      continue;
+    }
     final whole = _lineLink(line);
     if (whole != null) {
       if (seen.add(whole)) out.add(whole);
@@ -379,7 +403,7 @@ int _flowCount(String s) => RegExp(r'\{[^{}]*\btype\s*:').allMatches(s).length;
 // ---------------------------------------------------------------- JSON 配置
 
 const _jsonGroupTypes = {'selector', 'urltest', 'direct', 'block', 'dns', 'loadbalance'};
-const _jsonNeedServer = {'shadowsocks', 'vmess', 'vless', 'trojan', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'socks', 'http', 'shadowtls', 'ssh', 'naive', 'shadowsocksr'};
+const _jsonNeedServer = {'snell', 'shadowsocks', 'vmess', 'vless', 'trojan', 'hysteria', 'hysteria2', 'tuic', 'anytls', 'socks', 'http', 'shadowtls', 'ssh', 'naive', 'shadowsocksr'};
 
 String? _jsonOutboundProblem(Object? o) {
   if (o is! Map) return '不是节点';
@@ -470,18 +494,21 @@ MuseImportResult _json(String s, Object j, {required bool changed}) {
 bool _headerLine(String l) => ((l.startsWith('#') || l.startsWith('//')) && l.contains(':')) || l.startsWith('STATUS=');
 
 MuseImportResult _links(List<String> links, {required bool changed, MuseSubFormat format = MuseSubFormat.links, List<String> header = const [], String? original}) {
+  var dirty = changed;
   final skipped = <MuseSkippedNode>[];
   final good = <String>[];
   for (final l in links) {
     final p = museLinkProblem(l);
     if (p == null) {
-      good.add(l);
+      final n = museNormalizeNodeLink(l);
+      if (n != l) dirty = true;
+      good.add(n);
     } else {
       skipped.add(MuseSkippedNode(museLinkName(l), p));
     }
   }
   if (good.isEmpty) return MuseImportResult.fail(MuseImportText.allBad(links.length, skipped), format: format, skipped: skipped);
-  if (!changed && skipped.isEmpty && original != null) return MuseImportResult(format: format, body: original, imported: good.length);
+  if (!dirty && skipped.isEmpty && original != null) return MuseImportResult(format: format, body: original, imported: good.length);
   return MuseImportResult(format: format, body: [...header, ...good].join('\n'), imported: good.length, skipped: skipped, changed: true);
 }
 

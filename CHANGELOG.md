@@ -4,6 +4,22 @@
 
 穿云各版本的改动（新在前）。完整说明见 [Releases](https://github.com/yywgov/muse-vpn/releases)。
 
+### 1.42.0 - 2026-12-30
+
+- 按流量类别选出口：节点页「按类别选出口」，AI（含 Google 全家）/ 流媒体 / 游戏 / 国内 四类各自选「跟随规则」或一个地区（国内另有直连）；选地区时挑该地区延迟最低的节点并固定，用内核已有的指定节点（muse-node-rules）实现，排在用户手动指定节点之后；补上 1.37「Google 只能跟随当前节点」的局限（logic/category_exit.dart、nodes/category_exit_row.dart）
+- 内核限制（muse-core 不改）：内核只认指定某个节点，没有「某地区内自动最快」的独立分组，所挑节点失效时需在该类里重挑
+- 走线追踪：设置 › 分流规则 › 工具 › 走线追踪，输入一个网址，手动跑一次：DNS 耗时 → 命中规则（指定节点 / 类别出口 / 规则）→ 策略 → 出口 → 首字节（logic/route_trace.dart、settings/route_trace_page.dart）
+- 场景：设置 › 分流规则 › 工具 › 场景，把分流模式、类别出口、远程 DNS、去广告、自动最快范围、Gemini 专用分流存成一套，手动一键切换，提示里可撤销；不监听 Wi‑Fi（logic/scenes.dart、settings/scenes_page.dart）
+- 补协议导入：snell://（v1–v6）、awg://、mieru://、phttp(s):// 链接；socks5:// 改写为内核认的 socks://（用户名密码原样）；带账号的 http://用户:密码@主机:端口 按 HTTP 代理节点导入（不再当成订阅地址）；sing-box JSON 的 snell 节点检查服务器与端口
+- 电脑版：Ctrl（Mac ⌘）+ 1–3 切页，Ctrl/⌘ + K 打开设置搜索（desktop/page_keys.dart，仅窗口内）
+- 测试：v1420_category_exit_test、v1420_trace_test、v1420_scene_test、v1420_proto_test、v1420_keys_test
+
+#### 1.42.0（繁體）
+
+- 依流量類別選出口：節點頁「依類別選出口」，AI（含 Google 全家）/ 串流 / 遊戲 / 國內 四類各自選「跟隨規則」或一個地區（國內另有直連）；選地區時挑該地區延遲最低的節點並固定
+- 走線追蹤、場景一鍵切換、補協議匯入（snell / awg / mieru / 帶帳號 HTTP 代理，socks5 改寫為 socks）
+- 電腦版：Ctrl（Mac ⌘）+ 1–3 切頁，Ctrl/⌘ + K 開啟設定搜尋
+
 ### 1.41.0 - 2026-12-30
 
 - 无障碍与悬停提示：手动添加面板与扫码页的关闭按钮、路由规则页的清空 / 移除 / 保存按钮、应用列表页的菜单与回顶按钮补 tooltip / 读屏文字（museZh，简繁都有）

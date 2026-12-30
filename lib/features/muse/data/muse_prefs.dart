@@ -129,6 +129,12 @@ abstract final class MusePrefs {
   /// "package_name": [...], "outbound": tag}
   static final nodeRules = PreferencesNotifier.create<String, String>("muse_node_rules", "[]");
 
+  /// 1.42.0: 按流量类别选出口（logic/category_exit.dart），JSON {"ai": {"region": "US", "node": tag}, …}；空 = 都跟随规则
+  static final categoryExits = PreferencesNotifier.create<String, String>("muse_category_exits", "{}");
+
+  /// 1.42.0: 场景（logic/scenes.dart），JSON 列表
+  static final scenes = PreferencesNotifier.create<String, String>("muse_scenes", "[]");
+
   // ---- 订阅
   /// subscription download user agent (logic/sub_tools.dart museUserAgents)
   static final subUserAgent = PreferencesNotifier.create<String, String>("muse_sub_user_agent", "auto");

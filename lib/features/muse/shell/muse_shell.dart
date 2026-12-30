@@ -11,6 +11,8 @@ import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/core/model/constants.dart';
 import 'package:hiddify/core/router/adaptive_layout/shell_route_action.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
+import 'package:hiddify/features/muse/desktop/page_keys.dart';
+import 'package:hiddify/utils/platform_utils.dart';
 import 'package:hiddify/features/muse/glass/muse_glass.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
@@ -130,7 +132,18 @@ class MuseShellFrame extends ConsumerWidget {
     final expanded = form == MuseNavForm.sidebar && ref.watch(MusePrefs.sidebarExpanded);
     final selectedExtra = extras.where((e) => location.startsWith(e.path)).firstOrNull;
     final maxWidth = index == 0 && selectedExtra == null ? desktopHomeMaxWidth : desktopContentMaxWidth;
-    return Material(
+    // 1.42.0：电脑版 Ctrl/Command + 1–3 切页、Ctrl/Command + K 打开设置搜索（窗口内，不注册全局热键）
+    final keys = museDesktopPageKeys(
+      tabCount: museShellActions.length,
+      mac: PlatformUtils.isMacOS,
+      onTab: onTap,
+      onSearch: () {
+        onTap(museShellActions.length - 1);
+        // 等设置页挂上再请求（从别的页按时，设置页下一帧才建好）
+        WidgetsBinding.instance.addPostFrameCallback((_) => ref.read(museSettingsSearchRequest.notifier).state++);
+      },
+    );
+    return CallbackShortcuts(bindings: keys, child: Material(
       color: MuseSurface.page.color(scheme),
       child: Scaffold(
         backgroundColor: MuseSurface.page.color(scheme),
@@ -171,7 +184,7 @@ class MuseShellFrame extends ConsumerWidget {
           ],
         ),
       ),
-    );
+    ));
   }
 }
 

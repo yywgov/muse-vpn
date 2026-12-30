@@ -221,6 +221,24 @@ class MuseRoutingPage extends HookConsumerWidget {
                 chevron: true,
                 onTap: () => musePushPage(context, const MuseRuleTesterPage()),
               ),
+              // 1.42.0：场景一键切换（手动）
+              MuseTile(
+                key: const ValueKey('routing_scenes'),
+                leading: const Icon(Icons.layers_outlined),
+                title: '场景',
+                subtitle: '把分流、出口、DNS、去广告存成一套，一键切换',
+                chevron: true,
+                onTap: () => musePushPage(context, const MuseScenesPage()),
+              ),
+              // 1.42.0：单个网址走线追踪（手动）
+              MuseTile(
+                key: const ValueKey('routing_trace'),
+                leading: const Icon(Icons.route_outlined),
+                title: '走线追踪',
+                subtitle: '一个网址的 DNS 耗时、命中规则、出口节点和首字节',
+                chevron: true,
+                onTap: () => musePushPage(context, const MuseRouteTracePage()),
+              ),
             ],
           ),
         ],
