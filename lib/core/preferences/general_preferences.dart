@@ -10,7 +10,7 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// 1.5.0: tiles hidden until the user shows them (logic/home_tiles.dart keys).
 /// 1.6.0 C4: the 1.6.0 dashboard cards start hidden too (编辑首页 adds them)
-const museDefaultHiddenTiles = 'adblock,services,groups,connections,lanip,memory,takeover';
+const museDefaultHiddenTiles = 'services,groups,connections,lanip,memory,takeover';
 
 abstract class Preferences {
   // 穿云: no first-run intro (region is fixed to cn, language to 简体中文)
@@ -37,8 +37,8 @@ abstract class Preferences {
   // 穿云 1.2.5: 首页 node order — delay (按延迟) / original (订阅顺序) / region (按地区)
   static final museNodeSort = PreferencesNotifier.create<String, String>("muse_node_sort", "delay");
 
-  // 穿云 1.2.8: 去广告 温和 (gentle) / 强力 (strong)
-  static final museAdBlockLevel = PreferencesNotifier.create<String, String>("muse_ad_block_level", "gentle");
+  // 穿云 1.2.8: 去广告 温和 (gentle) / 强力 (strong) — 1.44.0 removed; "muse_ad_block_level" is deleted by
+  // MuseRemovedAdBlockV144Migration
 
   // 穿云 1.2.8: hide 「剩余流量 / 到期 / 官网 / 套餐」 lines that subscriptions list as nodes
   // 1.3.0: always on, the toggle is gone
@@ -50,7 +50,7 @@ abstract class Preferences {
 
   // 穿云 1.3.0: 首页 dashboard tiles — order and hidden ones (comma lists, logic/home_tiles.dart)
   static final museHomeTileOrder = PreferencesNotifier.create<String, String>("muse_home_tile_order", "");
-  // 1.5.0: 去广告 is hidden by default (rarely changed; it stays in 设置); a saved choice is kept
+  // 1.5.0: some tiles are hidden by default; a saved choice is kept (1.44.0: the 去广告 tile is gone)
   static final museHomeTilesHidden = PreferencesNotifier.create<String, String>(
     "muse_home_tiles_hidden",
     museDefaultHiddenTiles,

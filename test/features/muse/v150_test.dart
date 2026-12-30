@@ -199,10 +199,10 @@ void main() {
     });
   });
 
-  group('#121 去广告 tile', () {
-    test('hidden by default', () {
-      expect(museParseHiddenTiles(museDefaultHiddenTiles), {MuseHomeTile.adBlock, ...museNewTiles16}); // 1.6.0: the new cards too
-      expect(museVisibleTiles(museParseTileOrder(''), museParseHiddenTiles(museDefaultHiddenTiles), hasData: (_) => true), isNot(contains(MuseHomeTile.adBlock)));
+  group('#121 默认隐藏的磁贴', () {
+    test('hidden by default (1.44.0: 去广告 tile removed)', () {
+      expect(museParseHiddenTiles(museDefaultHiddenTiles), {...museNewTiles16}); // 1.6.0: the new cards
+      expect(museDefaultHiddenTiles, isNot(contains('adblock')));
     });
   });
 

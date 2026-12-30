@@ -505,37 +505,32 @@ Future<String> shellHttp(String host, {String target = '', int wait = 8, bool v6
   return '${r.stdout}'.trim();
 }
 
-/// 1.37.0 手动 e2e 新增三步：
-///  1. 去广告：广告域名被拦截（shell 拿不到回应，节点上也没出现）、正常域名放行（拿到回应，节点上出现）；
+/// 1.37.0 手动 e2e 新增三步（1.44.0：去广告移除，第 1 步改为核对规则里没有广告列表 + 正常域名放行）：
+///  1. 交给内核的规则里没有广告列表（category-ads / blockAds:gentle）；正常域名放行（拿到回应，节点上出现）；
 ///  2. Gemini 规则：交给内核的规则里 Google 全家走代理、QUIC（UDP 443）拦截、Google IPv6 网段拦截，排在其他规则前；
 ///     Google 的 IPv6 地址从隧道里连不到节点；
 ///  3. 经代理真实连一次 Gemini（节点就地回应 gemini.google.com 的数据流），核对应用计数与节点计数一致、目标出现在节点上。
-Future<Map<String, Object?>> adAndGemini() async {
+Future<Map<String, Object?>> routeAndGemini() async {
   final r = <String, Object?>{};
   try {
     if ((await status())['running'] != true) {
       await cmd('connect');
       await waitRunning(true, seconds: 60);
     }
-    // 1. 去广告（默认温和档）
-    const ads = ['googleads.g.doubleclick.net', 'pagead2.googlesyndication.com', 'mobads.baidu.com'];
+    // 1. 去广告已移除（1.44.0，用户要求）：交给内核的规则里没有广告列表；正常域名放行
+    final route = jsonDecode(await cmd('routeRules')) as Map<String, dynamic>;
+    final routeJs = jsonEncode(route);
+    if (routeJs.contains('category-ads') || routeJs.contains('blockAds:gentle')) failures.add('route: ad-block rules are still sent to the core');
     var before = await nodeCountersSafe();
-    final adReplies = <String, String>{for (final h in ads) h: await shellHttp(h, wait: 6)};
     final okReply = await shellHttp('www.example.com', wait: 12);
     var after = await nodeCountersSafe();
     final seen = newHosts(before, after);
-    r['adReplies'] = adReplies;
     r['normalReply'] = okReply;
-    r['adSeenAtNodes'] = seen.toList();
-    for (final h in ads) {
-      if (adReplies[h]!.contains('HTTP/1.')) failures.add('adblock: $h was answered (should be blocked): ${adReplies[h]}');
-      if (seen.any((s) => s.contains(h))) failures.add('adblock: $h reached a node (should be blocked)');
-    }
-    if (!okReply.contains('e2e ok')) failures.add('adblock: www.example.com was not let through: $okReply');
-    if (!seen.contains('http:www.example.com')) failures.add('adblock: www.example.com did not reach a node (seen: $seen)');
+    r['seenAtNodes'] = seen.toList();
+    if (!okReply.contains('e2e ok')) failures.add('route: www.example.com was not let through: $okReply');
+    if (!seen.contains('http:www.example.com')) failures.add('route: www.example.com did not reach a node (seen: $seen)');
 
     // 2. Gemini 规则（交给内核的那一份）
-    final route = jsonDecode(await cmd('routeRules')) as Map<String, dynamic>;
     final rules = [for (final x in (route['rules'] as List? ?? const [])) x as Map<String, dynamic>];
     int at(String name) => rules.indexWhere((x) => x['name'] == name);
     String js(int i) => i < 0 ? '' : jsonEncode(rules[i]);
@@ -576,7 +571,7 @@ Future<Map<String, Object?>> adAndGemini() async {
     if (!gSeen.contains('http:gemini.google.com')) failures.add('gemini: gemini.google.com did not go through a node (seen: $gSeen)');
   } catch (e) {
     r['error'] = '$e';
-    failures.add('adblock / gemini: $e');
+    failures.add('route / gemini: $e');
   }
   return r;
 }
@@ -772,8 +767,9 @@ Future<void> main() async {
     results['stale-bg-core'] = await staleBgCoreThenTapHomeConnect();
     // 1.13.0: 小组件 / 快捷开关 / 开机自启 and 连 → 断 → 再连
     results['launch-paths'] = await launchPaths();
-    // 1.37.0：去广告拦截 / 放行、Gemini 规则（走代理、QUIC 与 IPv6 拦截）、经代理真实连接并核对节点计数
-    results['adblock-gemini'] = await adAndGemini();
+    // 1.37.0：Gemini 规则（走代理、QUIC 与 IPv6 拦截）、经代理真实连接并核对节点计数
+    // 1.44.0：去广告移除（用户要求），第 1 步改为核对规则里没有广告列表 + 正常域名放行
+    results['route-gemini'] = await routeAndGemini();
     // 1.35.2 #11：弱网（丢包、断网恢复、切节点中途、Wi‑Fi ↔ 移动网络）
     if (weakNetEnabled) results['weak-network'] = await weakNetwork();
   }

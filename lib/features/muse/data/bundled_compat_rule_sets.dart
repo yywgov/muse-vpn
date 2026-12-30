@@ -4,7 +4,8 @@
 // is older than the update interval (5 days) it is refreshed in the background, as usual.
 //
 // Only the lists the default rules use and that exist in the .mrs data are shipped (about 0.6 MB):
-// geosite-cn / geoip-cn (内置「国内直连」, region cn) and geosite-category-ads-all (内置「去广告」).
+// geosite-cn / geoip-cn (内置「国内直连」, region cn). 1.44.0：去广告移除，geosite-category-ads-all 不再随包、
+// 本机旧文件安装时删掉。
 // Part of 穿云 (GPLv3).
 
 import 'dart:io';
@@ -13,7 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
 
 /// Bundled lists (assets/rule-sets-compat/`name`.mrs).
-const museCompatBundledRuleSets = ['geosite-cn', 'geoip-cn', 'geosite-category-ads-all'];
+const museCompatBundledRuleSets = ['geosite-cn', 'geoip-cn'];
 
 /// When the bundled copies were taken. A copy is written with this time so 兼容内核 sees its real
 /// age (and refreshes it in the background once it is older than the interval), and an app update
@@ -32,6 +33,11 @@ const _compatHome = 'mihomo';
 Future<int> museInstallBundledCompatRuleSets(String workingDir, {AssetBundle? bundle}) async {
   final b = bundle ?? rootBundle;
   var copied = 0;
+  // 1.44.0：去广告移除，旧的广告列表从本机删掉
+  try {
+    final old = File(museCompatRuleSetPath(workingDir, 'geosite-category-ads-all'));
+    if (old.existsSync()) old.deleteSync();
+  } catch (_) {}
   for (final name in museCompatBundledRuleSets) {
     try {
       final file = File(museCompatRuleSetPath(workingDir, name));

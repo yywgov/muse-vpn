@@ -44,6 +44,9 @@ abstract final class MusePrefs {
   static final pureBlackFollowSystem = PreferencesNotifier.create<bool, bool>("muse_pure_black_follow", false);
   /// 1.16.0 B8: 敏感页（节点详情、订阅链接、二维码、备份导出）禁截屏并在最近任务里隐藏内容
   static final secureSensitive = PreferencesNotifier.create<bool, bool>("muse_secure_sensitive", true);
+
+  /// 1.44.0：经典主题首页的「航线」地球卡片（卡片右上 × 关掉，设置 › 外观 › 首页卡片 再打开）
+  static final globeCard = PreferencesNotifier.create<bool, bool>("muse_globe_card", true);
   /// 1.18.0 P6 动效：auto（跟随系统：移除动画 → 关闭，Android 省电模式 → 精简）/ standard / reduced / off
   static final motionLevel = PreferencesNotifier.create<String, String>("muse_motion_level", "auto");
   /// 1.19.0 外观 › 首页样式：new（新首页：路由弧线图）/ classic（经典首页，即 1.18 的首页）

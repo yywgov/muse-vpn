@@ -13,14 +13,13 @@ import 'dart:typed_data';
 
 import 'package:hiddify/hiddifycore/generated/v2/config/route_rule.pb.dart';
 
-/// hiddify-geo 的规则集（去广告 / 恶意 / 钓鱼 / 挖矿、按地区直连）。
+/// hiddify-geo 的规则集（恶意 / 钓鱼 / 挖矿、按地区直连；1.44.0 去广告移除）。
 const museHiddifyGeoBase = 'https://raw.githubusercontent.com/hiddify/hiddify-geo/rule-set';
 
 /// sing-geosite（分流预设用的 geosite 列表）。
 const museSingGeositeBase = 'https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/';
 
 const _blockLists = {
-  'geosite-category-ads-all',
   'geosite-malware',
   'geosite-phishing',
   'geosite-cryptominers',

@@ -1,5 +1,5 @@
-// 穿云 1.9.0 #14: 兼容内核's default lists ship with the app (国内直连 geosite-cn / geoip-cn, 去广告
-// geosite-category-ads-all) and are put where 兼容内核 looks before the first connect, so it needs
+// 穿云 1.9.0 #14: 兼容内核's default lists ship with the app (国内直连 geosite-cn / geoip-cn; 1.44.0 起去广告
+// geosite-category-ads-all 不再随包) and are put where 兼容内核 looks before the first connect, so it needs
 // no download; it refreshes them in the background as usual once they are older than 5 days. Only
 // the lists the default rules use are shipped; a list 兼容内核 downloaded since is never replaced.
 import 'dart:io';
@@ -40,7 +40,8 @@ void main() {
 
   test('the shipped lists are exactly what the default rules map to (provider names)', () {
     final rules = File('lib/features/route_rules/notifier/rules_notifier.dart').readAsStringSync();
-    expect(rules, contains('geosite-category-ads-all.srs'));
+    // 1.44.0：去广告移除，广告列表不再随包、默认规则也不再引用
+    expect(rules, isNot(contains('geosite-category-ads-all.srs')));
     expect(rules, contains('geosite-{region}.srs'));
     expect(rules, contains('geoip-{region}.srs'));
     expect(museCompatRuleSetPath('/w', 'geosite-cn'), p.join('/w', 'data', 'mihomo', 'ruleset', 'muse-geosite-cn.mrs'));
@@ -48,7 +49,12 @@ void main() {
 
   test('installed where 兼容内核 looks, dated by the bundle (refreshed in the background later)', () async {
     final bundle = _DiskBundle();
-    expect(await museInstallBundledCompatRuleSets(dir.path, bundle: bundle), 3);
+    // 1.44.0：只剩国内直连两份（去广告列表移除）；旧版装过的广告列表会被删掉
+    final ads = File(museCompatRuleSetPath(dir.path, 'geosite-category-ads-all'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('old ads');
+    expect(await museInstallBundledCompatRuleSets(dir.path, bundle: bundle), 2);
+    expect(ads.existsSync(), isFalse);
     for (final n in museCompatBundledRuleSets) {
       final f = File(museCompatRuleSetPath(dir.path, n));
       expect(f.readAsBytesSync(), File('assets/rule-sets-compat/$n.mrs').readAsBytesSync());
@@ -67,7 +73,7 @@ void main() {
       ..writeAsStringSync('downloaded');
     final ip = File(museCompatRuleSetPath(dir.path, 'geoip-cn'))..writeAsStringSync('old');
     ip.setLastModifiedSync(museCompatRuleSetsSnapshot.subtract(const Duration(days: 30)));
-    expect(await museInstallBundledCompatRuleSets(dir.path, bundle: _DiskBundle()), 2);
+    expect(await museInstallBundledCompatRuleSets(dir.path, bundle: _DiskBundle()), 1);
     expect(cn.readAsStringSync(), 'downloaded');
     expect(ip.readAsBytesSync(), File('assets/rule-sets-compat/geoip-cn.mrs').readAsBytesSync());
   });

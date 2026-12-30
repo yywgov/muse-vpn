@@ -7,7 +7,7 @@
 //   2. Google 自有的 IPv6 网段拦截 → 应用回落到 IPv4（出口只有一个 IPv4 地址被 Google 定位）；
 //   3. Google 全家域名（安卓上加 Gemini / Google / Play 服务 / Play 商店四个包）→ 代理，禁止直连；
 //      走代理的域名由远端 DNS 解析（内核按出站选 DNS，这是 sing-box 的标准行为）。
-// 广告档里本来要拦的 Google 广告域名（adservice.google.com 等）在第 3 条之前单独拦，去广告不受影响。
+// 1.44.0：去广告移除，原来在第 3 条之前单独拦 Google 广告域名的一条也去掉。
 // Part of 穿云 (GPLv3).
 
 import 'package:hiddify/features/app_based_routing/model/per_app_proxy_mode.dart';
@@ -69,7 +69,6 @@ const museGoogleIpv6Cidrs = [
 const museGeminiRuleName = 'muse:gemini';
 const museGeminiQuicRuleName = 'muse:gemini:quic';
 const museGeminiIpv6RuleName = 'muse:gemini:ipv6';
-const museGeminiAdsRuleName = 'muse:gemini:ads';
 
 /// [host] 是否落在 Google 全家域名里。
 bool museIsGeminiHost(String host) {
@@ -77,19 +76,14 @@ bool museIsGeminiHost(String host) {
   return museGeminiDomains.any((d) => h == d || h.endsWith('.$d'));
 }
 
-/// Google 全家后缀下、本来要被去广告拦掉的域名（例如 adservice.google.com），要排在代理规则前面单独拦。
-List<String> museGeminiAdOverlap(Iterable<String> adDomains) => [for (final d in adDomains) if (museIsGeminiHost(d)) d];
-
 /// 把 Gemini 专用分流插在局域网、屏蔽域名、出口检测之后、其他规则之前。[on] = 设置里「Gemini 专用分流」；
-/// [android] 时代理规则带上 4 个包名；[adDomains] = 当前去广告档要拦的域名（与 Google 全家重叠的会先拦）。
-List<Rule> museApplyGeminiRule(List<Rule> rules, {required bool on, bool android = false, List<String> adDomains = const []}) {
+/// [android] 时代理规则带上 4 个包名。1.44.0：去广告移除，不再在这里单独拦 Google 的广告域名。
+List<Rule> museApplyGeminiRule(List<Rule> rules, {required bool on, bool android = false}) {
   final rest = rules.where((r) => !r.name.startsWith(museGeminiRuleName)).toList();
   if (!on) return rest.length == rules.length ? rules : _order(rest);
-  final ads = museGeminiAdOverlap(adDomains);
   final add = <Rule>[
     Rule(name: museGeminiQuicRuleName, enabled: true, outbound: Outbound.block, network: Network.udp, portRanges: const ['443'], domainSuffixes: museGeminiDomains),
     Rule(name: museGeminiIpv6RuleName, enabled: true, outbound: Outbound.block, ipCidrs: museGoogleIpv6Cidrs),
-    if (ads.isNotEmpty) Rule(name: museGeminiAdsRuleName, enabled: true, outbound: Outbound.block, domainSuffixes: ads),
     Rule(name: museGeminiRuleName, enabled: true, outbound: Outbound.proxy, domainSuffixes: museGeminiDomains),
     if (android) Rule(name: '$museGeminiRuleName:apps', enabled: true, outbound: Outbound.proxy, packageNames: museGeminiPackages),
   ];

@@ -154,10 +154,8 @@ void main() {
         'lib/features/muse/logic/gemini_route.dart',
         'lib/features/muse/logic/gemini_diag.dart',
         'lib/features/muse/logic/gemini_pick.dart',
-        'lib/features/muse/logic/ad_test.dart',
         'lib/features/muse/data/gemini_service.dart',
         'lib/features/muse/settings/diagnose_services.dart',
-        'lib/features/muse/settings/ad_test_sheet.dart',
         'lib/features/muse/nodes/node_avail.dart',
       ]) {
         final s = File(p).readAsStringSync();

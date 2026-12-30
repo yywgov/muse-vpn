@@ -1,11 +1,10 @@
-// 穿云 1.42.0 - 设置 › 分流规则 › 场景：把当前的分流模式、按类别选出口、远程 DNS、去广告、自动最快范围、
+// 穿云 1.42.0 - 设置 › 分流规则 › 场景：把当前的分流模式、按类别选出口、远程 DNS、自动最快范围、
 // Gemini 专用分流存成场景；点一个场景就把这些设置全部换过去（手动，提示里能撤销）。逻辑见 logic/scenes.dart。
 // Part of 穿云 (GPLv3).
 
 import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
-import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/muse/logic/scenes.dart';
 import 'package:hiddify/features/muse/model/route_mode.dart';
@@ -22,7 +21,6 @@ MuseScene museCurrentScene(WidgetRef ref, [String name = '当前']) => MuseScene
   routeMode: ref.read(ConfigOptions.museRouteMode).key,
   categoryExits: ref.read(MusePrefs.categoryExits),
   remoteDns: ref.read(ConfigOptions.remoteDnsAddress),
-  adBlock: ref.read(Preferences.museAdBlockLevel),
   autoRegion: ref.read(MusePrefs.autoRegion),
   geminiRoute: ref.read(MusePrefs.geminiRoute),
 );
@@ -33,7 +31,6 @@ Future<void> museApplyScene(WidgetRef ref, MuseScene s) async {
   if (cur.routeMode != s.routeMode) await ref.read(ConfigOptions.museRouteMode.notifier).update(MuseRouteMode.fromKey(s.routeMode));
   if (cur.categoryExits != s.categoryExits) await ref.read(MusePrefs.categoryExits.notifier).update(s.categoryExits);
   if (s.remoteDns.isNotEmpty && cur.remoteDns != s.remoteDns) await ref.read(ConfigOptions.remoteDnsAddress.notifier).update(s.remoteDns);
-  if (cur.adBlock != s.adBlock) await ref.read(Preferences.museAdBlockLevel.notifier).update(s.adBlock);
   if (cur.autoRegion != s.autoRegion) await ref.read(MusePrefs.autoRegion.notifier).update(s.autoRegion);
   if (cur.geminiRoute != s.geminiRoute) await ref.read(MusePrefs.geminiRoute.notifier).update(s.geminiRoute);
 }
@@ -48,7 +45,6 @@ class MuseScenesPage extends ConsumerWidget {
     ref.watch(ConfigOptions.museRouteMode);
     ref.watch(MusePrefs.categoryExits);
     ref.watch(ConfigOptions.remoteDnsAddress);
-    ref.watch(Preferences.museAdBlockLevel);
     ref.watch(MusePrefs.autoRegion);
     ref.watch(MusePrefs.geminiRoute);
     final current = museCurrentScene(ref);
@@ -61,7 +57,7 @@ class MuseScenesPage extends ConsumerWidget {
           Padding(
             padding: EdgeInsets.symmetric(horizontal: MuseSpace.page(context), vertical: MuseSpace.s8),
             child: Text(
-              '场景记下：分流模式、按类别选出口、远程 DNS、去广告、自动最快范围、Gemini 专用分流。点一个场景就全部换过去；只在你点了才切换，不会自己切。',
+              '场景记下：分流模式、按类别选出口、远程 DNS、自动最快范围、Gemini 专用分流。点一个场景就全部换过去；只在你点了才切换，不会自己切。',
               style: MuseType.caption(context).copyWith(color: mt.text2),
             ),
           ),

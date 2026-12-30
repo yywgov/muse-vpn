@@ -9,7 +9,6 @@ import 'package:hiddify/features/muse/logic/exit_asn.dart';
 import 'package:hiddify/features/muse/logic/exit_race.dart';
 import 'package:hiddify/features/muse/logic/gemini_pick.dart';
 import 'package:hiddify/features/muse/logic/gemini_route.dart';
-import 'package:hiddify/features/muse/logic/node_prefs.dart';
 import 'package:hiddify/features/muse/logic/rules_tools.dart';
 import 'package:hiddify/features/muse/logic/svc_avail.dart';
 import 'package:hiddify/hiddifycore/generated/v2/config/route_rule.pb.dart';
@@ -98,14 +97,10 @@ void main() {
       }
     });
 
-    test('去广告要拦的 Google 广告域名在代理规则前面单独拦（去广告不受影响）', () {
-      final out = museApplyGeminiRule(_base(), on: true, adDomains: museGentleAdDomains);
-      final ads = out.firstWhere((r) => r.name == museGeminiAdsRuleName);
-      expect(ads.outbound, Outbound.block);
-      expect(ads.domainSuffixes, contains('adservice.google.com'));
-      expect(out.indexOf(ads), lessThan(out.indexWhere((r) => r.name == museGeminiRuleName)));
-      expect(museRuleFor(out, 'adservice.google.com')?.outbound, Outbound.block);
-      expect(museRuleFor(museApplyGeminiRule(_base(), on: true), 'adservice.google.com')?.outbound, Outbound.proxy);
+    test('1.44.0 去广告移除：Gemini 规则里不再单独拦 Google 广告域名，adservice.google.com 跟 Google 全家走代理', () {
+      final out = museApplyGeminiRule(_base(), on: true);
+      expect(out.any((r) => r.name == 'muse:gemini:ads'), isFalse);
+      expect(museRuleFor(out, 'adservice.google.com')?.outbound, Outbound.proxy);
     });
   });
 

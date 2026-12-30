@@ -36,41 +36,15 @@ void main() {
       expect(museSpeedText(1024, 2048), '↓2.0 KB/s ↑1.0 KB/s');
     });
   });
-  group('去广告 温和 / 强力', () {
-    List<Rule> fresh({bool adsOn = true}) => [
-      for (final b in BuiltinRule.values) b.rule..enabled = b != BuiltinRule.blockAds || adsOn,
-    ];
-    test('默认温和', () {
-      expect(MuseAdBlockLevel.fromKey(''), MuseAdBlockLevel.gentle);
-      expect(MuseAdBlockLevel.fromKey('strong'), MuseAdBlockLevel.strong);
-    });
-    test('强力 keeps the full ad rule-set', () {
-      final out = museApplyAdBlockLevel(fresh(), MuseAdBlockLevel.strong);
-      expect(out.where((r) => r.ruleSets.any((s) => s.contains('category-ads'))), hasLength(1));
-    });
-    test('温和 drops the big list, keeps malware / phishing, adds a domain rule', () {
-      final rules = fresh();
-      final out = museApplyAdBlockLevel(rules, MuseAdBlockLevel.gentle);
-      expect(out.any((r) => r.ruleSets.any((s) => s.contains('category-ads'))), isFalse);
-      final ads = out.firstWhere((r) => r.name == 'builtin:blockAds');
-      expect(ads.ruleSets.any((s) => s.contains('malware')), isTrue);
-      final gentle = out.firstWhere((r) => r.name == 'builtin:blockAds:gentle');
-      expect(gentle.outbound, Outbound.block);
-      expect(gentle.enabled, isTrue);
-      expect(gentle.listOrder, ads.listOrder);
-      expect(gentle.domainSuffixes, contains('doubleclick.net'));
-      expect(out.indexOf(gentle), out.indexOf(ads) + 1);
-      // the user's list itself is not changed
-      expect(rules.firstWhere((r) => r.name == 'builtin:blockAds').ruleSets.any((s) => s.contains('category-ads')), isTrue);
-    });
-    test('温和 follows the user switch', () {
-      final out = museApplyAdBlockLevel(fresh(adsOn: false), MuseAdBlockLevel.gentle);
-      expect(out.firstWhere((r) => r.name == 'builtin:blockAds:gentle').enabled, isFalse);
-    });
-    test('温和 never lists domains apps need', () {
-      for (final d in ['apple.com', 'google.com', 'qq.com', 'weixin.qq.com', 'taobao.com', 'alipay.com', 'baidu.com']) {
-        expect(museGentleAdDomains, isNot(contains(d)));
-      }
+  // 1.44.0：去广告移除（用户要求）——内置「拦截有害网站」不含广告列表，只拦恶意 / 钓鱼 / 挖矿
+  group('去广告移除（1.44.0）', () {
+    test('内置规则不含广告列表，恶意 / 钓鱼 / 挖矿还在', () {
+      final r = BuiltinRule.blockAds.rule;
+      expect(r.ruleSets.any((s) => s.contains('category-ads')), isFalse);
+      expect(r.ruleSets.any((s) => s.contains('malware')), isTrue);
+      expect(r.ruleSets.any((s) => s.contains('phishing')), isTrue);
+      expect(r.ruleSets.any((s) => s.contains('cryptominers')), isTrue);
+      expect(r.outbound, Outbound.block);
     });
   });
 

@@ -10,7 +10,7 @@ enum MuseHomeTile {
   remaining('remaining', '剩余流量'),
   expiry('expiry', '到期'),
   exit('exit', '出口 IP'),
-  adBlock('adblock', '去广告'),
+  // 1.44.0：「去广告」小块随功能移除；存过的 adblock 键读时丢掉（museParseTileOrder / museParseHiddenTiles）
   // 1.6.0 C4: dashboard cards (hidden by default; added from 编辑首页)
   services('services', '服务状态'),
   groups('groups', '分组'),
@@ -198,12 +198,16 @@ String museSpeedText(int bytesPerSecond) {
   return '$n ${units[i]}';
 }
 
+/// 1.44.0：测试用的「现在」（只给到期天数用；为 null 时就是 DateTime.now()）。截图测试固定它，
+/// 「到期 N 天」不再随运行日期变，golden 才能逐日稳定。正式运行从不设置。
+DateTime Function()? museDebugNow;
+
 /// 1.20.2: the day count the UI shows for an expiry, the same on 首页「到期」 and in the 订阅 sheet:
 /// calendar days from today to the expiry date (the date shown under it), 0 on the day itself and
 /// once expired. Before, 首页 floored hours (28) while the sheet rounded up (29) for the same plan.
 /// Use [museDaysLeft] for thresholds.
 int museDaysShown(DateTime expire, {DateTime? now}) {
-  final at = now ?? DateTime.now();
+  final at = now ?? museDebugNow?.call() ?? DateTime.now();
   if (!expire.isAfter(at)) return 0;
   final e = expire.toLocal();
   final n = at.toLocal();
@@ -212,6 +216,6 @@ int museDaysShown(DateTime expire, {DateTime? now}) {
 
 /// Days left until [expire] (0 on the last day, negative once expired).
 int museDaysLeft(DateTime expire, {DateTime? now}) {
-  final at = now ?? DateTime.now();
+  final at = now ?? museDebugNow?.call() ?? DateTime.now();
   return expire.difference(at).inHours ~/ 24;
 }

@@ -54,7 +54,7 @@ Future<ProviderContainer> _pump(WidgetTester tester, Widget page, Map<String, Ob
 const _oldTitles = <(String, String)>[
   ('外观', ''), ('深浅色', ''), ('纯黑', ''), ('主题', ''), ('配色', ''), ('首页风格', ''), ('首页样式', ''), ('主题色', ''),
   ('自定义主题色', ''), ('隐私', ''), ('隐私模式', ''), ('敏感页禁止截屏', 'a'), ('智能保持连接', ''), ('节点失效自动切换', ''),
-  ('隐藏通知', 'a'), ('去广告', ''), ('订阅自动更新', ''), ('订阅列表', ''), ('分应用代理', 'a'), ('节点', ''), ('节点名美化', ''),
+  ('隐藏通知', 'a'), ('订阅自动更新', ''), ('订阅列表', ''), ('分应用代理', 'a'), ('节点', ''), ('节点名美化', ''),
   ('隐藏重复节点', ''), ('重复判断', ''), ('只显示 / 排除', ''), ('订阅 UA', ''), ('订阅更新方式', ''), ('清除测速记录', ''),
   ('订阅覆写', ''), ('分流规则', ''), ('分流预设', ''), ('指定节点', ''), ('远程规则集', ''), ('规则测试', ''), ('自定义 hosts', ''),
   ('导入 / 导出 / 粘贴规则', ''), ('远程 DNS', ''), ('每天定时连接 / 断开', ''), ('统计', ''),
@@ -190,9 +190,11 @@ void main() {
       for (final h in ['我的规则', '规则来源', '工具']) {
         expect(find.text(h), findsOneWidget, reason: h);
       }
-      for (final k in ['routing_rule_list', 'routing_node_rules', 'routing_quick_rules', 'routing_blocked_hosts', 'ad_block_level', 'routing_presets', 'routing_remote_sets', 'routing_tester', 'settings_per_app']) {
+      for (final k in ['routing_rule_list', 'routing_node_rules', 'routing_quick_rules', 'routing_blocked_hosts', 'routing_presets', 'routing_remote_sets', 'routing_tester', 'settings_per_app']) {
         expect(find.byKey(ValueKey(k)), findsOneWidget, reason: k);
       }
+      // 1.44.0：去广告移除
+      expect(find.byKey(const ValueKey('ad_block_level')), findsNothing);
       // 导入导出收进 ⋯，hosts 挪到网络
       for (final k in ['routing_export', 'routing_import', 'routing_paste_rules', 'routing_hosts']) {
         expect(find.byKey(ValueKey(k)), findsNothing, reason: k);

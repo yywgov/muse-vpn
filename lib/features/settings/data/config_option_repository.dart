@@ -10,8 +10,6 @@ import 'package:hiddify/features/muse/data/muse_health.dart';
 import 'package:hiddify/features/muse/data/quick_rules_provider.dart';
 import 'package:dartx/dartx.dart';
 import 'package:fpdart/fpdart.dart';
-import 'package:hiddify/features/muse/logic/node_prefs.dart';
-import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/core/model/optional_range.dart';
 import 'package:hiddify/core/model/region.dart';
 import 'package:hiddify/core/utils/exception_handler.dart';
@@ -599,8 +597,8 @@ abstract class ConfigOptions {
                 // 1.35.2 #1：本机更新过的规则集地址带版本，内核换用新文件（museApplyRuleSetVersions）
                 rules: museApplyRuleSetVersions(museApplyGeminiRule(museApplyExitCheckRule(museApplyBlockedHosts(museApplyQuickRules(museApplyBlockQuic(museApplyFakeIpExclusions(
                   musePinLanRule(
-                    museApplyAdBlockLevel(
                   // 1.4.0: 分流 presets sit between the user's rules and the built-in ones
+                  // 1.44.0：去广告移除，内置「拦截有害网站」只剩恶意 / 钓鱼 / 挖矿列表（rules_notifier.dart）
                   ref
                       .watch(museRouteMode)
                       .applyTo(
@@ -611,8 +609,6 @@ abstract class ConfigOptions {
                           remote: safe ? const <MuseRemoteRuleSet>[] : museParseRemoteRuleSets(ref.watch(MusePrefs.remoteRuleSets)),
                         ),
                       ),
-                  MuseAdBlockLevel.fromKey(ref.watch(Preferences.museAdBlockLevel)),
-                    ),
                   ),
                   fakeIp: fakeIp,
                 ), block: ref.watch(MusePrefs.blockQuic)),
@@ -622,7 +618,6 @@ abstract class ConfigOptions {
                   // 1.37.0：Gemini 专用分流（Google 全家固定走代理、屏蔽 Google 的 QUIC 与 IPv6 网段），排在出口检测之后
                   on: ref.watch(MusePrefs.geminiRoute),
                   android: PlatformUtils.isAndroid,
-                  adDomains: MuseAdBlockLevel.fromKey(ref.watch(Preferences.museAdBlockLevel)) == MuseAdBlockLevel.off ? const [] : museGentleAdDomains,
                 ),
                   MuseRuleSetUpdates.parse(ref.watch(MusePrefs.ruleSetUpdates)),
                   region: ref.watch(region).name,

@@ -315,12 +315,10 @@ void main() {
     await _done(tester);
   });
 
-  testWidgets('去广告 tile hidden by default, shown when the user turned it on', (tester) async {
-    await _pump(tester, page: const MuseHomePage(), brightness: Brightness.light, size: phone);
-    expect(find.byKey(const ValueKey('tile_adblock')), findsNothing);
-    await _done(tester);
+  testWidgets('1.44.0 去广告小块移除：即使隐藏名单里没有它也不出现', (tester) async {
     await _pump(tester, page: const MuseHomePage(), brightness: Brightness.light, size: phone, initialPrefs: {'muse_home_tiles_hidden': 'services,groups,connections,lanip,memory,takeover'});
-    expect(find.byKey(const ValueKey('tile_adblock')), findsOneWidget);
+    expect(find.byKey(const ValueKey('tile_adblock')), findsNothing);
+    expect(find.text('去广告'), findsNothing);
     await _done(tester);
   });
 

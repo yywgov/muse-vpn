@@ -1,4 +1,4 @@
-// 穿云 1.2.4 - rule-sets shipped with the app (国内直连 + 去广告). The core loads them from
+// 穿云 1.2.4 - rule-sets shipped with the app (国内直连 + 有害网站；1.44.0 去广告列表移除). The core loads them from
 // <baseDir>/rule-sets/<name>.srs when it has no cached copy (sing-box initial_path) and updates
 // them in the background, so connecting never waits for a download (that wait was up to
 // 2 × 15 s on every connect while the downloads kept failing).
@@ -11,17 +11,19 @@ import 'package:hiddify/features/muse/data/bundled_compat_rule_sets.dart';
 import 'package:hiddify/features/muse/logic/rules_tools.dart';
 import 'package:path/path.dart' as p;
 
-/// Built-in lists (国内直连 + 去广告).
+/// Built-in lists (国内直连 + 恶意 / 钓鱼 / 挖矿).
 const museCoreRuleSets = [
   'geosite-cn',
   'geoip-cn',
-  'geosite-category-ads-all',
   'geosite-malware',
   'geosite-phishing',
   'geosite-cryptominers',
   'geoip-malware',
   'geoip-phishing',
 ];
+
+/// 1.44.0：不再用的旧列表（去广告），安装时从本机删掉，不留在磁盘上。
+const museObsoleteRuleSets = ['geosite-category-ads-all'];
 
 /// 1.4.1: plus the geosite lists the 分流 presets use (logic/rules_tools.dart).
 List<String> get museBundledRuleSets => [...museCoreRuleSets, for (final g in musePresetGeosites) 'geosite-$g'];
@@ -34,6 +36,12 @@ Future<int> museInstallBundledRuleSets(String baseDir, {AssetBundle? bundle}) as
   try {
     final dir = Directory(p.join(baseDir, 'rule-sets'));
     await dir.create(recursive: true);
+    for (final name in museObsoleteRuleSets) {
+      try {
+        final f = File(p.join(dir.path, '$name.srs'));
+        if (f.existsSync()) f.deleteSync();
+      } catch (_) {}
+    }
     for (final name in museBundledRuleSets) {
       try {
         final data = await b.load('assets/rule-sets/$name.srs');

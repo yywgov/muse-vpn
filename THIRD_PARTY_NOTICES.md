@@ -32,6 +32,8 @@ subset to Latin, digits and common symbols. Chinese text uses the system font.
   修改版：应用繁体文案用到的字 + Latin-1 + 常用标点的子集，400 / 600 两个字重，行度量与 MuseHei 相同，
   按 OFL 要求改名 MuseHeiTC（tool/fonts/subset_cjk_tc.py）。
 
-## Natural Earth（1.19.0 路由弧线图底图）
+## Natural Earth（1.19.0 路由弧线图底图、1.35.0 世界地图、1.44.0 航线地球）
 
-assets/map/world_dots.bin 由 tool/world_dots/gen_world_dots.py 从 Natural Earth 1:110m Land（ne_110m_land）生成。Natural Earth 数据为公有领域（Public Domain），见 https://www.naturalearthdata.com/about/terms-of-use/ 。
+assets/map/world_dots.bin 由 tool/world_dots/gen_world_dots.py 从 Natural Earth 1:110m Land（ne_110m_land）生成；assets/map/world_countries.bin（约 40 KB）由 tool/world_map/gen_world_countries.py 从 Natural Earth 1:110m Admin 0 – Countries 生成，首页世界地图与 1.44.0「航线地球」（正交投影地球，lib/features/muse/home/route_map/muse_globe.dart）共用，未新增地图资源。Natural Earth 数据为公有领域（Public Domain），见 https://www.naturalearthdata.com/about/terms-of-use/ 。
+
+航线地球的投影、大圆航线、太阳直射点与晨昏线计算为穿云自写的 Dart 代码（lib/features/muse/home/route_map/globe_geo.dart），不含第三方代码。

@@ -65,6 +65,19 @@ class OpenSourcePage extends ConsumerWidget {
               ),
             ],
           ),
+          // 1.44.0：首页世界地图、航线地球用的国家轮廓（assets/map/world_countries.bin、world_dots.bin）
+          MuseSection(
+            header: '地图数据',
+            children: [
+              MuseTile(
+                key: const ValueKey('open_source_map'),
+                leading: const Icon(Icons.public_outlined),
+                title: '世界地图数据（公有领域）',
+                chevron: true,
+                onTap: () => open('https://www.naturalearthdata.com/about/terms-of-use/'),
+              ),
+            ],
+          ),
         ],
       ),
     );

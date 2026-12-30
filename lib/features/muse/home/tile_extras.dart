@@ -1,4 +1,4 @@
-// 穿云 1.35.2 #8 - 首页剩余流量 / 到期 / 出口 / 去广告小块、编辑与空状态（自 muse_home_page.dart 拆出，行为不变）。
+// 穿云 1.35.2 #8 - 首页剩余流量 / 到期 / 出口小块（1.44.0 去广告小块移除）、编辑与空状态（自 muse_home_page.dart 拆出，行为不变）。
 // Part of 穿云 (GPLv3).
 
 part of 'muse_home_page.dart';
@@ -67,7 +67,8 @@ class _ExpiryTile extends ConsumerWidget {
     final info = ref.watch(museSubInfoProvider);
     if (info == null) return const SizedBox.shrink();
     final days = museDaysLeft(info.expire);
-    final expired = info.isExpired || days < 0;
+    // 1.44.0：「已到期」与天数用同一个「现在」（截图测试会固定它）；等同 info.isExpired
+    final expired = !info.expire.isAfter(museDebugNow?.call() ?? DateTime.now()) || days < 0;
     final e = info.expire;
     return _Tile(
       title: '到期',
@@ -166,27 +167,6 @@ class _ExitTile extends ConsumerWidget {
       onTap: running && (tapRetries || ((result?.stale ?? false) && !(result?.refreshing ?? false)))
           ? () => unawaited(ref.read(museExitProvider.notifier).check().catchError((_) {}))
           : () => showMuseExitDetailSheet(context),
-    );
-  }
-}
-
-class _AdBlockTile extends ConsumerWidget {
-  const _AdBlockTile({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final level = MuseAdBlockLevel.fromKey(ref.watch(Preferences.museAdBlockLevel));
-    return _Tile(
-      title: '去广告',
-      value: level.title,
-      bottomHeight: MuseSize.segmented,
-      bottom: MuseSegmented<MuseAdBlockLevel>(
-        key: const ValueKey('adblock_segmented'),
-        values: MuseAdBlockLevel.values,
-        selected: level,
-        label: (l) => l.title,
-        onChanged: (l) => ref.read(Preferences.museAdBlockLevel.notifier).update(l.key),
-      ),
     );
   }
 }

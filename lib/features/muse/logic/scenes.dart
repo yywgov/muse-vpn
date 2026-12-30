@@ -1,4 +1,5 @@
-// 穿云 1.42.0 - 场景一键切换：把「分流模式、按类别选出口、远程 DNS、去广告档、自动最快范围、Gemini 专用分流」
+// 穿云 1.42.0 - 场景一键切换：把「分流模式、按类别选出口、远程 DNS、自动最快范围、Gemini 专用分流」
+// （1.44.0 去广告整项移除：旧场景里的 ad_block 字段读时忽略、存时不再写）
 // 这几项存成一个有名字的场景，手动点一下就全部换过去（不自动监听 Wi‑Fi，不在后台切）。
 // 纯逻辑（测试 v1420_scene_test）；读写偏好在 settings/scenes_page.dart。
 // Part of 穿云 (GPLv3).
@@ -14,7 +15,6 @@ class MuseScene {
     required this.routeMode,
     required this.categoryExits,
     required this.remoteDns,
-    required this.adBlock,
     required this.autoRegion,
     required this.geminiRoute,
   });
@@ -28,22 +28,18 @@ class MuseScene {
   final String categoryExits;
   final String remoteDns;
 
-  /// 'off' / 'gentle' / 'strong'
-  final String adBlock;
-
   /// '' = 全部地区
   final String autoRegion;
   final bool geminiRoute;
 
   MuseScene renamed(String n) =>
-      MuseScene(name: n, routeMode: routeMode, categoryExits: categoryExits, remoteDns: remoteDns, adBlock: adBlock, autoRegion: autoRegion, geminiRoute: geminiRoute);
+      MuseScene(name: n, routeMode: routeMode, categoryExits: categoryExits, remoteDns: remoteDns, autoRegion: autoRegion, geminiRoute: geminiRoute);
 
   Map<String, Object> toJson() => {
     'name': name,
     'route_mode': routeMode,
     'category_exits': categoryExits,
     'remote_dns': remoteDns,
-    'ad_block': adBlock,
     'auto_region': autoRegion,
     'gemini_route': geminiRoute,
   };
@@ -53,13 +49,11 @@ class MuseScene {
     final name = '${j['name'] ?? ''}'.trim();
     if (name.isEmpty) return null;
     final mode = '${j['route_mode'] ?? 'rule'}';
-    final ad = '${j['ad_block'] ?? 'gentle'}';
     return MuseScene(
       name: name,
       routeMode: mode == 'global' ? 'global' : 'rule',
       categoryExits: museCategoryExitsToRaw(museParseCategoryExits('${j['category_exits'] ?? '{}'}')),
       remoteDns: '${j['remote_dns'] ?? ''}'.trim(),
-      adBlock: const ['off', 'gentle', 'strong'].contains(ad) ? ad : 'gentle',
       autoRegion: '${j['auto_region'] ?? ''}'.trim(),
       geminiRoute: j['gemini_route'] != false,
     );
@@ -101,11 +95,6 @@ List<MuseScene> museDeleteScene(List<MuseScene> list, String name) => [for (fina
 /// 从 [from] 切到 [to] 会改哪几项（中文，一项一行）；空 = 没有变化。
 List<String> museSceneChanges(MuseScene from, MuseScene to, {String Function(String code)? regionLabel}) {
   String mode(String m) => m == 'global' ? '全局' : '规则';
-  String ad(String a) => switch (a) {
-    'off' => '关',
-    'strong' => '强力',
-    _ => '温和',
-  };
   String region(String c) => c.isEmpty ? '全部地区' : (regionLabel?.call(c) ?? c);
   String cat(String raw) => museCategorySummary(museParseCategoryExits(raw), regionLabel: region);
   return [
@@ -113,7 +102,6 @@ List<String> museSceneChanges(MuseScene from, MuseScene to, {String Function(Str
     if (museCategoryExitsToRaw(museParseCategoryExits(from.categoryExits)) != museCategoryExitsToRaw(museParseCategoryExits(to.categoryExits)))
       '按类别选出口：${cat(from.categoryExits)} → ${cat(to.categoryExits)}',
     if (from.remoteDns != to.remoteDns && to.remoteDns.isNotEmpty) '远程 DNS：${from.remoteDns} → ${to.remoteDns}',
-    if (from.adBlock != to.adBlock) '去广告：${ad(from.adBlock)} → ${ad(to.adBlock)}',
     if (from.autoRegion != to.autoRegion) '自动最快范围：${region(from.autoRegion)} → ${region(to.autoRegion)}',
     if (from.geminiRoute != to.geminiRoute) 'Gemini 专用分流：${from.geminiRoute ? '开' : '关'} → ${to.geminiRoute ? '开' : '关'}',
   ];
@@ -127,18 +115,13 @@ String? museActiveScene(List<MuseScene> list, MuseScene current) {
   return null;
 }
 
-/// 列表里一个场景的一行概要：「规则 · AI 🇺🇸 美国 · 去广告温和」。
+/// 列表里一个场景的一行概要：「规则 · AI 🇺🇸 美国」。
 String museSceneSummary(MuseScene s, {String Function(String code)? regionLabel}) {
   String region(String c) => regionLabel?.call(c) ?? c;
   final cats = museParseCategoryExits(s.categoryExits);
   return [
     s.routeMode == 'global' ? '全局' : '规则',
     if (cats.isNotEmpty) museCategorySummary(cats, regionLabel: region),
-    '去广告${switch (s.adBlock) {
-      'off' => '关',
-      'strong' => '强力',
-      _ => '温和',
-    }}',
     if (s.autoRegion.isNotEmpty) '自动最快限 ${region(s.autoRegion)}',
     if (!s.geminiRoute) 'Gemini 专用分流关',
   ].join(' · ');

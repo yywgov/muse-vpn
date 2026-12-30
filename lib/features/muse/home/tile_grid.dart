@@ -44,8 +44,8 @@ class MuseTileGrid extends ConsumerWidget {
         );
         final base = constraints.maxWidth >= 600 ? look.tileDesk : look.tile;
         // 1.4.1: large text grows the row instead of overflowing the fixed tile height
-        // 1.5.1: the 去广告 tile's segmented control needs a taller bottom slot
-        final bottom = tiles.contains(MuseHomeTile.adBlock) || tiles.contains(MuseHomeTile.takeover) ? MuseSize.segmented : MuseSize.tileBottom;
+        // 1.5.1: a segmented control (接管方式) needs a taller bottom slot
+        final bottom = tiles.contains(MuseHomeTile.takeover) ? MuseSize.segmented : MuseSize.tileBottom;
         final scaler = MediaQuery.textScalerOf(context);
         // 1.40.0 全局去小字：卡片太窄、「↑ … ↓ …」一行放不下 14 号字时，底部说明改两行（卡片同排一起加高一行）
         final tileW = (constraints.maxWidth - (look.mergedGrid ? 1 : look.gap) * (columns - 1)) / columns - look.tilePadH * 2;
@@ -96,7 +96,6 @@ class MuseTileGrid extends ConsumerWidget {
     MuseHomeTile.remaining => const _RemainingTile(key: ValueKey('tile_remaining')),
     MuseHomeTile.expiry => const _ExpiryTile(key: ValueKey('tile_expiry')),
     MuseHomeTile.exit => const _ExitTile(key: ValueKey('tile_exit')),
-    MuseHomeTile.adBlock => const _AdBlockTile(key: ValueKey('tile_adblock')),
     MuseHomeTile.flow => const _FlowTile(key: ValueKey('tile_flow')),
     MuseHomeTile.services => const _ServicesTile(key: ValueKey('tile_services')),
     MuseHomeTile.groups => const _GroupsTile(key: ValueKey('tile_groups')),
@@ -109,7 +108,7 @@ class MuseTileGrid extends ConsumerWidget {
 
 /// 1.4.1: height a tile needs at [scaler]: padding + title caption + big number + bottom element
 /// (all scaled with the text) + a little slack.
-/// 1.5.1: [bottom] is the tallest bottom element in the grid ([MuseSize.segmented] with 去广告).
+/// 1.5.1: [bottom] is the tallest bottom element in the grid ([MuseSize.segmented] with 接管方式).
 /// 1.6.1: the title is a subheadline (15 / 20) now, not a caption.
 /// 1.20.0 方向 A: padding 20, the title a footnote (13 / 18), the number 26 / 1.15 — the row grows with
 /// the system font size (1.3×, 2×) instead of a fixed height.

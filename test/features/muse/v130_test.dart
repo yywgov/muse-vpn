@@ -9,10 +9,8 @@ import 'package:hiddify/features/muse/data/changelog.dart';
 import 'package:hiddify/features/muse/logic/home_tiles.dart';
 import 'package:hiddify/features/muse/logic/keep_alive.dart';
 import 'package:hiddify/features/muse/logic/node_cache.dart';
-import 'package:hiddify/features/muse/logic/node_prefs.dart';
 import 'package:hiddify/features/muse/nodes/node_list.dart';
 import 'package:hiddify/features/muse/shell/muse_shell.dart' show museShellActions;
-import 'package:hiddify/hiddifycore/generated/v2/config/route_rule.pb.dart';
 
 void main() {
   group('首页 tiles', () {
@@ -20,9 +18,11 @@ void main() {
       expect(museParseTileOrder(''), museStoredTiles);
       expect(
         museParseTileOrder('exit,bogus,speed,exit'),
-        [MuseHomeTile.exit, MuseHomeTile.speed, MuseHomeTile.traffic, MuseHomeTile.remaining, MuseHomeTile.expiry, MuseHomeTile.adBlock, MuseHomeTile.services, MuseHomeTile.groups, MuseHomeTile.connections, MuseHomeTile.lanIp, MuseHomeTile.memory, MuseHomeTile.takeover],
+        [MuseHomeTile.exit, MuseHomeTile.speed, MuseHomeTile.traffic, MuseHomeTile.remaining, MuseHomeTile.expiry, MuseHomeTile.services, MuseHomeTile.groups, MuseHomeTile.connections, MuseHomeTile.lanIp, MuseHomeTile.memory, MuseHomeTile.takeover],
       );
-      final order = museParseTileOrder('adblock,speed');
+      // 1.44.0：存过的 adblock（去广告小块已移除）读时丢掉
+      expect(museParseTileOrder('adblock,speed').first, MuseHomeTile.speed);
+      final order = museParseTileOrder('services,speed');
       expect(museParseTileOrder(museTileOrderToRaw(order)), order);
     });
     test('move by one and to an index, clamped at the ends', () {
@@ -30,7 +30,7 @@ void main() {
       expect(museMoveTile(o, MuseHomeTile.traffic, -1).take(2), [MuseHomeTile.traffic, MuseHomeTile.speed]);
       expect(museMoveTile(o, MuseHomeTile.speed, -1), o);
       expect(museMoveTile(o, o.last, 1), o); // 1.6.0: the last tile is no longer 去广告
-      expect(museMoveTileTo(o, MuseHomeTile.adBlock, 0).first, MuseHomeTile.adBlock);
+      expect(museMoveTileTo(o, MuseHomeTile.services, 0).first, MuseHomeTile.services);
       expect(museMoveTileTo(o, MuseHomeTile.speed, 99).last, MuseHomeTile.speed);
       expect(museMoveTileTo(o, MuseHomeTile.speed, 99).length, o.length);
     });
@@ -45,10 +45,10 @@ void main() {
     test('visible = not hidden and has data', () {
       final v = museVisibleTiles(
         museStoredTiles,
-        {MuseHomeTile.adBlock},
+        {MuseHomeTile.services},
         hasData: (t) => t != MuseHomeTile.remaining,
       );
-      expect(v, [MuseHomeTile.speed, MuseHomeTile.traffic, MuseHomeTile.expiry, MuseHomeTile.exit, MuseHomeTile.services, MuseHomeTile.groups, MuseHomeTile.connections, MuseHomeTile.lanIp, MuseHomeTile.memory, MuseHomeTile.takeover]);
+      expect(v, [MuseHomeTile.speed, MuseHomeTile.traffic, MuseHomeTile.expiry, MuseHomeTile.exit, MuseHomeTile.groups, MuseHomeTile.connections, MuseHomeTile.lanIp, MuseHomeTile.memory, MuseHomeTile.takeover]);
     });
     test('columns: 2 up to 860, 4 above (1.6.0 dashboard)', () {
       expect(museTileColumns(380), 2);
@@ -160,31 +160,6 @@ void main() {
     expect(museStripFlags('香港 🇭🇰 IPLC'), '香港 IPLC');
     expect(museStripFlags('🇯🇵'), '🇯🇵');
     expect(museStripFlags('plain'), 'plain');
-  });
-
-  group('去广告 关', () {
-    List<Rule> rules() => [
-      Rule(name: 'builtin:blockAds', enabled: true, ruleSets: ['geosite-category-ads-all', 'geosite-malware']),
-      Rule(name: 'other', enabled: true),
-    ];
-    test('关 drops the ad sets but keeps malware / phishing', () {
-      final out = museApplyAdBlockLevel(rules(), MuseAdBlockLevel.off);
-      expect(out.length, 2);
-      expect(out.first.ruleSets, ['geosite-malware']);
-      expect(out.any((r) => r.name == 'builtin:blockAds:gentle'), isFalse);
-    });
-    test('a rule left with nothing is dropped', () {
-      final out = museApplyAdBlockLevel(
-        [Rule(name: 'builtin:blockAds', enabled: true, ruleSets: ['geosite-category-ads-all'])],
-        MuseAdBlockLevel.off,
-      );
-      expect(out, isEmpty);
-    });
-    test('three levels, default 温和', () {
-      expect(MuseAdBlockLevel.values.map((e) => e.title), ['关', '温和', '强力']);
-      expect(MuseAdBlockLevel.fromKey('off'), MuseAdBlockLevel.off);
-      expect(MuseAdBlockLevel.fromKey('x'), MuseAdBlockLevel.gentle);
-    });
   });
 
   group('look and naming', () {

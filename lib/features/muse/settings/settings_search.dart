@@ -49,7 +49,7 @@ class _MuseSettingsSearchState extends State<MuseSettingsSearch> {
               child: TextField(
                 key: const ValueKey('settings_search_field'),
                 autofocus: true,
-                decoration: InputDecoration(prefixIcon: Icon(Icons.search_outlined), hintText: museZh('搜索设置，如 DNS、去广告、备份')),
+                decoration: InputDecoration(prefixIcon: Icon(Icons.search_outlined), hintText: museZh('搜索设置，如 DNS、分流、备份')),
                 onChanged: (v) => setState(() => _query = v),
               ),
             ),

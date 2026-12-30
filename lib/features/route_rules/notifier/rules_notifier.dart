@@ -23,6 +23,7 @@ const _geoUrl = 'https://raw.githubusercontent.com/hiddify/hiddify-geo/rule-set'
 enum BuiltinRule {
   bypassLan(enabledByDefault: true),
   // 穿云 1.1: 去广告 is part of the built-in defaults (国内直连 + 国外代理 + 去广告)
+  // 1.44.0：去广告移除（用户要求），这条只拦恶意 / 钓鱼 / 挖矿网站（键名不变，旧列表里的开关与位置照旧）
   blockAds(enabledByDefault: true),
   bypassRegion(enabledByDefault: true);
 
@@ -63,7 +64,6 @@ enum BuiltinRule {
     blockAds => Rule(
       outbound: Outbound.block,
       ruleSets: [
-        '$_geoUrl/block/geosite-category-ads-all.srs',
         '$_geoUrl/block/geosite-malware.srs',
         '$_geoUrl/block/geosite-phishing.srs',
         '$_geoUrl/block/geosite-cryptominers.srs',

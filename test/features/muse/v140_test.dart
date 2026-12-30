@@ -99,8 +99,8 @@ void main() {
     });
     test('Windows: 网速 + 本次流量 = 流量 in place of the first', () {
       expect(
-        museMergeFlowTiles([MuseHomeTile.speed, MuseHomeTile.traffic, MuseHomeTile.exit, MuseHomeTile.adBlock]),
-        [MuseHomeTile.flow, MuseHomeTile.exit, MuseHomeTile.adBlock],
+        museMergeFlowTiles([MuseHomeTile.speed, MuseHomeTile.traffic, MuseHomeTile.exit, MuseHomeTile.services]),
+        [MuseHomeTile.flow, MuseHomeTile.exit, MuseHomeTile.services],
       );
       expect(
         museMergeFlowTiles([MuseHomeTile.exit, MuseHomeTile.traffic]),

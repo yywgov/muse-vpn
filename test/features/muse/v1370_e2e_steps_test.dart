@@ -1,11 +1,10 @@
-// 穿云 1.37.0：手动「穿云 Android e2e」新增三步（去广告拦截 / 放行；Gemini 规则：走代理、QUIC 与 IPv6 拦截；
+// 穿云 1.37.0：手动「穿云 Android e2e」新增三步（1.44.0 起第 1 步：规则里没有广告列表 + 正常域名放行；Gemini 规则：走代理、QUIC 与 IPv6 拦截；
 // 经代理真实连一次 Gemini 并核对节点计数）都在，且测试节点会记录目标、就地回应测试域名。
 // Part of 穿云 (GPLv3).
 
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hiddify/features/muse/logic/ad_test.dart';
 import 'package:hiddify/features/muse/logic/gemini_route.dart';
 
 void main() {
@@ -14,11 +13,11 @@ void main() {
   final nodes = File('tool/emulator/socks_nodes.py').readAsStringSync();
 
   test('e2e 主流程调用新三步，失败写进 failures', () {
-    expect(host, contains("results['adblock-gemini'] = await adAndGemini();"));
+    expect(host, contains("results['route-gemini'] = await routeAndGemini();"));
     for (final s in [
-      "failures.add('adblock: \$h was answered (should be blocked)",
-      "failures.add('adblock: \$h reached a node (should be blocked)')",
-      "failures.add('adblock: www.example.com was not let through",
+      "failures.add('route: ad-block rules are still sent to the core')",
+      "failures.add('route: www.example.com was not let through",
+      "failures.add('route: www.example.com did not reach a node",
       "failures.add('gemini: QUIC (UDP 443) block rule missing or wrong",
       "failures.add('gemini: Google IPv6 block rule missing or wrong",
       "failures.add('gemini: proxy rule for Google missing or wrong",
@@ -30,12 +29,9 @@ void main() {
     }
   });
 
-  test('e2e 用的广告域名都在温和档名单里；规则名与应用一致', () {
-    for (final h in ['googleads.g.doubleclick.net', 'pagead2.googlesyndication.com', 'mobads.baidu.com']) {
-      expect(museGentleBlocks(h), isTrue, reason: h);
-      expect(host, contains("'$h'"));
-    }
-    expect(museGentleBlocks('www.example.com'), isFalse);
+  test('去广告移除（1.44.0）：e2e 不再测广告拦截；规则名与应用一致', () {
+    expect(host, isNot(contains('adAndGemini')));
+    expect(host, isNot(contains("failures.add('adblock")));
     for (final n in [museGeminiQuicRuleName, museGeminiIpv6RuleName, museGeminiRuleName]) {
       expect(host, contains("at('$n')"));
     }

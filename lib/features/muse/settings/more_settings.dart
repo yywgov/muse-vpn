@@ -10,7 +10,6 @@ import 'package:hiddify/features/muse/connections/conn_app.dart' show museAppLab
 import 'package:hiddify/features/muse/data/windows_proxy_guard.dart';
 import 'package:hiddify/features/muse/logic/quick_rules.dart';
 import 'package:hiddify/features/muse/logic/gemini_route.dart' show museApplyGeminiRule;
-import 'package:hiddify/features/muse/settings/ad_test_sheet.dart' show showMuseAdTestSheet;
 import 'package:hiddify/features/muse/settings/diagnose_services.dart' show museGeminiRouteInfo;
 import 'package:hiddify/features/muse/local_api/local_api_providers.dart' show museParseBlockedHosts, museBlockedHostsToRaw;
 import 'package:hiddify/features/muse/model/route_mode.dart';

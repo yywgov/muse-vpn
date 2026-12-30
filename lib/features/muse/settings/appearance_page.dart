@@ -1,4 +1,4 @@
-// 穿云 - 设置 › 外观. 1.25.0：首页风格（细线 / 新首页风格）→ 配色（浅色 / 纯黑 / 暖纸）→ 主题色；动效设置项删去（固定标准档）。
+// 穿云 - 设置 › 外观. 1.44.0：+ 首页卡片 › 航线地球（经典首页的地球卡片开关）。 1.25.0：首页风格（细线 / 新首页风格）→ 配色（浅色 / 纯黑 / 暖纸）→ 主题色；动效设置项删去（固定标准档）。
 // 1.20.3 整理：首页风格（四张预览，含经典）→ 配色（六张预览，取代「深浅色 + 纯黑开关」
 // 与「主题」两行，映射见 logic/color_choice.dart）→ 主题色（自带配色的终端绿 / 暖纸时隐藏）→ 动效；
 // 去掉所有 ⓘ；隐私模式、敏感页禁止截屏、导入后清空剪贴板搬到 设置 › 隐私（privacy_settings_page.dart，键不变）。
@@ -56,6 +56,19 @@ class MuseAppearancePage extends HookConsumerWidget {
           ),
           // 1.39.0 主题风格：经典 / 飞行仪表台（与配色独立）。放在主题色之后，经典主题下外观页上半部分与 1.38 相同
           const MuseSection(header: '主题风格', children: [MuseUiThemePicker()]),
+          // 1.44.0：经典首页的「航线」地球卡片（卡片上 × 关掉后在这里再打开；飞行仪表台的航线一节常显）
+          MuseSection(
+            key: const ValueKey('appearance_home_cards'),
+            header: '首页卡片',
+            children: [
+              MuseSwitchTile(
+                key: const ValueKey('appearance_globe_card'),
+                title: '航线地球',
+                value: ref.watch(MusePrefs.globeCard),
+                onChanged: (v) => ref.read(MusePrefs.globeCard.notifier).update(v),
+              ),
+            ],
+          ),
           // 1.10.0: the platform rows that used to be groups on the 设置 home page
           // 1.20.3：Android「通知与图标」搬到 设置 › 隐私与通知
           if (windows ?? PlatformUtils.isWindows) MuseWindowsWindowSection(advancedOpen: windowAdvancedOpen),

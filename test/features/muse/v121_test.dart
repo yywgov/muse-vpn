@@ -136,7 +136,8 @@ void main() {
         expect(prefs.containsKey(k), isFalse, reason: k);
       }
       expect(prefs.getString('theme_mode'), 'black'); // other settings untouched
-      expect(prefs.getInt('preferences_version'), 5);
+      // 1.44.0：迁移步骤多了一步（去广告移除，MuseRemovedAdBlockV144Migration），版本到 6
+      expect(prefs.getInt('preferences_version'), 6);
     });
 
     test('a stored 「我的宽带」 value never reaches the generated config', () async {

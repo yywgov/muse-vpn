@@ -51,7 +51,7 @@ void main() {
     test('search: old names find their new place', () {
       const moved = <String, MuseSettingPage>{
         '智能保持连接': MuseSettingPage.autoConnect,
-        '去广告': MuseSettingPage.routing,
+        // 1.44.0：去广告移除（搜不到）
         // 1.20.3：订阅弹层 ⋯ › 订阅设置
         '订阅自动更新': MuseSettingPage.subSettings,
         '节点名美化': MuseSettingPage.nodes,
@@ -93,7 +93,6 @@ void main() {
     final muse = _src('lib/features/muse/data/muse_prefs.dart');
     const keys = <(String, String, bool)>[
       ('museKeepAlive', 'muse_keep_alive', true),
-      ('museAdBlockLevel', 'muse_ad_block_level', true),
       ('museAutoUpdateHours', 'muse_auto_update_hours', true),
       ('keepAliveGuideShown', 'keep_alive_guide_shown', true),
       ('hideNotification', 'hide_notification', true),

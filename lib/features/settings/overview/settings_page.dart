@@ -430,7 +430,7 @@ class MuseSettingsSearchBar extends StatelessWidget {
                     child: LayoutBuilder(
                       builder: (context, box) {
                         final style = MuseType.body(context).copyWith(color: mt.text2);
-                        const full = '搜索设置，如 DNS、去广告、主题';
+                        const full = '搜索设置，如 DNS、分流、主题';
                         final tp = TextPainter(
                           text: TextSpan(text: museZh(full), style: DefaultTextStyle.of(context).style.merge(style)),
                           textDirection: TextDirection.ltr,

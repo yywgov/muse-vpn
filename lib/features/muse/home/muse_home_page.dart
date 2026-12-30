@@ -1,12 +1,12 @@
 // 穿云 1.3.0 - 首页 = dashboard: 「穿云」 title, a hero card (status, time · mode, big switch, current
-// node → node picker) and a grid of equal tiles (网速 / 本次流量 / 剩余流量 / 到期 / 出口 IP / 去广告).
+// node → node picker) and a grid of equal tiles (网速 / 本次流量 / 剩余流量 / 到期 / 出口 IP).
 // Long-press a tile to reorder / hide. On a wide window the node list sits in a right column.
 // Part of 穿云 (GPLv3).
 
 import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter, lerpDouble;
+import 'dart:ui' show ImageFilter, PlatformDispatcher, lerpDouble;
 
 import 'package:hiddify/features/muse/widget/muse_floor_fit.dart';
 import 'package:hiddify/features/muse/home/node_quality.dart' show museNodeHistoryProvider, museTtfbProvider, museNodeQualityOf;
@@ -47,6 +47,8 @@ import 'package:hiddify/features/muse/home/node_failover.dart';
 import 'package:hiddify/features/muse/home/node_label.dart';
 import 'package:hiddify/features/muse/home/node_memory.dart';
 import 'package:hiddify/features/muse/home/reachability.dart';
+import 'package:hiddify/features/muse/home/route_map/globe_geo.dart';
+import 'package:hiddify/features/muse/home/route_map/muse_globe.dart';
 import 'package:hiddify/features/muse/home/route_map/muse_route_map.dart';
 import 'package:hiddify/features/muse/home/route_map/route_geo.dart';
 import 'package:hiddify/features/muse/home/route_map/route_share.dart';
@@ -56,7 +58,6 @@ import 'package:hiddify/features/muse/logic/exit_check.dart';
 import 'package:hiddify/features/muse/logic/stats_tools.dart' show MuseTrafficLog, museDayKey;
 import 'package:hiddify/features/muse/logic/home_tiles.dart';
 import 'package:hiddify/features/muse/logic/node_order.dart';
-import 'package:hiddify/features/muse/logic/node_prefs.dart';
 import 'package:hiddify/features/muse/logic/profile_tools.dart' show museOrderIds;
 import 'package:hiddify/features/muse/logic/service_probe.dart';
 import 'package:hiddify/features/muse/logic/unlock_check.dart';
@@ -100,6 +101,7 @@ part 'hero_card.dart';
 part 'tile_grid.dart';
 part 'tile_extras.dart';
 part 'flight_home.dart';
+part 'globe_card.dart';
 
 /// Content width from which the node list is shown as a right-hand column.
 const museHomeSideListWidth = 1000.0;
@@ -265,6 +267,9 @@ class MuseDeskHome extends ConsumerWidget {
                     const MuseHeroCard(),
                     // 1.34.0：换乘时刻表（三栏时右边已有节点栏，不显示）
                     if (!three) ...[const SizedBox(height: MuseHomeA.gap), const MuseTransferRows()],
+                    // 1.44.0：航线地球（可关）
+                    const SizedBox(height: MuseHomeA.gap),
+                    const MuseGlobeCard(),
                   ],
                 ),
               ),
@@ -449,6 +454,9 @@ class _Dashboard extends ConsumerWidget {
             // 1.35.1：底部「编辑首页」入口去掉（用户要求），编辑只走右上角铅笔（home_edit_button）；
             // 长按磁贴打开编辑器照旧
             const MuseTileGrid(),
+            // 1.44.0：航线地球（简洁版，可关；放在磁贴之后，不挤占连接卡与读数）
+            const SizedBox(height: MuseHomeA.gap),
+            const MuseGlobeCard(),
           ],
         ),
       ),

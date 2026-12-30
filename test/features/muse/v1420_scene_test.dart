@@ -6,13 +6,12 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hiddify/features/muse/logic/scenes.dart';
 
-const _home = MuseScene(name: '在家', routeMode: 'rule', categoryExits: '{}', remoteDns: 'tcp://8.8.8.8', adBlock: 'gentle', autoRegion: '', geminiRoute: true);
+const _home = MuseScene(name: '在家', routeMode: 'rule', categoryExits: '{}', remoteDns: 'tcp://8.8.8.8', autoRegion: '', geminiRoute: true);
 const _tv = MuseScene(
   name: '看剧',
   routeMode: 'global',
   categoryExits: '{"stream":{"region":"HK","node":"hk1"}}',
   remoteDns: 'https://1.1.1.1/dns-query',
-  adBlock: 'strong',
   autoRegion: 'HK',
   geminiRoute: false,
 );
@@ -24,8 +23,10 @@ void main() {
     expect(list.last.sameSettings(_tv), isTrue);
     expect(museParseScenes('坏'), isEmpty);
     expect(museParseScenes('[{"name":"a"},{"name":"a","route_mode":"global"},{"name":""}]').single.routeMode, 'rule');
-    final s = MuseScene.fromJson({'name': 'x', 'route_mode': '乱', 'ad_block': '乱', 'category_exits': '乱'})!;
-    expect((s.routeMode, s.adBlock, s.categoryExits, s.geminiRoute), ('rule', 'gentle', '{}', true));
+    // 1.44.0：旧场景里的 ad_block（去广告已移除）读时忽略、存时不再写
+    final s = MuseScene.fromJson({'name': 'x', 'route_mode': '乱', 'ad_block': 'strong', 'category_exits': '乱'})!;
+    expect((s.routeMode, s.categoryExits, s.geminiRoute), ('rule', '{}', true));
+    expect(s.toJson().containsKey('ad_block'), isFalse);
   });
 
   test('存：同名覆盖不改位置；超过上限不存；删除', () {
@@ -44,7 +45,6 @@ void main() {
       '分流模式：规则 → 全局',
       '按类别选出口：都跟随规则 → 流媒体 香港',
       '远程 DNS：tcp://8.8.8.8 → https://1.1.1.1/dns-query',
-      '去广告：温和 → 强力',
       '自动最快范围：全部地区 → 香港',
       'Gemini 专用分流：开 → 关',
     ]);
@@ -54,8 +54,8 @@ void main() {
   });
 
   test('概要', () {
-    expect(museSceneSummary(_home), '规则 · 去广告温和');
-    expect(museSceneSummary(_tv, regionLabel: (c) => '香港'), '全局 · 流媒体 香港 · 去广告强力 · 自动最快限 香港 · Gemini 专用分流关');
+    expect(museSceneSummary(_home), '规则');
+    expect(museSceneSummary(_tv, regionLabel: (c) => '香港'), '全局 · 流媒体 香港 · 自动最快限 香港 · Gemini 专用分流关');
   });
 
   test('只手动切：不监听 Wi‑Fi、没有定时器；入口在分流规则页「工具」，设置搜索能搜到', () {

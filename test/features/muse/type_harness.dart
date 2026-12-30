@@ -43,7 +43,12 @@ import 'package:hiddify/gen/translations.g.dart';
 import 'package:hiddify/hiddifycore/generated/google/protobuf/timestamp.pb.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hiddify/features/muse/logic/home_tiles.dart' show museDebugNow;
+import 'package:hiddify/features/muse/home/muse_home_page.dart' show museGlobeClockProvider, museGlobeHomeProvider;
+import 'package:hiddify/features/muse/home/route_map/route_geo.dart' show museHomeCity;
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'shot_harness.dart' show museGlobeTestNow;
 
 /// 一种排版环境：简繁 × 浅深 × 字号 × 布局。
 class MuseTypeEnv {
@@ -178,6 +183,8 @@ ProviderContainer? _live;
 Future<void> museTypePump(WidgetTester t, MuseTypeEnv env, int tab, Widget page, {MuseUiTheme ui = MuseUiTheme.classic, Map<String, Object> prefs = const {}, List<ProfileEntity>? profiles, Size? size}) async {
   await t.runAsync(museTypeLoadFonts);
   MuseZh.debugSet(hant: env.hant);
+  // 1.44.0：到期天数按固定的「现在」算（与地球同一时刻），golden 不随运行日期变
+  museDebugNow = museGlobeTestNow;
   SharedPreferences.setMockInitialValues({'muse_node_sort': 'delay', 'muse_motion': 'off', if (ui != MuseUiTheme.classic) museUiThemeKey: ui.key, ...prefs});
   final sp = await SharedPreferences.getInstance();
   final history = MuseRequestHistory();
@@ -186,6 +193,9 @@ Future<void> museTypePump(WidgetTester t, MuseTypeEnv env, int tab, Widget page,
   }
   final c = ProviderContainer(
     overrides: [
+      // 1.44.0 航线地球：固定「现在」（2026-12-31 01:46 北京时间）与本机城市（上海），截图与 golden 不随运行时刻变
+      museGlobeClockProvider.overrideWithValue(museGlobeTestNow),
+      museGlobeHomeProvider.overrideWithValue(museHomeCity),
       sharedPreferencesProvider.overrideWith((ref) async => sp),
       appInfoProvider.overrideWith(_Info.new),
       museConnectionProvider.overrideWithValue(const AsyncData(Connected())),
@@ -256,6 +266,7 @@ Future<void> museTypeDone(WidgetTester t) async {
   _live?.dispose();
   _live = null;
   await t.pump(const Duration(minutes: 2));
+  museDebugNow = null;
 }
 
 /// 避头：不该出现在行首的标点。
@@ -327,10 +338,14 @@ List<String> museTypeScan(WidgetTester t, {Set<String> allowTruncate = const {},
 /// 容差比较的 golden：逐像素比，RGB 任一通道差超过 [channel] 的像素占比不超过 [ratio] 即算一致
 /// （不同 CPU 上字的抗锯齿边缘略有不同；排版变化——换行、移位、截断——远超这个比例）。
 class MuseTolerantComparator extends LocalFileComparator {
-  MuseTolerantComparator(super.testFile, {this.ratio = 0.006, this.channel = 64});
+  MuseTolerantComparator(super.testFile, {this.ratio = 0.006, this.channel = 64, this.blockRatio = 0.005, this.blockChannel = 8});
 
   final double ratio;
   final int channel;
+
+  /// 1.44.0：块平均比较——平均色差超过 [blockChannel] 的 8×8 块占比不超过 [blockRatio]
+  final double blockRatio;
+  final int blockChannel;
 
   @override
   Future<bool> compare(Uint8List imageBytes, Uri golden) async {
@@ -349,7 +364,37 @@ class MuseTolerantComparator extends LocalFileComparator {
     if (r > ratio) {
       throw FlutterError('golden $golden 不一致：${(r * 100).toStringAsFixed(2)}% 像素不同（容差 ${(ratio * 100).toStringAsFixed(2)}%）');
     }
+    // 1.44.0：再按 8×8 块的平均色比一次。逐像素只算差超过 [channel]（64）的点，深色主题里深色卡片、深色地球
+    // 与底色差不到 64，整张卡片出现或消失都看不出来（v1370 桌面首页多了地球卡片仍「通过」）。块平均把字边缘
+    // 抗锯齿的细小差别抹平，而成片的颜色变化（卡片、移位、换行）会让很多块的平均色明显不同。
+    final bb = _blockDiff(a, b);
+    if (bb > blockRatio) {
+      throw FlutterError('golden $golden 不一致：${(bb * 100).toStringAsFixed(2)}% 的 8×8 块平均色差超过 $blockChannel（容差 ${(blockRatio * 100).toStringAsFixed(2)}%）');
+    }
     return true;
+  }
+
+  /// 8×8 块平均色差超过 [blockChannel] 的块占比
+  double _blockDiff((int, int, Uint8List) a, (int, int, Uint8List) b) {
+    const k = 8;
+    final w = a.$1, h = a.$2, bw = w ~/ k, bh = h ~/ k;
+    if (bw == 0 || bh == 0) return 0;
+    var bad = 0;
+    for (var by = 0; by < bh; by++) {
+      for (var bx = 0; bx < bw; bx++) {
+        final sum = [0, 0, 0];
+        for (var y = by * k; y < by * k + k; y++) {
+          for (var x = bx * k; x < bx * k + k; x++) {
+            final i = (y * w + x) * 4;
+            for (var c = 0; c < 3; c++) {
+              sum[c] += a.$3[i + c] - b.$3[i + c];
+            }
+          }
+        }
+        if (sum.any((v) => v.abs() > blockChannel * k * k)) bad++;
+      }
+    }
+    return bad / (bw * bh);
   }
 
   static Future<(int, int, Uint8List)> _decode(Uint8List png) async {

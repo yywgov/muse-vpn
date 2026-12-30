@@ -217,7 +217,7 @@ void main() {
       for (final t in ['网速', '本次流量', '剩余流量', '到期', '出口 IP']) {
         expect(find.text(t), findsOneWidget, reason: t);
       }
-      // 1.5.0: 去广告 is hidden by default
+      // 1.5.0: 去广告 is hidden by default; 1.44.0: removed altogether
       expect(find.text('去广告'), findsNothing);
       // 1.20.0 方向 A: tile numbers are rich text (number + a smaller unit after a no-break space)
       expect(find.text('45.76.*.*', findRichText: true), findsOneWidget);

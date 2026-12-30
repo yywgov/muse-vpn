@@ -308,7 +308,7 @@
         "builtinRules": {
           "tag": "内置",
           "bypassLan": "绕过局域网",
-          "blockAds": "拦截广告和有害网站",
+          "blockAds": "拦截有害网站",
           "bypassRegion": "绕过${region}的网站"
         },
         "appBasedRouting": {

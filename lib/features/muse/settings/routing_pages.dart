@@ -63,7 +63,6 @@ class MuseRoutingPage extends HookConsumerWidget {
     final quickRules = museParseQuickRules(ref.watch(MusePrefs.quickRules));
     final blocked = museParseBlockedHosts(ref.watch(MusePrefs.blockedHosts));
     final remoteSets = museParseRemoteRuleSets(ref.watch(MusePrefs.remoteRuleSets));
-    final adLevel = MuseAdBlockLevel.fromKey(ref.watch(Preferences.museAdBlockLevel));
     final mode = ref.watch(ConfigOptions.museRouteMode);
     final byWifi = museRouteModeByWifi(applied: ref.watch(MusePrefs.wifiModeApplied), current: mode);
     final isAndroid = android ?? PlatformUtils.isAndroid;
@@ -154,34 +153,7 @@ class MuseRoutingPage extends HookConsumerWidget {
           MuseSection(
             header: '规则来源',
             children: [
-              // 1.10.0: 去广告 moved here from the 设置 home page (same preference)
-              MuseTile(
-                key: const ValueKey('ad_block_level'),
-                leading: const Icon(Icons.block_outlined),
-                title: '去广告',
-                // 1.37.0：每档的说明（含局限：同域名下的视频贴片、信息流广告去不掉）
-                subtitle: adLevel.explain,
-                trailing: Text(adLevel.title),
-                chevron: true,
-                onTap: () async {
-                  final picked = await musePick<MuseAdBlockLevel>(
-                    context,
-                    '去广告',
-                    [for (final l in MuseAdBlockLevel.values) (l, l.title)],
-                    adLevel,
-                  );
-                  if (picked != null) await ref.read(Preferences.museAdBlockLevel.notifier).update(picked.key);
-                },
-              ),
-              // 1.37.0：测试去广告（点一下检测几个已知广告域名是否被拦截、正常域名是否放行）
-              MuseTile(
-                key: const ValueKey('ad_block_test'),
-                leading: const Icon(Icons.fact_check_outlined),
-                title: '测试去广告',
-                subtitle: '检测几个已知的广告域名是否被拦截',
-                chevron: true,
-                onTap: () => showMuseAdTestSheet(context),
-              ),
+              // 1.44.0：「去广告」与「测试去广告」移除（用户要求）；内置规则只拦恶意、钓鱼、挖矿网站
               // 1.37.0：Gemini 专用分流
               MuseSwitchTile(
                 key: const ValueKey('gemini_route'),
@@ -226,7 +198,7 @@ class MuseRoutingPage extends HookConsumerWidget {
                 key: const ValueKey('routing_scenes'),
                 leading: const Icon(Icons.layers_outlined),
                 title: '场景',
-                subtitle: '把分流、出口、DNS、去广告存成一套，一键切换',
+                subtitle: '把分流、出口、DNS 存成一套，一键切换',
                 chevron: true,
                 onTap: () => musePushPage(context, const MuseScenesPage()),
               ),

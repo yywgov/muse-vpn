@@ -1,6 +1,6 @@
 // 穿云 1.39.0 主题「飞行仪表台」的首页（按 1.39 效果图）：舞台（眉标 + 当前节点大标题 + 0–300 ms 半圆刻度盘，
 // 圆心是连接钮 + 状态胶囊 + 本次时长大字）上升起一张阅读面：当前节点（本次流量 + 延迟胶囊）、换乘（同组延迟最低，
-// 点一行就换过去）、读数（原首页磁贴，编辑照旧走右上角铅笔）。
+// 点一行就换过去）、读数（原首页磁贴，编辑照旧走右上角铅笔）。1.44.0：当前节点下加「航线」地球（globe_card.dart）。
 // 不删功能：模式切换（点眉标）、订阅弹层（点订阅名）、节点页（点节点）、编辑首页、下拉刷新、健康提示都在。
 // 没有常驻动画：时长每秒直接换字（只在页面可见且在前台时走），亮点是静态的三层渐淡圆。
 // Part of 穿云 (GPLv3).
@@ -480,6 +480,8 @@ class _FlightSheetBody extends ConsumerWidget {
             museFlightDelayPill(curView),
           ],
         ),
+        // 1.44.0：航线地球（本机 → 出口的大圆航线、距离、出口当地时间、晨昏线）
+        const MuseFlightGlobe(),
         if (transfer.isNotEmpty && group != null) ...[
           const MuseFlightHeading(title: '换乘', meta: '同组延迟最低'),
           for (var i = 0; i < transfer.length; i++)

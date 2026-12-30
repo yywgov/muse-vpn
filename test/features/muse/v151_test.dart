@@ -1,4 +1,4 @@
-// 穿云 1.5.1: the pill segmented control (首页 去广告 关 / 温和 / 强力, 统计 日 / 周 / 月) has equal
+// 穿云 1.5.1: the pill segmented control (统计 日 / 周 / 月; 首页 去广告 removed in 1.44.0) has equal
 // segments with labels centred both ways at phone / Windows 900 / 1280, light / dark, 320 px + 2×;
 // the Beta 通道 is gone (stable releases only).
 // MUSE_SHOTS=<dir> writes PNG screenshots for review.
@@ -19,7 +19,6 @@ import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/muse/home/exit_card.dart';
 import 'package:hiddify/features/muse/home/home_data.dart';
-import 'package:hiddify/features/muse/home/muse_home_page.dart';
 import 'package:hiddify/features/muse/home/reachability.dart';
 import 'package:hiddify/features/muse/logic/exit_check.dart';
 import 'package:hiddify/features/muse/settings/more_settings.dart';
@@ -241,44 +240,10 @@ void _expectCentred(WidgetTester tester, Finder control, int count) {
 void main() {
   setUpAll(_loadFonts);
   const phone = Size(412, 915);
-  const small = Size(320, 640);
-  const narrow = Size(900, 720);
-  const wide = Size(1280, 800);
-  const showAdBlock = {'muse_home_tiles_hidden': 'services,groups,connections,lanip,memory,takeover'}; // 1.6.0 cards stay hidden
-  const adblock = ValueKey('adblock_segmented');
+  // 1.44.0：首页「去广告」小块随功能移除（用户要求），首页分段控件的等分 / 居中检查随之去掉；统计 日 / 周 / 月 照旧检查。
 
   for (final b in [Brightness.light, Brightness.dark]) {
     final label = b == Brightness.light ? 'light' : 'dark';
-    for (final s in [(phone, 'phone', false), (narrow, 'windows-900', true), (wide, 'windows-1280', true)]) {
-      for (final scale in [1.0, 2.0]) {
-        testWidgets('${s.$2} $label ${scale}x: 去广告 segments equal, labels centred', (tester) async {
-          tester.platformDispatcher.textScaleFactorTestValue = scale;
-          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-          await _pump(tester, page: const MuseHomePage(), brightness: b, size: s.$1, desktop: s.$3, initialPrefs: showAdBlock);
-          await tester.scrollUntilVisible(find.byKey(adblock), 200, scrollable: find.byType(Scrollable).first);
-          await tester.pump(const Duration(milliseconds: 300));
-          expect(tester.takeException(), isNull);
-          _expectCentred(tester, find.byKey(adblock), 3);
-          expect(tester.getSize(find.byKey(adblock)).height, moreOrLessEquals(MuseSize.segmented * scale, epsilon: 0.5));
-          await _shot(tester, '${s.$2}-$label-${scale.toInt()}x-adblock');
-          await _done(tester);
-        });
-      }
-    }
-    testWidgets('320 px + 2× $label: 去广告 control fits, no overflow', (tester) async {
-      tester.platformDispatcher.textScaleFactorTestValue = 2;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-      await _pump(tester, page: const MuseHomePage(), brightness: b, size: small, initialPrefs: showAdBlock);
-      await tester.scrollUntilVisible(find.byKey(adblock), 200, scrollable: find.byType(Scrollable).first);
-      await tester.pump(const Duration(milliseconds: 300));
-      expect(tester.takeException(), isNull);
-      _expectCentred(tester, find.byKey(adblock), 3);
-      final tile = tester.getRect(find.byKey(const ValueKey('tile_adblock')));
-      // 1.25.0：默认细线风格的卡片上下内边距是 12（航图 / 旧留白是 16）
-      expect(tester.getRect(find.byKey(adblock)).bottom, lessThanOrEqualTo(tile.bottom - MuseSpace.s12 + 0.5));
-      await _shot(tester, 'small-2x-$label-adblock');
-      await _done(tester);
-    });
     testWidgets('phone $label: 统计 日 / 周 / 月 uses the same control', (tester) async {
       await _pump(tester, page: const MuseStatsPage(), brightness: b, size: phone, tab: 3);
       expect(tester.takeException(), isNull);
@@ -294,18 +259,6 @@ void main() {
       await _done(tester);
     });
   }
-
-  testWidgets('tapping a segment switches 去广告', (tester) async {
-    await _pump(tester, page: const MuseHomePage(), brightness: Brightness.light, size: phone, initialPrefs: showAdBlock);
-    await tester.scrollUntilVisible(find.byKey(adblock), 200, scrollable: find.byType(Scrollable).first);
-    // 1.34.0：首页变长（出发板 + 换乘），刚滚进来的磁贴还压在底部连接条下面——再往上推一点再点
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -240));
-    await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byKey(adblock), matching: find.text('强力')));
-    await tester.pump(const Duration(milliseconds: 300));
-    expect(find.descendant(of: find.byKey(const ValueKey('tile_adblock')), matching: find.text('强力')), findsNWidgets(2));
-    await _done(tester);
-  });
 
   group('Beta 通道 removed', () {
     test('关于 has no Beta switch and 设置搜索 has no Beta keyword', () {

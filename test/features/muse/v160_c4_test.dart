@@ -90,8 +90,9 @@ void main() {
       final hidden = museParseHiddenTiles(museDefaultHiddenTiles);
       expect(hidden.containsAll(museNewTiles16), isTrue);
       // a 1.5.x order gets the new cards at the end
+      // 1.44.0：存过的 adblock 读时丢掉，新卡片接在前 5 块之后
       final order = museParseTileOrder('exit,speed,traffic,remaining,expiry,adblock');
-      expect(order.sublist(6), museNewTiles16.toList());
+      expect(order.sublist(5), museNewTiles16.toList());
     });
     test('migration 1→2 hides the new cards in a saved hidden list, keeps the user choice', () {
       final prefs = <String, Object?>{'muse_home_tiles_hidden': 'exit', 'muse_prefs_version': 1};
@@ -249,8 +250,8 @@ void main() {
   });
 
   group('C4 dashboard widget', () {
-    Future<void> pump(WidgetTester tester, Size size) async {
-      SharedPreferences.setMockInitialValues({'muse_home_tiles_hidden': ''});
+    Future<void> pump(WidgetTester tester, Size size, {String hidden = ''}) async {
+      SharedPreferences.setMockInitialValues({'muse_home_tiles_hidden': hidden});
       final prefs = await SharedPreferences.getInstance();
       final container = ProviderContainer(
         overrides: [
@@ -312,7 +313,8 @@ void main() {
     });
 
     testWidgets('wide: 4 columns', (tester) async {
-      await pump(tester, const Size(1100, 1600));
+      // 1.44.0：去广告小块移除后全开是 10 块，网格按「整除优先」排成 2 列；藏两块成 8 块（4 列整除）验证宽窗口可到 4 列
+      await pump(tester, const Size(1100, 1600), hidden: 'lanip,memory');
       final w = tester.getSize(find.byKey(const ValueKey('tile_speed'))).width;
       expect(w, lessThan(1100 / 4));
       expect(w, greaterThan(1100 / 5));

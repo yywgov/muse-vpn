@@ -28,7 +28,12 @@ import 'package:hiddify/features/muse/widget/muse_tokens_theme.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:hiddify/features/muse/home/muse_home_page.dart' show museGlobeClockProvider, museGlobeHomeProvider;
+import 'package:hiddify/features/muse/home/route_map/route_geo.dart' show museHomeCity;
 import 'package:shared_preferences/shared_preferences.dart';
+
+/// 1.44.0：测试里地球与读数用的「现在」（北京时间 2026-12-31 01:46）。
+DateTime museGlobeTestNow() => DateTime.utc(2026, 12, 30, 17, 46);
 
 /// 手机基准：412×915 dp、2.2 倍（用户截图的机型约 413×909 dp）
 const museShotSize = Size(412, 915);
@@ -101,6 +106,9 @@ Future<ProviderContainer> museShotContainer(WidgetTester tester, {bool connected
   final sp = await SharedPreferences.getInstance();
   final container = ProviderContainer(
     overrides: [
+      // 1.44.0 航线地球：固定「现在」（2026-12-31 01:46 北京时间）与本机城市（上海），截图与 golden 不随运行时刻变
+      museGlobeClockProvider.overrideWithValue(museGlobeTestNow),
+      museGlobeHomeProvider.overrideWithValue(museHomeCity),
       sharedPreferencesProvider.overrideWith((ref) => sp),
       museConnectionProvider.overrideWithValue(AsyncData(connected ? const Connected() : const Disconnected())),
       museConnectPreparingProvider.overrideWith((ref) => false),

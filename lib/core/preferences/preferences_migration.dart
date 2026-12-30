@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:hiddify/utils/utils.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -17,6 +19,7 @@ class PreferencesMigration with InfraLogger {
       MuseDefaultsV1Migration(sharedPreferences),
       MuseDefaultsV2Migration(sharedPreferences),
       MuseRemovedFeaturesV121Migration(sharedPreferences),
+      MuseRemovedAdBlockV144Migration(sharedPreferences),
     ];
 
     if (currentVersion == migrationSteps.length) {
@@ -182,5 +185,46 @@ class MuseRemovedFeaturesV121Migration extends PreferencesMigrationStep with Inf
     for (final key in removedKeys) {
       await sharedPreferences.remove(key);
     }
+  }
+}
+
+/// 穿云 1.44.0：「去广告」整项移除（用户要求）。升级后视为关闭、不留任何痕迹：
+/// - 档位偏好 muse_ad_block_level 删掉（内置规则里的广告列表也已去掉，见 rules_notifier.dart）；
+/// - 首页磁贴的顺序 / 隐藏名单里去掉 adblock；
+/// - 场景里存的 ad_block 字段去掉。
+class MuseRemovedAdBlockV144Migration extends PreferencesMigrationStep with InfraLogger {
+  MuseRemovedAdBlockV144Migration(super.sharedPreferences);
+
+  static const levelKey = "muse_ad_block_level";
+  static const tileKeys = ["muse_home_tile_order", "muse_home_tiles_hidden"];
+  static const scenesKey = "muse_scenes";
+
+  /// 逗号列表里去掉 adblock。
+  static String dropTile(String raw) => raw.split(',').where((e) => e.trim().isNotEmpty && e.trim() != 'adblock').join(',');
+
+  /// 场景 JSON 里去掉 ad_block；读不懂的原样返回。
+  static String dropSceneField(String raw) {
+    try {
+      final j = jsonDecode(raw);
+      if (j is! List) return raw;
+      return jsonEncode([
+        for (final e in j)
+          if (e is Map) ({...e}..remove('ad_block')) else e,
+      ]);
+    } catch (_) {
+      return raw;
+    }
+  }
+
+  @override
+  Future<void> migrate() async {
+    loggy.debug("removing the ad-block preferences (1.44.0)");
+    await sharedPreferences.remove(levelKey);
+    for (final key in tileKeys) {
+      final raw = sharedPreferences.getString(key);
+      if (raw != null && raw.contains('adblock')) await sharedPreferences.setString(key, dropTile(raw));
+    }
+    final scenes = sharedPreferences.getString(scenesKey);
+    if (scenes != null && scenes.contains('ad_block')) await sharedPreferences.setString(scenesKey, dropSceneField(scenes));
   }
 }

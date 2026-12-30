@@ -33,7 +33,6 @@ const museRuleSetUpdateDays = 5;
 String museRuleSetTitle(String name) => switch (name) {
   'geosite-cn' => '国内网站',
   'geoip-cn' => '国内 IP',
-  'geosite-category-ads-all' => '广告',
   'geosite-malware' => '恶意网站',
   'geosite-phishing' => '钓鱼网站',
   'geosite-cryptominers' => '挖矿网站',

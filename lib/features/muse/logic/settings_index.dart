@@ -95,6 +95,8 @@ const museSettingEntries = <MuseSettingEntry>[
   // 1.39.0：主题风格（经典 / 飞行仪表台），与配色独立
   MuseSettingEntry('主题风格', MuseSettingPage.appearance, keywords: ['飞行仪表台', '仪表台', '仪表', '经典', '换主题', '皮肤', '风格', '界面']),
   // 1.20.3：首页样式（新首页 / 经典首页）并入首页风格，「经典」是第四张
+  // 1.44.0：经典首页的航线地球卡片
+  MuseSettingEntry('航线地球', MuseSettingPage.appearance, keywords: ['地球', '航线', '晨昏线', '距离', '当地时间', '时差', '首页卡片']),
   MuseSettingEntry('首页风格', MuseSettingPage.appearance, keywords: ['细线', '航图', '地图', '留白', '数字', '经典', '风格', '首页外观', '密度', '大字时长', '首页样式', '经典首页', '旧首页']),
   MuseSettingEntry('首页样式', MuseSettingPage.appearance, keywords: ['新首页', '经典首页', '旧首页', '路由图', '弧线图', '地图', '首页', '首页风格']),
   MuseSettingEntry('主题色', MuseSettingPage.appearance, keywords: ['颜色', '强调色', '中国传统色', '传统色', '景泰蓝', '宝蓝', '竹青', '松花', '胭脂', '枣红', '藤黄', '青碧', '丁香', '赭石', '蓝', '绿', '紫', '青', '红', '黄', '灰', '棕']),
@@ -110,7 +112,6 @@ const museSettingEntries = <MuseSettingEntry>[
   // 1.11.0；1.20.3：搬到 启动与断线 › 断线处理
   MuseSettingEntry('节点失效自动切换', MuseSettingPage.autoConnect, keywords: ['自动切换', '故障转移', '失效', '同地区', '换节点', '断线处理', '保持连接']),
   MuseSettingEntry('隐藏通知', MuseSettingPage.privacy, keywords: ['通知', '隐私'], androidOnly: true),
-  MuseSettingEntry('去广告', MuseSettingPage.routing, keywords: ['广告', '拦截', '温和', '强力', '规则来源']),
   // 1.20.3：订阅弹层 ⋯ › 订阅设置
   MuseSettingEntry('订阅设置', MuseSettingPage.subSettings, keywords: ['订阅自动更新', '更新间隔', '订阅更新方式', '订阅 UA', '更新后测速']),
   MuseSettingEntry('订阅自动更新', MuseSettingPage.subSettings, keywords: ['更新间隔', '订阅']),

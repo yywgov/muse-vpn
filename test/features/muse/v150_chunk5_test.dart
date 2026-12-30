@@ -13,8 +13,9 @@ void main() {
     test('finds by title, keyword and page; title hits first', () {
       final dns = museSearchSettings('dns', android: true, windows: false);
       expect(dns.first.title, '远程 DNS');
-      final ad = museSearchSettings('广告', android: true, windows: false);
-      expect(ad.map((e) => e.title), contains('去广告'));
+      // 1.44.0：去广告移除，搜不到
+      final ad = museSearchSettings('去广告', android: true, windows: false);
+      expect(ad.map((e) => e.title), isNot(contains('去广告')));
       // every word must match
       // 1.20.3：自定义 hosts 挪到 网络 › DNS
       expect(museSearchSettings('网络 hosts', android: true, windows: false).single.title, '自定义 hosts');
