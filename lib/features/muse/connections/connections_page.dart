@@ -6,6 +6,7 @@
 
 import 'package:hiddify/features/muse/connections/conn_app.dart';
 import 'package:hiddify/features/muse/glass/muse_liquid.dart';
+import 'package:hiddify/features/muse/logic/host_rank.dart';
 import 'package:hiddify/features/muse/logic/route_why.dart';
 import 'package:hiddify/features/muse/logic/rules_tools.dart';
 import 'package:hiddify/hiddifycore/generated/v2/hcore/hcore.pb.dart';
@@ -74,6 +75,10 @@ class MuseConnectionsPage extends HookConsumerWidget {
     final live = museSortConns(state.connections, sort, query: query.value);
     final ended = tab.value == 1 ? museSortConns(history.items, MuseConnSort.duration, query: query.value).reversed.toList() : const <MuseConn>[];
     final list = tab.value == 0 ? live : ended;
+    // 1.43.0：域名排行——进行中 + 已结束的连接按主域名合并，按流量排；只在这个页签打开时算
+    final ranks = tab.value == 2 ? museHostRanking([...state.connections, ...history.items], query: query.value) : const <MuseHostRank>[];
+    final itemCount = tab.value == 2 ? ranks.length : list.length;
+    Widget rowAt(int i, bool wide) => tab.value == 2 ? MuseHostRankRow(rank: ranks[i], index: i) : MuseConnRow(conn: list[i], ended: tab.value == 1, wide: wide);
     final scheme = Theme.of(context).colorScheme;
 
     Future<void> closeAll() async {
@@ -104,7 +109,9 @@ class MuseConnectionsPage extends HookConsumerWidget {
           onSelected: (s) => ref.read(museConnSortProvider.notifier).state = s,
           itemBuilder: (_) => [for (final s in MuseConnSort.values) PopupMenuItem(value: s, child: Text('按${s.title}'))],
         ),
-        if (tab.value == 0)
+        if (tab.value == 2)
+          const SizedBox.shrink()
+        else if (tab.value == 0)
           IconButton(key: const ValueKey('conn_close_all'), tooltip: museZh('关闭全部'), icon: const Icon(Icons.clear_all_outlined), onPressed: live.isEmpty ? null : closeAll)
         else
           IconButton(
@@ -134,9 +141,9 @@ class MuseConnectionsPage extends HookConsumerWidget {
                   index: 1,
                   child: MuseSegmented<int>(
                     key: const ValueKey('conn_tabs'),
-                    values: const [0, 1],
+                    values: const [0, 1, 2],
                     selected: tab.value,
-                    label: (v) => v == 0 ? '进行中 ${state.connections.length}' : '请求 ${history.length}',
+                    label: (v) => v == 0 ? '进行中 ${state.connections.length}' : (v == 1 ? '请求 ${history.length}' : '域名'),
                     onChanged: (v) => tab.value = v,
                   ),
                 ),
@@ -154,7 +161,7 @@ class MuseConnectionsPage extends HookConsumerWidget {
           );
           final empty = state.error != null && tab.value == 0
               ? _Empty(icon: Icons.cloud_off_outlined, text: state.error == '未连接' ? '连接后可查看实时连接' : '暂不可用（${state.error}）')
-              : list.isEmpty
+              : itemCount == 0
               ? _Empty(icon: Icons.swap_vert_outlined, text: state.loading && tab.value == 0 ? '正在读取…' : (query.value.isEmpty ? '暂无连接' : '没有匹配的连接'))
               : null;
           final listPad = EdgeInsets.fromLTRB(pad, 0, pad, museScrollEndGap(context, MuseSize.fabClearance));
@@ -173,8 +180,8 @@ class MuseConnectionsPage extends HookConsumerWidget {
                     sliver: SliverFixedExtentList(
                       itemExtent: museConnRowExtent(context),
                       delegate: SliverChildBuilderDelegate(
-                        (_, i) => MuseConnRow(conn: list[i], ended: tab.value == 1, wide: wide),
-                        childCount: list.length,
+                        (_, i) => rowAt(i, wide),
+                        childCount: itemCount,
                       ),
                     ),
                   ),
@@ -191,13 +198,50 @@ class MuseConnectionsPage extends HookConsumerWidget {
                       key: const ValueKey('conn_list'),
                       itemExtent: museConnRowExtent(context),
                       padding: listPad,
-                      itemCount: list.length,
-                      itemBuilder: (_, i) => MuseConnRow(conn: list[i], ended: tab.value == 1, wide: wide),
+                      itemCount: itemCount,
+                      itemBuilder: (_, i) => rowAt(i, wide),
                     ),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// 1.43.0：域名排行的一行——名次、主域名、连接个数、合计流量。
+class MuseHostRankRow extends StatelessWidget {
+  const MuseHostRankRow({super.key, required this.rank, required this.index});
+
+  final MuseHostRank rank;
+  final int index;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: MuseSpace.s4),
+      child: MuseCard(
+        padding: const EdgeInsets.symmetric(horizontal: MuseSpace.s12, vertical: MuseSpace.s8),
+        radius: MuseRadiusScale.md,
+        child: Row(
+          children: [
+            SizedBox(width: MuseSpace.s24, child: Text('${index + 1}', style: MuseTextLevel.footnote.style(context, color: scheme.onSurfaceVariant))),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(rank.domain, maxLines: 1, overflow: TextOverflow.ellipsis, style: MuseTextLevel.body.style(context, weight: FontWeight.w600)),
+                  Text('${rank.count} 个连接', style: MuseTextLevel.footnote.style(context, color: scheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            const SizedBox(width: MuseSpace.s8),
+            Text(rank.total.size(), style: MuseTextLevel.footnote.style(context)),
+          ],
+        ),
       ),
     );
   }

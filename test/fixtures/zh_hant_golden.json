@@ -109,6 +109,7 @@
 "'${profile.name} 的操作'": "'${profile.name} 的操作'",
 "'${profiles.length} 个'": "'${profiles.length} 個'",
 "'${quickRules.length} 条'": "'${quickRules.length} 條'",
+"'${rank.count} 个连接'": "'${rank.count} 個連接'",
 "'${relay.entry}（中转）'": "'${relay.entry}（中轉）'",
 "'${remoteSets.length} 个'": "'${remoteSets.length} 個'",
 "'${reverted.length} 个更新失败，已用内置版'": "'${reverted.length} 個更新失敗，已用內置版'",
