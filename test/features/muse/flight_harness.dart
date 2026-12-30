@@ -10,6 +10,7 @@ import 'package:hiddify/features/profile/model/profile_entity.dart';
 const _gb = 1024 * 1024 * 1024;
 
 /// 四个订阅：正在用的（有流量与到期）、另一个机场、一个快到期的、一个本地配置。时间按现在算，结果固定。
+/// 1.41.0：正在用的订阅到期日按日对齐（30 天后中午），「30 天后到期」不再随运行时刻在 29/30 之间变。
 List<ProfileEntity> museFlightProfiles() {
   final now = DateTime.now();
   return [
@@ -19,7 +20,7 @@ List<ProfileEntity> museFlightProfiles() {
       name: 'VPS主力',
       url: 'https://sub.example.com/p0',
       lastUpdate: now.subtract(const Duration(hours: 3, minutes: 5)),
-      subInfo: SubscriptionInfo(upload: 2 * _gb, download: (30.4 * _gb).round(), total: 120 * _gb, expire: now.add(const Duration(days: 29, hours: 12))),
+      subInfo: SubscriptionInfo(upload: 2 * _gb, download: (30.4 * _gb).round(), total: 120 * _gb, expire: DateTime(now.year, now.month, now.day + 30, 12)),
     ),
     ProfileEntity.remote(
       id: 'p1',
