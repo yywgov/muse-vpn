@@ -60,7 +60,7 @@ void main() {
     test('speed text keeps a stable shape', () {
       // 1.4.0: KB/s at least
       expect(museSpeedText(0), '0 KB/s');
-      expect(museSpeedText(110), '0.1 KB/s');
+      expect(museSpeedText(110), '110 B/s');
       expect(museSpeedText(180 * 1024), '180 KB/s');
       expect(museSpeedText((2.4 * 1024 * 1024).round()), '2.4 MB/s');
       expect(museSpeedText(-5), '0 KB/s');

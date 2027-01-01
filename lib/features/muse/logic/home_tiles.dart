@@ -183,9 +183,10 @@ List<List<int>> museTileRows(int count, int columns) {
   return rows;
 }
 
-/// 「2.4 MB/s」: KB/s at least (1.4.0: never 「110 B/s」), one decimal below 100, none above
-/// (stable width, no flicker between units).
+/// 「2.4 MB/s」: one decimal below 100, none above (stable width). 1.45.0: adaptive down to B/s, so a
+/// trickle shows 「110 B/s」 rather than 「0.1 KB/s」; exactly 0 stays 「0 KB/s」.
 String museSpeedText(int bytesPerSecond) {
+  if (bytesPerSecond > 0 && bytesPerSecond < 1000) return '$bytesPerSecond B/s';
   const units = ['KB/s', 'MB/s', 'GB/s'];
   var v = bytesPerSecond <= 0 ? 0.0 : bytesPerSecond / 1024;
   var i = 0;

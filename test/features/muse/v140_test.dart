@@ -112,7 +112,7 @@ void main() {
       expect(museParseHiddenTiles('flow'), isEmpty);
     });
     test('speed is KB/s at least', () {
-      expect(museSpeedText(110), '0.1 KB/s');
+      expect(museSpeedText(110), '110 B/s');
       expect(museSpeedText(0), '0 KB/s');
       expect(museSpeedText(5 * 1024), '5.0 KB/s');
       expect(museSpeedText(1024 * 1024 * 300), '300 MB/s');
