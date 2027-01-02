@@ -85,9 +85,11 @@ void main() {
     test('url test every 5 minutes (the core keeps 50 ms tolerance)', () {
       expect(src, contains('urlTestInterval: const Duration(minutes: 5)'));
     });
-    test('the proxy port never accepts LAN connections', () {
-      expect(src, contains('allowConnectionFromLan: false,'));
-      expect(src, isNot(contains('allowConnectionFromLan: ref.watch')));
+    // 1.45.0 ⑦：局域网共享由用户在 设置 › 网络 里自己打开（默认关）；不再读旧的 allow-connection-from-lan 偏好
+    test('the proxy port accepts LAN connections only through 局域网共享 (off by default)', () {
+      expect(src, contains('allowConnectionFromLan: ref.watch(MusePrefs.lanShare),'));
+      expect(src, isNot(contains('allowConnectionFromLan: ref.watch(allowConnectionFromLan)')));
+      expect(File('lib/features/muse/data/muse_prefs.dart').readAsStringSync(), contains('"muse_lan_share", false'));
     });
     test('direct DNS stays 223.5.5.5', () {
       expect(src, contains("directDnsAddress: 'udp://223.5.5.5'"));

@@ -308,6 +308,15 @@ abstract final class MusePrefs {
   /// 1.5.3: last 出口 results (logic/exit_check.dart MuseExitCache); local only, never synced
   static final exitCache = PreferencesNotifier.create<String, String>("muse_exit_cache", "");
 
+  /// 1.45.0 ④：上次连接 / 切换节点 / 切换场景后查到的出口 IP（只在本机，用来提示「出口 IP 变了」）
+  static final lastExitIp = PreferencesNotifier.create<String, String>("muse_last_exit_ip", "");
+
+  /// 1.45.0 ④：出口 IP 变化时提示（默认开；只在连接、切换节点、切换场景后比对一次）
+  static final exitChangeHint = PreferencesNotifier.create<bool, bool>("muse_exit_change_hint", true);
+
+  /// 1.45.0 ⑦：局域网共享——允许同一局域网的设备连本机代理端口（默认关；关着时只监听本机 127.0.0.1）
+  static final lanShare = PreferencesNotifier.create<bool, bool>("muse_lan_share", false);
+
   /// 1.35.2：节点质量历史（近 7 天每节点的测速成功 / 失败与延迟，logic/node_history.dart；只在本机）
   static final nodeHistory = PreferencesNotifier.create<String, String>("muse_node_history", "");
 

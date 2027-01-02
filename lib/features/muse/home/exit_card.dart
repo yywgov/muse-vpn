@@ -11,10 +11,13 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:hiddify/features/muse/data/port_override.dart';
+import 'package:hiddify/features/muse/settings/service_mode_switch.dart' show MuseRead;
 import 'package:flutter/widgets.dart';
+import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
+import 'package:hiddify/features/muse/logic/exit_change.dart';
 import 'package:hiddify/features/muse/logic/exit_check.dart';
 import 'package:hiddify/features/muse/logic/exit_race.dart';
 import 'package:hiddify/features/muse/data/power_state.dart';
@@ -200,6 +203,7 @@ class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
     Future<MuseExitResult> Function(MuseExitResult start, void Function(MuseExitResult Function(MuseExitResult)) set)? fetch,
     MuseExitNet? net,
     Future<void> Function(Duration)? sleep,
+    this.onInfo,
   }) : _keyBase = keyBase ?? (() => ''),
        _network = network ?? museLocalNetwork,
        _loadCache = loadCache ?? (() => ''),
@@ -222,6 +226,9 @@ class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
   _fetchOverride;
   final MuseExitNet _net;
   final Future<void> Function(Duration)? _sleep;
+
+  /// 1.45.0 ④：拿到出口 IP 时（新查到的，或当前 key 仍新鲜的缓存）告诉外面，用来比对出口有没有变。
+  final void Function(MuseExitInfo info)? onInfo;
   int _run = 0;
   Future<void>? _inFlight;
   String? _inFlightKey;
@@ -276,7 +283,10 @@ class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
     if (!mounted) return;
     final c = MuseExitCache.parse(_loadCache()).of(key);
     if (!force && c != null && c.freshAt(_now())) {
-      if (_inFlightKey != key) state = MuseExitResult.fromCached(c, node: _nodeOf());
+      if (_inFlightKey != key) {
+        state = MuseExitResult.fromCached(c, node: _nodeOf());
+        onInfo?.call(MuseExitInfo(ip: c.ip, country: c.country));
+      }
       return;
     }
     if (_inFlight != null && _inFlightKey == key) return _inFlight;
@@ -324,6 +334,7 @@ class MuseExitNotifier extends StateNotifier<MuseExitResult?> {
     state = got.copyWith(refreshing: false, node: node);
     final info = got.info;
     if (info != null && !got.infoFailed && !got.stale) {
+      onInfo?.call(info);
       final next = MuseExitCache.parse(_loadCache()).put(
         MuseExitCached(
           key: key,
@@ -441,6 +452,7 @@ final museExitProvider = StateNotifierProvider<MuseExitNotifier, MuseExitResult?
     nodeOf: () => ref.read(proxiesOverviewNotifierProvider).valueOrNull?.selected ?? '',
     loadCache: () => ref.read(MusePrefs.exitCache),
     saveCache: (raw) => ref.read(MusePrefs.exitCache.notifier).update(raw),
+    onInfo: (info) => museExitChangeOnInfo(ref, info),
   );
   Timer? pending;
   bool on() => ref.read(serviceRunningProvider) && ref.read(Preferences.museExitCheck);
@@ -457,6 +469,8 @@ final museExitProvider = StateNotifierProvider<MuseExitNotifier, MuseExitResult?
 
   ref.listen<bool>(serviceRunningProvider, (_, running) {
     if (running) {
+      // 1.45.0 ④：连接后比对一次出口 IP
+      ref.read(museExitChangeGateProvider).arm(MuseExitChangeTrigger.connect, DateTime.now());
       // the saved result at once; a fresh check once the first url test / routes are set up
       if (ref.read(Preferences.museExitCheck)) unawaited(notifier.showCached().catchError((_) {}));
       // 1.35.2：不再固定等 3 秒；检测自己等内核端口可连再发请求
@@ -471,6 +485,7 @@ final museExitProvider = StateNotifierProvider<MuseExitNotifier, MuseExitResult?
     if (prev != null && next != null && prev != next) {
       // 1.35.2：切节点：旧节点上进行中的检测立即作废（连接关掉、结果丢弃）
       notifier.cancelRunning();
+      ref.read(museExitChangeGateProvider).arm(MuseExitChangeTrigger.node, DateTime.now());
       schedule(const Duration(seconds: 1));
     }
   });
@@ -508,3 +523,29 @@ final museExitProvider = StateNotifierProvider<MuseExitNotifier, MuseExitResult?
   });
   return notifier;
 });
+
+/// 1.45.0 ④ 出口 IP 变化提示的比对闸门（连接 / 切换节点 / 切换场景时 arm；不计时、不轮询）。
+final museExitChangeGateProvider = Provider<MuseExitChangeGate>((ref) => MuseExitChangeGate());
+
+/// 1.45.0 ④：切换场景后比对一次出口（场景页调用）；出口检测开着时顺带查一次。
+void museExitChangeArmScene(MuseRead read) {
+  read(museExitChangeGateProvider).arm(MuseExitChangeTrigger.scene, DateTime.now());
+  if (read(serviceRunningProvider) && read(Preferences.museExitCheck)) {
+    unawaited(Future<void>.delayed(const Duration(seconds: 3), () => read(museExitProvider.notifier).ensure(force: true)).catchError((_) {}));
+  }
+}
+
+/// 出口检测拿到 IP：有待比对的事件就和上次记下的比，变了提示一次。
+void museExitChangeOnInfo(Ref ref, MuseExitInfo info) {
+  try {
+    final r = ref.read(museExitChangeGateProvider).take(
+      ip: info.ip,
+      last: ref.read(MusePrefs.lastExitIp),
+      now: DateTime.now(),
+      country: info.country.isEmpty ? '' : museCountryLabel(info.country),
+      enabled: ref.read(MusePrefs.exitChangeHint),
+    );
+    if (r.remember != null) unawaited(ref.read(MusePrefs.lastExitIp.notifier).update(r.remember!));
+    if (r.message != null) ref.read(inAppNotificationControllerProvider).showInfoToast(r.message!);
+  } catch (_) {}
+}

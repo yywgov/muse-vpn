@@ -544,7 +544,8 @@ abstract class ConfigOptions {
       // enableTunService: mode == false, //ServiceMode.tunService,
       setSystemProxy: mode == ServiceMode.systemProxy,
       // bypassLan: ref.watch(bypassLan),
-      allowConnectionFromLan: false, // 穿云: loopback only on every platform (no LAN access to the proxy port)
+      // 穿云: loopback only by default; 1.45.0 ⑦ 局域网共享 (设置 › 网络, off by default) binds the mixed port to all interfaces
+      allowConnectionFromLan: ref.watch(MusePrefs.lanShare),
       lanSharingPassword: ref.watch(lanSharingPassword),
       enableFakeDns: fakeIp,
       // enableDnsRouting: ref.watch(enableDnsRouting),

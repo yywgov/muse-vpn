@@ -207,9 +207,11 @@ void main() {
   });
 
   group('#184 ports', () {
-    test('the proxy / control ports stay on loopback (no LAN switch)', () {
+    // 1.45.0 ⑦：代理端口只在用户打开「局域网共享」时对局域网开放（默认关）
+    test('the proxy port stays on loopback unless 局域网共享 is on (default off)', () {
       final src = File('lib/features/settings/data/config_option_repository.dart').readAsStringSync();
-      expect(src, contains('allowConnectionFromLan: false,'));
+      expect(src, contains('allowConnectionFromLan: ref.watch(MusePrefs.lanShare),'));
+      expect(File('lib/features/muse/data/muse_prefs.dart').readAsStringSync(), contains('"muse_lan_share", false'));
     });
   });
 

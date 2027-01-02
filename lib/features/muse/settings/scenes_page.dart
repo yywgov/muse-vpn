@@ -6,6 +6,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:hiddify/core/localization/zh_text.dart';
 import 'package:hiddify/core/notification/in_app_notification_controller.dart';
 import 'package:hiddify/features/muse/data/muse_prefs.dart';
+import 'package:hiddify/features/muse/home/exit_card.dart' show museExitChangeArmScene;
 import 'package:hiddify/features/muse/logic/scenes.dart';
 import 'package:hiddify/features/muse/model/route_mode.dart';
 import 'package:hiddify/features/muse/nodes/auto_region_chip.dart' show museAutoRegionLabel;
@@ -101,6 +102,8 @@ class MuseScenesPage extends ConsumerWidget {
       return;
     }
     await museApplyScene(ref, s);
+    // 1.45.0 ④：切换场景后比对一次出口 IP，变了提示一次
+    museExitChangeArmScene(ref.read);
     toast.showSuccessToast('已切换到「${s.name}」：${changes.length} 项设置已改', action: (label: '撤销', onPressed: () => museApplyScene(ref, before)));
   }
 

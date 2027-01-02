@@ -50,6 +50,20 @@ class MusePrivacyPage extends ConsumerWidget {
               ),
             ],
           ),
+          // 1.45.0 ④：出口 IP 变化提示（只在连接、切换节点、切换场景后比对一次，不在后台检测）
+          MuseSection(
+            header: '提示',
+            children: [
+              MuseSwitchTile(
+                key: const ValueKey('exit_change_hint'),
+                leading: const Icon(Icons.swap_horiz_outlined),
+                title: '出口 IP 变化时提示',
+                subtitle: '连接、切换节点或切换场景后，出口 IP 和上次不同就提示一次；不在后台检测',
+                value: ref.watch(MusePrefs.exitChangeHint),
+                onChanged: (v) => ref.read(MusePrefs.exitChangeHint.notifier).update(v),
+              ),
+            ],
+          ),
           // 1.20.3：从外观页搬来（Android）
           if (isAndroid) const MuseAndroidAppearanceSection(),
         ],

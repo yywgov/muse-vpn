@@ -53,6 +53,7 @@ import 'package:hiddify/features/muse/settings/home_look_picker.dart';
 import 'package:hiddify/features/muse/settings/theme_preview_page.dart';
 import 'package:hiddify/features/muse/settings/route_trace_page.dart';
 import 'package:hiddify/features/muse/settings/scenes_page.dart';
+import 'package:hiddify/features/muse/settings/lan_share_section.dart';
 import 'package:hiddify/features/muse/settings/windows_settings.dart';
 import 'package:hiddify/features/muse/widget/grouped_list.dart';
 import 'package:hiddify/features/muse/widget/muse_segmented.dart';

@@ -95,6 +95,8 @@ class MuseNetworkPage extends HookConsumerWidget {
               ),
             ],
           ),
+          // 1.45.0 ⑦：局域网共享（默认关）
+          const MuseLanShareSection(),
           // 1.11.0: rarely changed options fold into 「高级」 (same preferences)
           MuseFoldSection(
             key: const ValueKey('network_advanced'),

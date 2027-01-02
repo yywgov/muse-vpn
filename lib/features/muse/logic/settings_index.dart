@@ -214,6 +214,9 @@ const museSettingEntries = <MuseSettingEntry>[
   MuseSettingEntry('在最近任务中隐藏', MuseSettingPage.privacy, keywords: ['最近任务', '多任务', '后台列表', '隐藏', '不在最近任务显示'], androidOnly: true),
   MuseSettingEntry('检查更新', MuseSettingPage.about, keywords: ['版本', '更新内容']),
   // 1.22.0 F2：一级分组本身
+  // 1.45.0 ⑦ / ④
+  MuseSettingEntry('局域网共享', MuseSettingPage.network, keywords: ['允许局域网', '共享代理', '局域网连接', '热点', '其他设备', 'LAN']),
+  MuseSettingEntry('出口 IP 变化时提示', MuseSettingPage.privacy, keywords: ['出口变化', 'IP 变了', '出口提醒']),
   MuseSettingEntry('连接与网络', MuseSettingPage.network, keywords: ['网络', '内核', '隐私', '通知', '接管方式']),
   MuseSettingEntry('订阅与节点', MuseSettingPage.subscriptions, keywords: ['订阅', '节点', '订阅修改', '订阅设置', '节点设置']),
   MuseSettingEntry('关于穿云', MuseSettingPage.about, keywords: ['关于', '版本', '检查更新', '开源许可']),
